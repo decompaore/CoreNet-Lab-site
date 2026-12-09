@@ -4851,6 +4851,735 @@
     }
    }
   ]
+ },
+ {
+  "id": "tp-15-slice-nssf",
+  "workflowId": "5g-slice-reg",
+  "level": "Avancé",
+  "title": "TP 15 — Tranche URLLC refusée dans le nouveau hall",
+  "mission": "L'usine a ouvert un second hall de production la semaine dernière ; une nouvelle cellule 5G le couvre (nouvelle zone de suivi 0x000102), et la configuration des fonctions réseau a été mise à jour hier soir. Depuis, les robots du hall B n'obtiennent plus la tranche URLLC et restent à l'arrêt ; ceux du hall A fonctionnent. Analysez la trace d'enregistrement d'un robot du hall B.",
+  "questions": [
+   {
+    "type": "step",
+    "q": "À quelle étape le workflow échoue-t-il ?",
+    "points": 25
+   },
+   {
+    "q": "Quel constat explique le refus de la tranche URLLC ?",
+    "options": [
+     "L'UDM ne renvoie pas URLLC parmi les tranches souscrites",
+     "La NSSF place URLLC dans les tranches indisponibles de cette zone (rejectedNssaiInTa) ; le UE reçoit la cause 1 (non disponible dans la zone d'enregistrement)",
+     "L'AMF ne sert pas URLLC et la réallocation échoue",
+     "Le UE ne demande pas la tranche URLLC"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle est l'origine du problème ?",
+    "options": [
+     "L'abonnement des robots du hall B n'inclut pas URLLC",
+     "La cellule du hall B ne supporte pas la 5G",
+     "La disponibilité de la tranche URLLC n'a pas été déclarée pour la nouvelle zone de suivi 0x000102 dans la NSSF",
+     "Le quota de la tranche URLLC est atteint"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle action corrective proposez-vous ?",
+    "options": [
+     "Déclarer URLLC disponible dans la TA 0x000102 (configuration de la NSSF, et des AMF et du gNodeB si nécessaire), puis refaire l'enregistrement d'un robot du hall B",
+     "Ajouter SST 3 à l'abonnement des robots",
+     "Passer la tranche URLLC en tranche par défaut",
+     "Remplacer les modules 5G des robots"
+    ],
+    "points": 25
+   }
+  ],
+  "hints": [
+   "Comparez l'enregistrement d'un robot du hall A et celui d'un robot du hall B : qu'est-ce qui change dans la demande ?",
+   "Quelle fonction décide des tranches autorisées dans une zone donnée ?"
+  ],
+  "integre": true,
+  "steps": [
+   {
+    "id": "e1",
+    "from": "UE",
+    "to": "AMF",
+    "msg": "RRC SETUP COMPLETE → NGAP INITIAL UE MESSAGE [Registration Request]",
+    "iface": "NR-Uu / N2",
+    "proto": "NGAP",
+    "stack": "RRC / NGAP / 5GMM (TS 24.501)",
+    "path": [
+     "UE",
+     "GNB",
+     "AMF"
+    ],
+    "desc": "Le UE annonce les tranches qu'il souhaite (Requested NSSAI). Le gNodeB s'en sert aussi pour choisir une AMF.",
+    "params": {
+     "RRC": {
+      "s-NSSAI-List": "SST 1 ; SST 2/000010 ; SST 3"
+     },
+     "NAS-5GMM": {
+      "5GS registration type": "initial registration",
+      "5GS mobile identity": "SUCI",
+      "Requested NSSAI": {
+       "1": "SST 1 (eMBB)",
+       "2": "SST 2, SD 000010 (URLLC)",
+       "3": "SST 3 (MIoT)"
+      }
+     },
+     "NGAP": {
+      "AMF choisie par le gNodeB": "jeu d'AMF 1 (configuration de la cellule)",
+      "User Location Information": "NR-CGI 001-01-0x000B2201, TAI 001-01-0x000102 (hall B)"
+     }
+    }
+   },
+   {
+    "id": "e2",
+    "from": "AMF",
+    "to": "AUSF",
+    "msg": "Authentification 5G-AKA + sécurité NAS (résumé)",
+    "iface": "N12 (Nausf)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TLS / TCP — SBI (JSON)",
+    "path": [
+     "AMF",
+     "AUSF",
+     "UDM"
+    ],
+    "desc": "Authentification de l'abonné par l'opérateur, comme pour tout enregistrement (voir le workflow « 5G Initial Registration »).",
+    "params": {
+     "Résultat": {
+      "authResult": "AUTHENTICATION_SUCCESS",
+      "SUPI": "imsi-001010123456789",
+      "Sécurité NAS": "NEA2 / NIA2"
+     }
+    }
+   },
+   {
+    "id": "e3",
+    "from": "AMF",
+    "to": "UDM",
+    "msg": "Nudm_SDM_Get (nssai)",
+    "iface": "N8 (Nudm)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TLS / TCP — SBI (JSON)",
+    "desc": "L'AMF lit les tranches souscrites de l'abonné.",
+    "params": {
+     "HTTP2": {
+      ":method": "GET",
+      ":path": "/nudm-sdm/v2/imsi-001010123456789/nssai"
+     }
+    }
+   },
+   {
+    "id": "e4",
+    "from": "UDM",
+    "to": "AMF",
+    "msg": "200 OK (Nssai)",
+    "iface": "N8 (Nudm)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TLS / TCP — SBI (JSON)",
+    "desc": "L'abonné a souscrit eMBB (tranche par défaut) et URLLC, pas MIoT.",
+    "params": {
+     "HTTP2": {
+      ":status": "200"
+     },
+     "Nssai": {
+      "defaultSingleNssais": "SST 1",
+      "singleNssais": "SST 2, SD 000010"
+     }
+    }
+   },
+   {
+    "id": "e5",
+    "from": "AMF",
+    "to": "AMF",
+    "msg": "AMF : tranches demandées, souscrites et servies",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "MIoT est demandée mais pas souscrite. L'AMF consulte la NSSF pour savoir quelles tranches autoriser dans cette zone et si elle peut les servir.",
+    "params": {
+     "AMF": {
+      "Demandées et souscrites": "SST 1 ; SST 2, SD 000010",
+      "Demandée, non souscrite": "SST 3",
+      "Tranches servies par cette AMF": "SST 1, SST 2, SD 000010, SST 3"
+     }
+    }
+   },
+   {
+    "id": "e6",
+    "from": "AMF",
+    "to": "NSSF",
+    "msg": "Nnssf_NSSelection_Get (enregistrement)",
+    "iface": "N22 (Nnssf)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TLS / TCP — SBI (JSON)",
+    "desc": "Demande de sélection des tranches pour cet enregistrement.",
+    "params": {
+     "HTTP2": {
+      ":method": "GET",
+      ":path": "/nnssf-nsselection/v2/network-slice-information?nf-type=AMF&nf-id=amf-set1-01"
+     },
+     "sliceInfoRequestForRegistration": {
+      "subscribedNssai": "SST 1 (défaut) ; SST 2, SD 000010",
+      "requestedNssai": "SST 1 ; SST 2, SD 000010 ; SST 3",
+      "tai": "001-01-0x000101"
+     }
+    }
+   },
+   {
+    "id": "e7",
+    "from": "NSSF",
+    "to": "AMF",
+    "msg": "200 OK (AuthorizedNetworkSliceInfo)",
+    "iface": "N22 (Nnssf)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TLS / TCP — SBI (JSON)",
+    "desc": "Réponse de la NSSF à la demande de sélection des tranches.",
+    "params": {
+     "HTTP2": {
+      ":status": "200"
+     },
+     "AuthorizedNetworkSliceInfo": {
+      "allowedNssaiList": "SST 1",
+      "rejectedNssaiInTa": "SST 2, SD 000010",
+      "configuredNssai": "SST 1 ; SST 2, SD 000010"
+     }
+    }
+   },
+   {
+    "id": "e8",
+    "from": "AMF",
+    "to": "UDM",
+    "msg": "Nudm_UECM_Registration (amf-3gpp-access)",
+    "iface": "N8 (Nudm)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TLS / TCP — SBI (JSON)",
+    "desc": "L'AMF s'enregistre auprès de l'UDM.",
+    "params": {
+     "Amf3GppAccessRegistration": {
+      "amfInstanceId": "amf-set1-01"
+     }
+    }
+   },
+   {
+    "id": "e9",
+    "from": "AMF",
+    "to": "UE",
+    "msg": "REGISTRATION ACCEPT",
+    "iface": "N2 / NR-Uu",
+    "proto": "NAS-5GMM",
+    "stack": "NGAP Downlink NAS Transport / RRC / 5GMM (TS 24.501)",
+    "path": [
+     "AMF",
+     "GNB",
+     "UE"
+    ],
+    "desc": "Tranches autorisées et rejetées.",
+    "params": {
+     "NAS-5GMM": {
+      "Allowed NSSAI": "SST 1",
+      "Rejected NSSAI": "SST 3 — cause 0 : S-NSSAI not available in the current PLMN ; SST 2, SD 000010 — cause 1 : S-NSSAI not available in the current registration area",
+      "Configured NSSAI": "SST 1 ; SST 2, SD 000010"
+     }
+    }
+   },
+   {
+    "id": "e10",
+    "from": "UE",
+    "to": "UE",
+    "msg": "UE : application des robots bloquée",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "La règle URSP impose la tranche URLLC, qui n'est pas autorisée ici : l'application ne peut pas ouvrir sa session.",
+    "params": {
+     "URSP": {
+      "Pilotage des robots": "SST 2, SD 000010 : rejetée dans cette zone",
+      "Repli autorisé": "non (règle sans tranche de secours)"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "tp-16-slice-nssaa",
+  "workflowId": "5g-slice-nssaa",
+  "level": "Avancé",
+  "title": "TP 16 — Tranche de l'entreprise rejetée pour tous ses équipements",
+  "mission": "Depuis lundi, aucun équipement de l'entreprise Usine-Nord n'obtient sa tranche privée : tous restent sur la tranche eMBB. L'entreprise indique avoir migré son serveur d'authentification vers un nouvel hébergement ce week-end « sans rien changer aux certificats ». Analysez la trace d'un robot qui s'enregistre.",
+  "questions": [
+   {
+    "type": "step",
+    "q": "À quelle étape le workflow échoue-t-il ?",
+    "points": 25
+   },
+   {
+    "q": "Quel constat explique l'échec ?",
+    "options": [
+     "Le serveur AAA répond EAP-Failure : certificat révoqué",
+     "La NSSAAF n'obtient aucune réponse du serveur AAA configuré et renvoie 504 à l'AMF",
+     "L'UDM n'indique pas que la tranche est soumise à NSSAA",
+     "Le UE ne répond pas à la demande d'identité EAP"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle est l'origine du problème ?",
+    "options": [
+     "Les certificats des robots ont expiré",
+     "Le quota de la tranche de l'entreprise est atteint",
+     "L'opérateur a retiré la tranche de l'abonnement de l'entreprise",
+     "La NSSAAF envoie toujours les requêtes à l'ancienne adresse du serveur AAA : la migration de l'entreprise n'a pas été répercutée dans sa configuration"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle action corrective proposez-vous ?",
+    "options": [
+     "Mettre à jour dans la NSSAAF l'adresse (et le secret partagé) du nouveau serveur AAA de l'entreprise, vérifier les filtrages réseau, puis relancer l'authentification de tranche des équipements",
+     "Supprimer l'authentification de tranche pour cette entreprise",
+     "Réémettre les certificats de tous les robots",
+     "Demander aux robots de redemander la tranche toutes les minutes"
+    ],
+    "points": 25
+   }
+  ],
+  "hints": [
+   "Le serveur de l'entreprise a-t-il répondu, même par un refus ?",
+   "Qu'est-ce qui a changé ce week-end, et qui doit en être informé ?"
+  ],
+  "integre": true,
+  "steps": [
+   {
+    "id": "e1",
+    "from": "UE",
+    "to": "AMF",
+    "msg": "Registration Request (Requested NSSAI) + authentification de l'abonné (résumé)",
+    "iface": "NR-Uu / N2 / N12",
+    "proto": "NAS-5GMM",
+    "stack": "RRC / NGAP / 5GMM",
+    "path": [
+     "UE",
+     "GNB",
+     "AMF"
+    ],
+    "desc": "Enregistrement habituel : l'opérateur authentifie l'abonné (5G-AKA) et active la sécurité NAS.",
+    "params": {
+     "NAS-5GMM": {
+      "Requested NSSAI": "SST 1 ; SST 1, SD 00E001 (tranche de l'entreprise Usine-Nord)",
+      "Résultat 5G-AKA": "succès"
+     }
+    }
+   },
+   {
+    "id": "e2",
+    "from": "UDM",
+    "to": "AMF",
+    "msg": "200 OK (Nssai) — tranche soumise à NSSAA",
+    "iface": "N8 (Nudm)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TLS / TCP — SBI (JSON)",
+    "path": [
+     "UDM",
+     "AMF"
+    ],
+    "desc": "Le profil indique que la tranche de l'entreprise exige une authentification par l'entreprise.",
+    "params": {
+     "Nssai": {
+      "defaultSingleNssais": "SST 1",
+      "singleNssais": "SST 1, SD 00E001"
+     },
+     "Indication": {
+      "Subject to NSSAA": "SST 1, SD 00E001"
+     }
+    }
+   },
+   {
+    "id": "e3",
+    "from": "AMF",
+    "to": "UE",
+    "msg": "REGISTRATION ACCEPT",
+    "iface": "N2 / NR-Uu",
+    "proto": "NAS-5GMM",
+    "stack": "NGAP Downlink NAS Transport / RRC / 5GMM (TS 24.501)",
+    "path": [
+     "AMF",
+     "GNB",
+     "UE"
+    ],
+    "desc": "eMBB est autorisée tout de suite ; la tranche de l'entreprise est en attente.",
+    "params": {
+     "NAS-5GMM": {
+      "Allowed NSSAI": "SST 1",
+      "Pending NSSAI": "SST 1, SD 00E001 (authentification de tranche en cours)"
+     }
+    }
+   },
+   {
+    "id": "e4",
+    "from": "UE",
+    "to": "AMF",
+    "msg": "REGISTRATION COMPLETE",
+    "iface": "NR-Uu / N2",
+    "proto": "NAS-5GMM",
+    "stack": "RRC / NGAP Uplink NAS Transport / 5GMM (TS 24.501)",
+    "path": [
+     "UE",
+     "GNB",
+     "AMF"
+    ],
+    "desc": "Enregistrement terminé ; l'authentification de tranche commence.",
+    "params": {
+     "NAS-5GMM": {
+      "Message": "Registration Complete"
+     }
+    }
+   },
+   {
+    "id": "e5",
+    "from": "AMF",
+    "to": "UE",
+    "msg": "NETWORK SLICE-SPECIFIC AUTHENTICATION COMMAND [EAP-Request/Identity]",
+    "iface": "N2 / NR-Uu",
+    "proto": "NAS-5GMM",
+    "stack": "NGAP Downlink NAS Transport / RRC / 5GMM (TS 24.501)",
+    "path": [
+     "AMF",
+     "GNB",
+     "UE"
+    ],
+    "desc": "L'AMF demande l'identité EAP de l'équipement pour cette tranche.",
+    "params": {
+     "NAS-5GMM": {
+      "S-NSSAI": "SST 1, SD 00E001",
+      "EAP message": "EAP-Request / Identity"
+     }
+    }
+   },
+   {
+    "id": "e6",
+    "from": "UE",
+    "to": "AMF",
+    "msg": "NETWORK SLICE-SPECIFIC AUTHENTICATION COMPLETE [EAP-Response/Identity]",
+    "iface": "NR-Uu / N2",
+    "proto": "NAS-5GMM",
+    "stack": "RRC / NGAP Uplink NAS Transport / 5GMM (TS 24.501)",
+    "path": [
+     "UE",
+     "GNB",
+     "AMF"
+    ],
+    "desc": "Identité de l'équipement dans le domaine de l'entreprise (indépendante du SUPI).",
+    "params": {
+     "NAS-5GMM": {
+      "S-NSSAI": "SST 1, SD 00E001",
+      "EAP message": "EAP-Response / Identity : robot-17@usine-nord.example"
+     }
+    }
+   },
+   {
+    "id": "e7",
+    "from": "AMF",
+    "to": "NSSAAF",
+    "msg": "Nnssaaf_NSSAA_Authenticate",
+    "iface": "N58 (Nnssaaf)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TLS / TCP — SBI (JSON)",
+    "desc": "L'AMF transmet le message EAP à la NSSAAF, avec le GPSI (jamais le SUPI vers le tiers).",
+    "params": {
+     "HTTP2": {
+      ":method": "POST",
+      ":path": "/nnssaaf-nssaa/v1/slice-authentications"
+     },
+     "SliceAuthInfo": {
+      "gpsi": "msisdn-99970112233",
+      "snssai": "SST 1, SD 00E001",
+      "eapIdRsp": "robot-17@usine-nord.example"
+     }
+    }
+   },
+   {
+    "id": "e8",
+    "from": "NSSAAF",
+    "to": "NSSAAF",
+    "msg": "NSSAAF : aucune réponse du serveur AAA",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "La NSSAAF envoie la requête EAP au serveur AAA configuré pour le domaine de l'entreprise.",
+    "params": {
+     "NSSAAF": {
+      "Domaine": "usine-nord.example",
+      "Serveur AAA configuré": "192.0.2.10 (aaa1.usine-nord.example)",
+      "DER envoyée": "3 tentatives",
+      "Réponse": "aucune (temporisation 5 s expirée à chaque tentative)"
+     }
+    }
+   },
+   {
+    "id": "e9",
+    "from": "NSSAAF",
+    "to": "AMF",
+    "msg": "504 Gateway Timeout",
+    "iface": "N58 (Nnssaaf)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TLS / TCP — SBI (JSON)",
+    "desc": "La NSSAAF ne peut pas joindre le serveur de l'entreprise.",
+    "params": {
+     "HTTP2": {
+      ":status": "504"
+     },
+     "ProblemDetails": {
+      "status": "504",
+      "detail": "AAA server not reachable"
+     }
+    }
+   },
+   {
+    "id": "e10",
+    "from": "AMF",
+    "to": "AMF",
+    "msg": "AMF : authentification de tranche impossible",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Sans résultat d'authentification, la tranche ne peut pas être autorisée.",
+    "params": {
+     "AMF": {
+      "S-NSSAI": "SST 1, SD 00E001",
+      "Décision": "rejeter la tranche pour ce UE"
+     }
+    }
+   },
+   {
+    "id": "e11",
+    "from": "AMF",
+    "to": "UE",
+    "msg": "CONFIGURATION UPDATE COMMAND",
+    "iface": "N2 / NR-Uu",
+    "proto": "NAS-5GMM",
+    "stack": "NGAP Downlink NAS Transport / RRC / 5GMM (TS 24.501)",
+    "path": [
+     "AMF",
+     "GNB",
+     "UE"
+    ],
+    "desc": "Mise à jour des tranches autorisées du UE.",
+    "params": {
+     "NAS-5GMM": {
+      "Allowed NSSAI": "SST 1",
+      "Rejected NSSAI": "SST 1, SD 00E001 — cause 2 : S-NSSAI not available due to the failed or revoked NSSAA"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "tp-17-nat-msrn",
+  "workflowId": "2g-nat-mtc",
+  "level": "Intermédiaire",
+  "title": "TP 17 — Appels entrants perdus en itinérance nationale",
+  "mission": "Depuis lundi, environ la moitié des appels vers nos clients en itinérance nationale sur le réseau B échouent : l'appelant entend « votre correspondant ne peut être joint » sans sonnerie. Leurs appels sortants fonctionnent. L'opérateur B nous a informés la semaine dernière qu'il avait agrandi son stock de numéros de routage. Analysez la trace d'un appel qui échoue.",
+  "questions": [
+   {
+    "type": "step",
+    "q": "À quelle étape le workflow échoue-t-il ?",
+    "points": 25
+   },
+   {
+    "q": "Quel constat explique l'échec ?",
+    "options": [
+     "Le HLR de A ne sait pas où se trouve l'abonné",
+     "Le VLR de B refuse de fournir un numéro de routage",
+     "Le GMSC de A ne trouve pas de route pour le MSRN 999 75 91 00 07 et libère l'appel (cause #3)",
+     "Le mobile ne répond pas au paging"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle est l'origine du problème ?",
+    "options": [
+     "La nouvelle plage de numéros de routage de B (999 75 91) n'a pas été ajoutée dans les tables d'acheminement du GMSC de A",
+     "Le point d'interconnexion avec B est saturé",
+     "L'accord d'itinérance nationale a expiré",
+     "Les MSRN de B sont mal formés"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle action corrective proposez-vous ?",
+    "options": [
+     "Demander à B de supprimer sa nouvelle plage",
+     "Ajouter la plage 999 75 91 vers le faisceau POI-B dans l'analyse du GMSC de A, puis tester un appel vers un abonné en itinérance nationale",
+     "Désactiver l'itinérance nationale",
+     "Activer un renvoi vers la messagerie pour les abonnés concernés"
+    ],
+    "points": 25
+   }
+  ],
+  "hints": [
+   "Pourquoi seulement la moitié des appels ? Comparez le numéro de routage d'un appel qui réussit et d'un appel qui échoue.",
+   "Qu'a changé l'opérateur B la semaine dernière ?"
+  ],
+  "integre": true,
+  "steps": [
+   {
+    "id": "e1",
+    "from": "PSTN",
+    "to": "MSC_A",
+    "msg": "ISUP IAM",
+    "iface": "ISUP",
+    "proto": "ISUP",
+    "stack": "ISUP",
+    "desc": "Le correspondant appelle le numéro de l'abonné de A.",
+    "params": {
+     "ISUP": {
+      "Called Party Number": "999 70 11 22 33",
+      "Calling Party Number": "999 25 30 00 00"
+     }
+    }
+   },
+   {
+    "id": "e2",
+    "from": "MSC_A",
+    "to": "HLR_A",
+    "msg": "MAP SEND ROUTING INFORMATION",
+    "iface": "C (MAP)",
+    "proto": "MAP",
+    "stack": "TCAP / MAP",
+    "desc": "Le GMSC de A demande où joindre son abonné.",
+    "params": {
+     "MAP": {
+      "msisdn": "999 70 11 22 33",
+      "interrogationType": "basicCall",
+      "gmsc-Address": "999 70 00 03 01"
+     }
+    }
+   },
+   {
+    "id": "e3",
+    "from": "HLR_A",
+    "to": "HLR_A",
+    "msg": "HLR A : abonné en itinérance nationale",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "L'abonné est enregistré dans le VLR de B : le HLR lui demande un numéro de routage.",
+    "params": {
+     "HLR": {
+      "VLR": "999 75 00 01 02 (opérateur B)",
+      "État": "joignable (pas de renvoi actif)"
+     }
+    }
+   },
+   {
+    "id": "e4",
+    "from": "HLR_A",
+    "to": "MSC_B",
+    "msg": "MAP PROVIDE ROAMING NUMBER",
+    "iface": "Interconnexion SS7 (MAP / CAP)",
+    "proto": "MAP",
+    "stack": "MTP3 / SCCP (GT) / TCAP / MAP (TS 29.002)",
+    "path": [
+     "HLR_A",
+     "STPN",
+     "MSC_B"
+    ],
+    "desc": "Demande d'un MSRN au VLR de B.",
+    "params": {
+     "SCCP": {
+      "Called Party Address": "GT 999 75 00 01 02, SSN 7 (VLR)",
+      "Calling Party Address": "GT 999 70 00 02 01"
+     },
+     "MAP": {
+      "IMSI": "001010123456789",
+      "msc-Number": "999 75 00 01 01",
+      "gmsc-Address": "999 70 00 03 01",
+      "callReferenceNumber": "0x3E11"
+     }
+    }
+   },
+   {
+    "id": "e5",
+    "from": "MSC_B",
+    "to": "HLR_A",
+    "msg": "MAP PROVIDE ROAMING NUMBER ack",
+    "iface": "Interconnexion SS7 (MAP / CAP)",
+    "proto": "MAP",
+    "stack": "MTP3 / SCCP (GT) / TCAP / MAP (TS 29.002)",
+    "path": [
+     "MSC_B",
+     "STPN",
+     "HLR_A"
+    ],
+    "desc": "Le VLR de B attribue un numéro de routage de sa plage.",
+    "params": {
+     "MAP": {
+      "roamingNumber": "999 75 91 00 07 (nouvelle plage de B)"
+     }
+    }
+   },
+   {
+    "id": "e6",
+    "from": "HLR_A",
+    "to": "MSC_A",
+    "msg": "MAP SEND ROUTING INFORMATION ack",
+    "iface": "C (MAP)",
+    "proto": "MAP",
+    "stack": "TCAP / MAP",
+    "desc": "Le GMSC reçoit le MSRN.",
+    "params": {
+     "MAP": {
+      "roamingNumber": "999 75 91 00 07"
+     }
+    }
+   },
+   {
+    "id": "e7",
+    "from": "MSC_A",
+    "to": "MSC_A",
+    "msg": "GMSC A : analyse du numéro de routage",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Le GMSC cherche une route pour le MSRN reçu.",
+    "params": {
+     "GMSC": {
+      "Numéro analysé": "999 75 91 00 07",
+      "Table « itinérance nationale vers B »": "999 75 90 → faisceau POI-B",
+      "Résultat": "aucune route pour 999 75 91"
+     }
+    }
+   },
+   {
+    "id": "e8",
+    "from": "MSC_A",
+    "to": "PSTN",
+    "msg": "ISUP REL",
+    "iface": "ISUP",
+    "proto": "ISUP",
+    "stack": "ISUP",
+    "desc": "L'appel est libéré vers l'appelant.",
+    "params": {
+     "ISUP": {
+      "Cause": "#3 No route to destination",
+      "Location": "public network serving the local user"
+     }
+    }
+   },
+   {
+    "id": "e9",
+    "from": "PSTN",
+    "to": "MSC_A",
+    "msg": "ISUP RLC",
+    "iface": "ISUP",
+    "proto": "ISUP",
+    "stack": "ISUP",
+    "desc": "Libération terminée.",
+    "params": {
+     "ISUP": {
+      "Message": "Release Complete"
+     }
+    }
+   }
+  ]
  }
 ];
 

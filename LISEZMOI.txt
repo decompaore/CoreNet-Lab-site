@@ -1,4 +1,4 @@
-CoreNet Lab 0.3.0 — version élève
+CoreNet Lab 0.4.0 — version élève
 Simulateur pédagogique de signalisation Core Network CS / PS (2G, 3G, 4G, 5G).
 Auteur : Hassami COMPAORE — decompaore@gmail.com — Tél. / WhatsApp : +226 79 00 03 04
 

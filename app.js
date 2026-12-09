@@ -55,6 +55,8 @@
       { cat: 'Services Supplémentaires — renvois d\'appel', items: ['2g-cfu', '2g-cfb', '2g-cfnry', '2g-cfnrc', '2g-cfnrc-hlr', '2g-ss-ops'] },
       { cat: 'Service Data (PS)', items: ['2g-gprs-pdp'] },
       { cat: 'Itinérance internationale', items: ['2g-itn-lu', '2g-itn-mtc', '2g-itn-sms', '2g-itn-gprs'] },
+      { cat: 'Interconnexion nationale', items: ['2g-icx-mnp', '2g-icx-sms'] },
+      { cat: 'Itinérance nationale', items: ['2g-nat-lu', '2g-nat-moc', '2g-nat-mtc'] },
     ],
     '3G': [
       { cat: 'Mobilité & Sécurité', items: ['3g-lu', '3g-rau'] },
@@ -69,6 +71,8 @@
       { cat: 'Service Voix — VoLTE (IMS)', items: ['4g-volte-reg', '4g-volte-mo', '4g-volte-mt', '4g-srvcc'] },
       { cat: 'Services Supplémentaires IMS (CDIV)', items: ['4g-cdiv-cfu', '4g-cdiv-cfb', '4g-cdiv-cfnr', '4g-cdiv-cfnrc'] },
       { cat: 'Itinérance internationale', items: ['4g-itn-attach', '4g-itn-volte'] },
+      { cat: 'Interconnexion nationale', items: ['4g-icx-volte'] },
+      { cat: 'Itinérance nationale', items: ['4g-nat-volte'] },
     ],
     '5G': [
       { cat: 'Mobilité & Sécurité', items: ['5g-reg', '5g-mru', '5g-dereg-ue', '5g-dereg-nw'] },
@@ -76,7 +80,9 @@
       { cat: 'Service Data', items: ['5g-pdu', '5g-sr'] },
       { cat: 'Service Voix (IMS)', items: ['5g-vonr', '5g-epsfb'] },
       { cat: 'Messagerie (SMS)', items: ['5g-sms'] },
+      { cat: 'Network slicing', items: ['5g-slice-reg', '5g-slice-pdu', '5g-slice-nssaa', '5g-slice-nsacf'] },
       { cat: 'Itinérance internationale', items: ['5g-itn-reg', '5g-itn-pdu'] },
+      { cat: 'Interconnexion nationale', items: ['5g-icx-vonr'] },
     ],
   };
 
@@ -696,7 +702,9 @@
     // cadrage sur les nœuds du workflow (toute la topologie si aucun workflow)
     const pts = Object.entries(t.nodes).filter(([id]) => !utilises.size || utilises.has(id)).map(([, n]) => n);
     const x0 = Math.min(...pts.map((n) => n.x)) - 70, x1 = Math.max(...pts.map((n) => n.x)) + 70;
-    const y0 = Math.min(...pts.map((n) => n.y)) - 40, y1 = Math.max(...pts.map((n) => n.y)) + 40;
+    // avec des zones, le cadrage vertical couvre tous les nœuds : un nœud inutilisé ne recouvre pas le nom des zones
+    const ptsY = t.zones ? Object.values(t.nodes) : pts;
+    const y0 = Math.min(...ptsY.map((n) => n.y)) - 40, y1 = Math.max(...ptsY.map((n) => n.y)) + 40 + (t.zones ? 18 : 0);   // place pour le nom des zones
     svg.setAttribute('viewBox', `${x0} ${y0} ${x1 - x0} ${y1 - y0}`);
     const dim = (id) => utilises.size && !utilises.has(id);
     // zones de fond (ex. réseau visité / transit international / réseau nominal)
@@ -713,7 +721,7 @@
       if (!A || !B) return;
       const mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2;
       h += `<g class="link${dim(l.a) || dim(l.b) ? ' dim' : ''}" data-k="${cle(l.a, l.b)}">` +
-        `<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}"/><text x="${mx}" y="${my - 5}">${esc(l.iface)}</text></g>`;
+        `<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}"/><text x="${mx}" y="${my - 5}">${esc(l.etiquette || l.iface)}</text></g>`;
     });
     h += '</g><g>';
     Object.entries(t.nodes).forEach(([id, n]) => {
