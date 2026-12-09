@@ -3956,6 +3956,901 @@
     }
    }
   ]
+ },
+ {
+  "id": "tp-11-itn-lu",
+  "workflowId": "2g-itn-lu",
+  "level": "Intermédiaire",
+  "title": "TP 11 — Pas de réseau chez le nouveau partenaire d'itinérance",
+  "mission": "L'opérateur a signé le 1er décembre un accord d'itinérance avec le réseau 002-05 du pays voisin, annoncé aux clients. Pourtant, les clients qui s'y rendent voient « Urgence seulement » sur ce réseau ; leur téléphone finit par se connecter à un autre réseau du pays, plus cher. L'opérateur 002-05 affirme que tout est prêt de son côté. Analysez la trace d'enregistrement d'un client sur le réseau 002-05.",
+  "questions": [
+   {
+    "type": "step",
+    "q": "À quelle étape le workflow échoue-t-il ?",
+    "points": 25
+   },
+   {
+    "q": "Quel message, avec quelle erreur, signe l'échec ?",
+    "options": [
+     "MAP SEND AUTHENTICATION INFO : unknownSubscriber",
+     "Authentification GSM : SRES différent de XRES",
+     "MAP UPDATE LOCATION : erreur roamingNotAllowed (plmnRoamingNotAllowed), puis Location Updating Reject #11",
+     "SCCP UDTS : pas de traduction pour le GT du HLR"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle est l'origine du problème ?",
+    "options": [
+     "Le réseau 002-05 n'a pas été ajouté à la liste des réseaux autorisés dans le HLR nominal",
+     "Le transit SS7 international ne connaît pas le GT du HLR",
+     "La SIM des clients est défectueuse",
+     "Le VLR visité n'a pas activé l'accord"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle action corrective proposez-vous ?",
+    "options": [
+     "Remplacer les SIM des clients concernés",
+     "Ajouter 002-05 aux réseaux autorisés du HLR (profils d'itinérance), vérifier par un test d'itinérance, puis inviter les clients à redémarrer (liste des réseaux interdits)",
+     "Demander à 002-05 de réactiver l'accord",
+     "Augmenter le nombre de triplets demandés"
+    ],
+    "points": 25
+   }
+  ],
+  "hints": [
+   "L'authentification a-t-elle réussi ?",
+   "Quel équipement prend la décision d'accepter ou non un abonné en itinérance ?"
+  ],
+  "integre": true,
+  "steps": [
+   {
+    "id": "e1",
+    "from": "MS",
+    "to": "MS",
+    "msg": "MS : sélection d'un réseau étranger",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Le réseau nominal n'est pas disponible ; la SIM classe les réseaux partenaires (liste « Operator controlled PLMN »).",
+    "params": {
+     "SIM": {
+      "HPLMN": "001-01 (absent)",
+      "OPLMN préféré": "002-05",
+      "Réseau choisi": "002-05 (accord d'itinérance)"
+     }
+    }
+   },
+   {
+    "id": "e2",
+    "from": "MS",
+    "to": "BSC",
+    "msg": "RR CHANNEL REQUEST / IMMEDIATE ASSIGNMENT",
+    "iface": "Um / Abis",
+    "proto": "RR",
+    "stack": "RR (TS 44.018)",
+    "desc": "Accès radio : un canal de signalisation (SDCCH) est attribué.",
+    "params": {
+     "RR": {
+      "Establishment cause": "Location updating",
+      "Canal": "SDCCH/8"
+     }
+    }
+   },
+   {
+    "id": "e3",
+    "from": "MS",
+    "to": "VMSC",
+    "msg": "MM LOCATION UPDATING REQUEST",
+    "iface": "Um / A",
+    "proto": "MM",
+    "stack": "MM (TS 24.008) / BSSAP",
+    "desc": "Le mobile présente son ancien TMSI et l'ancienne zone, qui appartiennent au réseau nominal.",
+    "params": {
+     "MM": {
+      "Location updating type": "Normal",
+      "Mobile identity": "TMSI 0x4F2A19C3",
+      "Old LAI": "MCC 001 / MNC 01 / LAC 0x0100 (autre PLMN)",
+      "Mobile Station Classmark 1": "A5/1, A5/3"
+     }
+    }
+   },
+   {
+    "id": "e4",
+    "from": "VMSC",
+    "to": "VMSC",
+    "msg": "VLR : ancien LAI d'un autre réseau",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Le VLR ne peut pas demander l'identité à l'ancien VLR (Send Identification) : il appartient à un autre opérateur, dans un autre pays.",
+    "params": {
+     "VLR": {
+      "Old LAI": "001-01 ≠ PLMN visité 002-05",
+      "Décision": "Identity Request (IMSI)"
+     }
+    }
+   },
+   {
+    "id": "e5",
+    "from": "VMSC",
+    "to": "MS",
+    "msg": "MM IDENTITY REQUEST / RESPONSE",
+    "iface": "A / Um",
+    "proto": "MM",
+    "stack": "MM",
+    "desc": "Le mobile transmet son IMSI en clair (une seule fois, avant le chiffrement).",
+    "params": {
+     "MM": {
+      "Identity type": "IMSI",
+      "IMSI": "001010123456789"
+     }
+    }
+   },
+   {
+    "id": "e6",
+    "from": "VMSC",
+    "to": "VMSC",
+    "msg": "VLR : analyse de l'IMSI et routage",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "MCC 001 / MNC 01 : abonné étranger. Le VLR vérifie qu'un accord d'itinérance existe et construit le Mobile Global Title du HLR (E.214).",
+    "params": {
+     "VLR": {
+      "HPLMN de l'abonné": "001-01",
+      "Accord d'itinérance": "oui (accord bilatéral 002-05 ↔ 001-01)",
+      "Adresse SCCP du HLR": "999 70 0123456789 (E.214 : indicatif et NDC du réseau nominal + MSIN)",
+      "Accord d'itinérance (côté réseau visité)": "oui, actif depuis le 01/12"
+     }
+    }
+   },
+   {
+    "id": "e7",
+    "from": "VMSC",
+    "to": "HLR",
+    "msg": "MAP SEND AUTHENTICATION INFO",
+    "iface": "SCCP international (GT)",
+    "proto": "MAP",
+    "stack": "MTP3 / SCCP (routage GT) / TCAP / MAP (TS 29.002)",
+    "desc": "Demande de triplets au HLR / AuC du pays d'origine, par Global Title à travers le transit international.",
+    "params": {
+     "SCCP": {
+      "Called Party Address": "GT 999 70 0123456789 (E.214 : indicatif et NDC du réseau nominal + MSIN), NP E.214, SSN 6 (HLR)",
+      "Calling Party Address": "GT 998 50 00 01 02"
+     },
+     "MAP": {
+      "Operation": "sendAuthenticationInfo (opCode 56)",
+      "IMSI": "001010123456789",
+      "numberOfRequestedVectors": "5"
+     }
+    }
+   },
+   {
+    "id": "e8",
+    "from": "HLR",
+    "to": "VMSC",
+    "msg": "MAP SEND AUTHENTICATION INFO ack",
+    "iface": "SCCP international (GT)",
+    "proto": "MAP",
+    "stack": "MTP3 / SCCP (routage GT) / TCAP / MAP (TS 29.002)",
+    "desc": "L'AuC calcule les triplets ; le VLR visité les garde pour les prochaines authentifications.",
+    "params": {
+     "SCCP": {
+      "Called Party Address": "GT 998 50 00 01 02, NP E.164, SSN selon le destinataire",
+      "Calling Party Address": "GT 999 70 00 02 01"
+     },
+     "MAP": {
+      "authenticationSetList": "5 triplets (RAND, SRES, Kc)"
+     }
+    }
+   },
+   {
+    "id": "e9",
+    "from": "VMSC",
+    "to": "MS",
+    "msg": "MM AUTHENTICATION REQUEST / RESPONSE",
+    "iface": "A / Um",
+    "proto": "MM",
+    "stack": "MM",
+    "desc": "Le VLR visité authentifie l'abonné avec un triplet du réseau nominal (SRES = XRES).",
+    "params": {
+     "MM": {
+      "RAND": "0x6C1F…",
+      "SRES": "0x8D2A61E0 (conforme)"
+     }
+    }
+   },
+   {
+    "id": "e10",
+    "from": "VMSC",
+    "to": "MS",
+    "msg": "BSSMAP CIPHER MODE COMMAND / COMPLETE",
+    "iface": "A / Um",
+    "proto": "BSSMAP",
+    "stack": "BSSMAP / RR",
+    "desc": "Chiffrement radio avec Kc.",
+    "params": {
+     "BSSMAP": {
+      "Encryption": "A5/3",
+      "Kc": "issu du triplet"
+     }
+    }
+   },
+   {
+    "id": "e11",
+    "from": "VMSC",
+    "to": "HLR",
+    "msg": "MAP UPDATE LOCATION",
+    "iface": "SCCP international (GT)",
+    "proto": "MAP",
+    "stack": "MTP3 / SCCP (routage GT) / TCAP / MAP (TS 29.002)",
+    "desc": "Le VLR visité s'enregistre auprès du HLR nominal comme VLR servant.",
+    "params": {
+     "SCCP": {
+      "Called Party Address": "GT 999 70 0123456789 (E.214 : indicatif et NDC du réseau nominal + MSIN), NP E.214, SSN 6 (HLR)",
+      "Calling Party Address": "GT 998 50 00 01 02"
+     },
+     "MAP": {
+      "Operation": "updateLocation (opCode 2)",
+      "IMSI": "001010123456789",
+      "msc-Number": "998 50 00 01 01",
+      "vlr-Number": "998 50 00 01 02",
+      "vlr-Capability": "supportedCamelPhases 1, 2"
+     }
+    }
+   },
+   {
+    "id": "e12",
+    "from": "HLR",
+    "to": "VMSC",
+    "msg": "MAP UPDATE LOCATION (erreur)",
+    "iface": "SCCP international (GT)",
+    "proto": "MAP",
+    "stack": "MTP3 / SCCP (routage GT) / TCAP / MAP (TS 29.002)",
+    "desc": "Réponse du HLR nominal à la demande d'enregistrement du VLR visité.",
+    "params": {
+     "SCCP": {
+      "Called Party Address": "GT 998 50 00 01 02",
+      "Calling Party Address": "GT 999 70 00 02 01"
+     },
+     "MAP": {
+      "TCAP": "Return Error",
+      "Error code": "roamingNotAllowed (8)",
+      "roamingNotAllowedCause": "plmnRoamingNotAllowed (0)"
+     }
+    }
+   },
+   {
+    "id": "e13",
+    "from": "VMSC",
+    "to": "MS",
+    "msg": "MM LOCATION UPDATING REJECT",
+    "iface": "A / Um",
+    "proto": "MM",
+    "stack": "MM (TS 24.008)",
+    "desc": "Le VLR visité refuse l'enregistrement.",
+    "params": {
+     "MM": {
+      "Reject cause": "#11 PLMN not allowed"
+     }
+    }
+   },
+   {
+    "id": "e14",
+    "from": "MS",
+    "to": "MS",
+    "msg": "MS : réseau interdit",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Le mobile range ce réseau dans la liste des réseaux interdits de la SIM et en cherche un autre.",
+    "params": {
+     "SIM": {
+      "Forbidden PLMN list": "002-05 ajouté",
+      "Affichage": "Urgence seulement",
+      "Réseau suivant essayé": "002-07"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "tp-12-itn-camel",
+  "workflowId": "3g-itn-camel",
+  "level": "Avancé",
+  "title": "TP 12 — Appels prépayés impossibles à l'étranger",
+  "mission": "Depuis la migration de la plate-forme prépayée vers un nouveau serveur la semaine dernière, les clients prépayés en itinérance ne peuvent plus appeler : l'appel échoue au bout d'une dizaine de secondes, sans sonnerie. Dans le pays d'origine, les clients prépayés appellent normalement, et les clients postpayés en itinérance aussi. Analysez la trace d'un appel prépayé passé depuis l'étranger.",
+  "questions": [
+   {
+    "type": "step",
+    "q": "À quelle étape le workflow échoue-t-il ?",
+    "points": 25
+   },
+   {
+    "q": "Quel constat explique l'échec ?",
+    "options": [
+     "Le gsmSCF répond Release Call : crédit épuisé",
+     "L'InitialDP vers le nouveau gsmSCF reste sans réponse ; à l'expiration de Tssf, le traitement par défaut (releaseCall) libère l'appel",
+     "Le correspondant est occupé (ISUP REL #17)",
+     "Le profil de l'abonné ne contient pas d'O-CSI"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle est l'origine du problème ?",
+    "options": [
+     "Le solde des clients prépayés a été remis à zéro par la migration",
+     "Le réseau visité ne supporte pas CAMEL phase 2",
+     "Les MSC du pays d'origine ne connaissent pas le nouveau gsmSCF",
+     "Le nouveau GT du gsmSCF n'est pas joignable depuis l'international : la passerelle SS7 du pays d'origine ne l'autorise ou ne le traduit pas pour le trafic venant des réseaux étrangers"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle action corrective proposez-vous ?",
+    "options": [
+     "Ouvrir le GT du nouveau gsmSCF sur la passerelle SS7 internationale (traduction et filtrage), puis tester un appel prépayé depuis un réseau partenaire",
+     "Passer defaultCallHandling à continueCall",
+     "Supprimer l'O-CSI des clients prépayés",
+     "Recharger le compte des clients concernés"
+    ],
+    "points": 25
+   }
+  ],
+  "hints": [
+   "Le MSC visité reçoit-il une réponse du gsmSCF ?",
+   "Quelle différence de chemin y a-t-il entre un appel dans le pays d'origine et un appel depuis l'étranger ?"
+  ],
+  "integre": true,
+  "steps": [
+   {
+    "id": "e1",
+    "from": "UE",
+    "to": "VMSC",
+    "msg": "MM CM SERVICE REQUEST",
+    "iface": "Uu / Iu-CS",
+    "proto": "MM",
+    "stack": "RRC / RANAP Initial UE Message / MM",
+    "desc": "L'abonné compose un numéro du pays d'origine.",
+    "params": {
+     "MM": {
+      "CM service type": "Mobile originating call",
+      "Mobile identity": "TMSI 0x91D07B22 (réseau visité)"
+     }
+    }
+   },
+   {
+    "id": "e2",
+    "from": "VMSC",
+    "to": "UE",
+    "msg": "Authentification AKA et Security Mode",
+    "iface": "Iu-CS / Uu",
+    "proto": "RANAP",
+    "stack": "MM / RANAP Security Mode",
+    "desc": "Authentification avec un quintuplet du réseau nominal (gardé par le VLR) et chiffrement.",
+    "params": {
+     "RANAP": {
+      "Integrity": "UIA2",
+      "Encryption": "UEA2"
+     }
+    }
+   },
+   {
+    "id": "e3",
+    "from": "UE",
+    "to": "VMSC",
+    "msg": "CC SETUP",
+    "iface": "Uu / Iu-CS",
+    "proto": "CC",
+    "stack": "CC (TS 24.008)",
+    "desc": "Numéro au format international.",
+    "params": {
+     "CC": {
+      "Called party BCD number": "+999 25 30 00 00",
+      "Bearer capability": "speech"
+     }
+    }
+   },
+   {
+    "id": "e4",
+    "from": "VMSC",
+    "to": "VMSC",
+    "msg": "VLR : O-CSI de l'abonné",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Le profil reçu à l'enregistrement contient un O-CSI : l'appel est suspendu et le contrôle passe au gsmSCF du réseau nominal.",
+    "params": {
+     "VLR": {
+      "O-CSI": "gsmSCF 999 70 00 07 05, serviceKey 10, DP Collected_Info",
+      "Phase CAMEL": "2 (acceptée par le réseau visité)",
+      "defaultCallHandling": "releaseCall"
+     }
+    }
+   },
+   {
+    "id": "e5",
+    "from": "VMSC",
+    "to": "GSMSCF",
+    "msg": "CAP INITIAL DP",
+    "iface": "SCCP international (GT)",
+    "proto": "CAP",
+    "stack": "MTP3 / SCCP (routage GT) / TCAP / CAP phase 2 (TS 29.078)",
+    "desc": "Le MSC visité (gsmSSF) interroge le service prépayé du pays d'origine.",
+    "params": {
+     "SCCP": {
+      "Called Party Address": "GT 999 70 00 07 05 (nouveau gsmSCF), NP E.164, SSN 146 (gsmSCF)",
+      "Calling Party Address": "GT 998 50 00 01 01"
+     },
+     "CAP": {
+      "Operation": "initialDP (0)",
+      "serviceKey": "10",
+      "callingPartyNumber": "+99970112233",
+      "calledPartyBCDNumber": "+999 25 30 00 00",
+      "eventTypeBCSM": "collectedInfo",
+      "IMSI": "001010123456789",
+      "locationInformation": "VLR 998 50 00 01 02, CGI 002-05-0A10-3301",
+      "mscAddress": "998 50 00 01 01"
+     }
+    }
+   },
+   {
+    "id": "e6",
+    "from": "GSMSCF",
+    "to": "GSMSCF",
+    "msg": "gsmSCF : contrôle du crédit",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Tarif de l'itinérance (zone 2, appel vers le pays d'origine) appliqué au solde.",
+    "params": {
+     "gsmSCF": {
+      "Solde": "4,20 €",
+      "Tarif": "0,95 €/min",
+      "Durée autorisée": "265 s"
+     }
+    }
+   },
+   {
+    "id": "e7",
+    "from": "VMSC",
+    "to": "VMSC",
+    "msg": "gsmSSF : temporisation Tssf expirée",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Le MSC visité attend la réponse du gsmSCF à l'InitialDP.",
+    "params": {
+     "gsmSSF": {
+      "Dialogue TCAP": "aucune réponse reçue",
+      "Tssf": "10 s, expirée",
+      "Action": "traitement par défaut de l'O-CSI"
+     }
+    }
+   },
+   {
+    "id": "e8",
+    "from": "VMSC",
+    "to": "VMSC",
+    "msg": "MSC visité : Default Call Handling",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "L'O-CSI précise ce que fait le réseau visité quand le gsmSCF ne répond pas.",
+    "params": {
+     "gsmSSF": {
+      "defaultCallHandling": "releaseCall",
+      "Ticket": "appel non établi"
+     }
+    }
+   },
+   {
+    "id": "e9",
+    "from": "VMSC",
+    "to": "UE",
+    "msg": "CC DISCONNECT",
+    "iface": "Iu-CS / Uu",
+    "proto": "CC",
+    "stack": "CC (TS 24.008)",
+    "desc": "L'appel est libéré par le réseau.",
+    "params": {
+     "CC": {
+      "Cause": "#41 Temporary failure"
+     }
+    }
+   },
+   {
+    "id": "e10",
+    "from": "UE",
+    "to": "VMSC",
+    "msg": "CC RELEASE / RELEASE COMPLETE",
+    "iface": "Uu / Iu-CS",
+    "proto": "CC",
+    "stack": "CC",
+    "desc": "Libération terminée ; le téléphone affiche « Échec de l'appel ».",
+    "params": {
+     "CC": {
+      "Message": "Release Complete"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "tp-13-itn-dea",
+  "workflowId": "4g-itn-attach",
+  "level": "Avancé",
+  "title": "TP 13 — Pas de 4G en itinérance après un changement de fournisseur IPX",
+  "mission": "Le partenaire 002-05 a changé de fournisseur IPX et de DEA le week-end dernier. Depuis, nos clients qui voyagent sur son réseau n'ont plus la 4G : leur téléphone reste en 3G, où la voix et les données fonctionnent. Les clients des autres opérateurs étrangers ont toujours la 4G sur ce réseau. Analysez la trace d'attachement d'un de nos clients.",
+  "questions": [
+   {
+    "type": "step",
+    "q": "À quelle étape le workflow échoue-t-il ?",
+    "points": 25
+   },
+   {
+    "q": "Quel message, avec quel code, signe l'échec ?",
+    "options": [
+     "ULA 5004 DIAMETER_ERROR_ROAMING_NOT_ALLOWED du HSS",
+     "AIA 3002 DIAMETER_UNABLE_TO_DELIVER, produite par le DEA du réseau visité",
+     "AIA 5001 DIAMETER_ERROR_USER_UNKNOWN",
+     "GTPv2 Create Session Response, cause 73"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle est l'origine du problème ?",
+    "options": [
+     "Le nouveau DEA du réseau visité n'a pas de route vers le realm de notre réseau (epc.mnc001.mcc001…)",
+     "Notre HSS n'autorise pas l'itinérance 4G chez 002-05",
+     "Les vecteurs EPS ne sont pas liés au bon réseau visité",
+     "L'eNodeB du réseau visité rejette nos clients"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle action corrective proposez-vous ?",
+    "options": [
+     "Ajouter 002-05 aux réseaux autorisés dans notre HSS",
+     "Remplacer les SIM pour forcer la 4G",
+     "Demander au partenaire et à son fournisseur IPX d'ajouter la route (realm) vers notre réseau dans le nouveau DEA, puis tester un attachement",
+     "Désactiver la 4G en itinérance pour tous les clients"
+    ],
+    "points": 25
+   }
+  ],
+  "hints": [
+   "Quel équipement a produit la réponse ? Regardez Origin-Host et Error-Reporting-Host.",
+   "La requête est-elle arrivée jusqu'à notre HSS ?"
+  ],
+  "integre": true,
+  "steps": [
+   {
+    "id": "e1",
+    "from": "UE",
+    "to": "VMME",
+    "msg": "ATTACH REQUEST + PDN CONNECTIVITY REQUEST",
+    "iface": "LTE-Uu / S1-MME",
+    "proto": "NAS-EMM",
+    "stack": "RRC / S1AP / NAS EMM (TS 24.301)",
+    "desc": "Le terminal présente son GUTI du réseau nominal.",
+    "params": {
+     "NAS-EMM": {
+      "EPS attach type": "EPS attach",
+      "EPS mobile identity": "GUTI 001-01 / MMEGI 0x8001 / M-TMSI 0xD4C3B2A1",
+      "Last visited TAI": "001-01 / 0x1A2B"
+     },
+     "NAS-ESM": {
+      "PDN type": "IPv4",
+      "APN": "(défaut)"
+     }
+    }
+   },
+   {
+    "id": "e2",
+    "from": "VMME",
+    "to": "VMME",
+    "msg": "MME visitée : GUTI d'un autre réseau",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "L'ancienne MME est dans un autre pays : pas de Context Request sur S10. L'IMSI est demandé au terminal.",
+    "params": {
+     "MME": {
+      "GUTI": "PLMN 001-01 ≠ 002-05",
+      "Décision": "Identity Request"
+     }
+    }
+   },
+   {
+    "id": "e3",
+    "from": "VMME",
+    "to": "UE",
+    "msg": "IDENTITY REQUEST / RESPONSE",
+    "iface": "S1-MME / LTE-Uu",
+    "proto": "NAS-EMM",
+    "stack": "RRC / S1AP / NAS EMM (TS 24.301)",
+    "desc": "Le terminal donne son IMSI.",
+    "params": {
+     "NAS-EMM": {
+      "Identity type": "IMSI",
+      "IMSI": "001010123456789"
+     }
+    }
+   },
+   {
+    "id": "e4",
+    "from": "VMME",
+    "to": "HSS",
+    "msg": "DIAMETER AIR (Authentication-Information-Request)",
+    "iface": "S6a (via DEA et IPX)",
+    "proto": "DIAMETER",
+    "stack": "SCTP / Diameter S6a (TS 29.272) — routage par Destination-Realm",
+    "path": [
+     "VMME",
+     "DEA_V",
+     "IPX",
+     "DEA_H",
+     "HSS"
+    ],
+    "desc": "Demande de vecteurs EPS. Le DEA visité route d'après le Destination-Realm vers l'IPX, puis le DEA nominal vers le HSS.",
+    "params": {
+     "Diameter": {
+      "Command-Code": "318 (AIR)",
+      "Origin-Realm": "epc.mnc005.mcc002.3gppnetwork.org",
+      "Destination-Realm": "epc.mnc001.mcc001.3gppnetwork.org",
+      "User-Name": "001010123456789",
+      "Visited-PLMN-Id": "002-05",
+      "Requested-EUTRAN-Authentication-Info": "1 vecteur"
+     }
+    }
+   },
+   {
+    "id": "e5",
+    "from": "DEA_V",
+    "to": "VMME",
+    "msg": "DIAMETER AIA (Authentication-Information-Answer)",
+    "iface": "S6a",
+    "proto": "DIAMETER",
+    "stack": "SCTP / Diameter S6a (TS 29.272)",
+    "desc": "Réponse à la demande de vecteurs d'authentification.",
+    "params": {
+     "Diameter": {
+      "Command-Code": "318 (AIA)",
+      "Result-Code": "3002 DIAMETER_UNABLE_TO_DELIVER",
+      "Origin-Host": "dea02.epc.mnc005.mcc002.3gppnetwork.org",
+      "Error-Reporting-Host": "dea02.epc.mnc005.mcc002.3gppnetwork.org",
+      "Error-Message": "no route for Destination-Realm epc.mnc001.mcc001.3gppnetwork.org"
+     }
+    }
+   },
+   {
+    "id": "e6",
+    "from": "VMME",
+    "to": "UE",
+    "msg": "ATTACH REJECT",
+    "iface": "S1-MME / LTE-Uu",
+    "proto": "NAS-EMM",
+    "stack": "RRC / S1AP / NAS EMM (TS 24.301)",
+    "desc": "La MME visitée ne peut pas authentifier l'abonné.",
+    "params": {
+     "NAS-EMM": {
+      "EMM cause": "#17 Network failure",
+      "ESM message container": "PDN Connectivity Reject"
+     }
+    }
+   },
+   {
+    "id": "e7",
+    "from": "UE",
+    "to": "UE",
+    "msg": "UE : repli en 3G",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Après plusieurs essais, le téléphone se replie sur la 3G du même réseau.",
+    "params": {
+     "UE": {
+      "Tentatives d'attachement 4G": "5 (T3411, puis T3402 12 min)",
+      "Accès utilisé": "UMTS (SS7 et Gp : fonctionnent)"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "tp-14-itn-sepp",
+  "workflowId": "5g-itn-reg",
+  "level": "Avancé",
+  "title": "TP 14 — Pas de 5G en itinérance depuis hier",
+  "mission": "Depuis hier matin, nos clients en itinérance sur le réseau 002-05 ne s'enregistrent plus en 5G ; ils restent en 4G, qui fonctionne. Côté équipes, l'intervention de la veille au soir a porté sur le renouvellement des certificats de nos équipements de bordure. Analysez la trace d'enregistrement 5G d'un client.",
+  "questions": [
+   {
+    "type": "step",
+    "q": "À quelle étape le workflow échoue-t-il ?",
+    "points": 25
+   },
+   {
+    "q": "Quel constat explique l'échec ?",
+    "options": [
+     "L'AUSF nominale refuse RES* : AUTHENTICATION_FAILURE",
+     "Le NRF visité ne connaît pas le type AUTHENTICATION",
+     "Le SEPP visité répond 504 TARGET_NF_NOT_REACHABLE : aucune connexion N32 n'est établie avec le réseau 001-01",
+     "L'UDM ne peut pas déchiffrer le SUCI"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle est l'origine du problème ?",
+    "options": [
+     "Le SUCI est chiffré avec une clé publique périmée",
+     "Notre nouveau certificat de SEPP est signé par une autorité que le partenaire ne reconnaît pas : la négociation N32-c (TLS) échoue",
+     "L'accord d'itinérance 5G a expiré",
+     "L'AMF visitée est surchargée"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle action corrective proposez-vous ?",
+    "options": [
+     "Transmettre au partenaire le certificat de la nouvelle autorité (ou revenir à l'ancien certificat) pour rétablir le N32, puis prévoir l'échange des certificats avant chaque renouvellement",
+     "Désactiver le chiffrement du SUCI",
+     "Augmenter la temporisation T3346",
+     "Ajouter une deuxième AUSF dans le réseau nominal"
+    ],
+    "points": 25
+   }
+  ],
+  "hints": [
+   "La requête vers le réseau nominal a-t-elle quitté le réseau visité ?",
+   "Que montre la négociation N32-c entre les deux SEPP ?"
+  ],
+  "integre": true,
+  "steps": [
+   {
+    "id": "e1",
+    "from": "VSEPP",
+    "to": "HSEPP",
+    "msg": "N32-c Exchange Capability (négociation entre SEPP)",
+    "iface": "N32 (IPX)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TLS — N32-c (TS 29.573)",
+    "path": [
+     "VSEPP",
+     "IPX",
+     "HSEPP"
+    ],
+    "desc": "Négociation N32-c entre le SEPP visité et le SEPP nominal (tentatives répétées).",
+    "params": {
+     "HTTP2": {
+      ":method": "POST",
+      ":path": "/n32c-handshake/v1/exchange-capability"
+     },
+     "SecNegotiateReqData": {
+      "sender": "sepp01.5gc.mnc005.mcc002.3gppnetwork.org",
+      "supportedSecCapabilityList": "TLS, PRINS",
+      "Résultat": "échec : connexion TLS refusée par le SEPP visité",
+      "Détail TLS": "certificat du SEPP nominal signé par une nouvelle autorité (AC 2026) inconnue du partenaire",
+      "Nouvelle tentative": "toutes les 5 min"
+     }
+    }
+   },
+   {
+    "id": "e2",
+    "from": "UE",
+    "to": "VAMF",
+    "msg": "REGISTRATION REQUEST (SUCI)",
+    "iface": "NR-Uu / N2",
+    "proto": "NAS-5GMM",
+    "stack": "RRC / NGAP / 5GMM (TS 24.501)",
+    "desc": "Identité chiffrée avec la clé publique du réseau nominal : le réseau visité ne voit pas le SUPI.",
+    "params": {
+     "NAS-5GMM": {
+      "5GS registration type": "Initial registration",
+      "5GS mobile identity": "SUCI : MCC 001, MNC 01, routing indicator 0000, profil A, MSIN chiffré",
+      "Requested NSSAI": "SST 1"
+     }
+    }
+   },
+   {
+    "id": "e3",
+    "from": "VAMF",
+    "to": "VAMF",
+    "msg": "AMF visitée : abonné d'un autre réseau",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Le SUCI désigne le réseau nominal 001-01 : l'authentification sera faite par son AUSF.",
+    "params": {
+     "AMF": {
+      "PLMN nominal": "001-01",
+      "Accord d'itinérance 5G": "oui"
+     }
+    }
+   },
+   {
+    "id": "e4",
+    "from": "VAMF",
+    "to": "VNRF",
+    "msg": "Nnrf_NFDiscovery (AUSF, réseau 001-01)",
+    "iface": "Nnrf",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 — SBI",
+    "desc": "L'AMF cherche une AUSF du réseau nominal.",
+    "params": {
+     "HTTP2": {
+      ":method": "GET",
+      ":path": "/nnrf-disc/v1/nf-instances?target-nf-type=AUSF&requester-nf-type=AMF&target-plmn-list=[{\"mcc\":\"001\",\"mnc\":\"01\"}]&requester-plmn-list=[{\"mcc\":\"002\",\"mnc\":\"05\"}]"
+     }
+    }
+   },
+   {
+    "id": "e5",
+    "from": "VSEPP",
+    "to": "VNRF",
+    "msg": "504 Gateway Timeout (TARGET_NF_NOT_REACHABLE)",
+    "iface": "SBI → SEPP",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TLS — SBI (JSON)",
+    "desc": "Réponse du SEPP visité à la requête destinée au NRF nominal.",
+    "params": {
+     "HTTP2": {
+      ":status": "504"
+     },
+     "ProblemDetails": {
+      "status": "504",
+      "cause": "TARGET_NF_NOT_REACHABLE",
+      "detail": "no N32 connection with PLMN 001-01"
+     }
+    }
+   },
+   {
+    "id": "e6",
+    "from": "VNRF",
+    "to": "VAMF",
+    "msg": "504 Gateway Timeout",
+    "iface": "Nnrf",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 — SBI",
+    "desc": "Le NRF visité ne peut pas fournir d'AUSF du réseau nominal.",
+    "params": {
+     "HTTP2": {
+      ":status": "504"
+     },
+     "ProblemDetails": {
+      "cause": "TARGET_NF_NOT_REACHABLE"
+     }
+    }
+   },
+   {
+    "id": "e7",
+    "from": "VAMF",
+    "to": "VAMF",
+    "msg": "AMF visitée : authentification impossible",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Sans AUSF nominale, l'AMF ne peut pas authentifier l'abonné.",
+    "params": {
+     "AMF": {
+      "AUSF du réseau 001-01": "injoignable",
+      "Décision": "rejet temporaire"
+     }
+    }
+   },
+   {
+    "id": "e8",
+    "from": "VAMF",
+    "to": "UE",
+    "msg": "REGISTRATION REJECT",
+    "iface": "N2 / NR-Uu",
+    "proto": "NAS-5GMM",
+    "stack": "RRC / NGAP / 5GMM (TS 24.501)",
+    "path": [
+     "VAMF",
+     "GNB",
+     "UE"
+    ],
+    "desc": "Le UE n'est pas enregistré en 5G ; il utilise la 4G.",
+    "params": {
+     "NAS-5GMM": {
+      "5GMM cause": "#22 Congestion",
+      "T3346": "15 min"
+     }
+    }
+   }
+  ]
  }
 ];
 

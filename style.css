@@ -164,6 +164,9 @@ select:focus, input:focus, textarea:focus, button:focus-visible { outline: 2px s
 /* ---------- Vue topologique ---------- */
 .topo-wrap { flex: 1; min-height: 0; padding: 6px; }
 #topo-svg { width: 100%; height: 100%; display: block; }
+.zone rect { fill: var(--text); fill-opacity: .035; stroke: var(--border); stroke-dasharray: 5 4; }
+.zone.transit rect { fill: var(--accent); fill-opacity: .05; }
+.zone text { fill: var(--muted); font: 600 10px var(--sans); letter-spacing: .06em; text-transform: uppercase; }
 .link line { stroke: var(--link); stroke-width: 2; transition: stroke .2s, stroke-width .2s; }
 .link text { fill: var(--link-label); font: 10px var(--mono); text-anchor: middle; paint-order: stroke; stroke: var(--panel); stroke-width: 4px; }
 .link.dim { opacity: .3; }

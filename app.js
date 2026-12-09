@@ -33,13 +33,14 @@
     { nom: 'NAS appel / SS (CC, SS)', c: '#e879f9', p: ['CC', 'SS'] },
     { nom: 'NAS session (SM, ESM, 5GSM)', c: '#818cf8', p: ['SM', 'NAS-ESM', 'NAS-5GSM'] },
     { nom: 'Accès (BSSMAP, RANAP, S1AP, NGAP, XnAP)', c: '#2dd4bf', p: ['BSSMAP', 'RANAP', 'S1AP', 'NGAP', 'XNAP'] },
-    { nom: 'MAP', c: '#fbbf24', p: ['MAP'] },
+    { nom: 'MAP / CAP', c: '#fbbf24', p: ['MAP', 'CAP'] },
     { nom: 'Diameter', c: '#fb923c', p: ['DIAMETER'] },
     { nom: 'ISUP / BICC', c: '#f472b6', p: ['ISUP', 'BICC'] },
     { nom: 'GTP-C / PFCP', c: '#4ade80', p: ['GTPC', 'PFCP'] },
     { nom: 'H.248 (Mc)', c: '#a3e635', p: ['H248'] },
     { nom: 'SGsAP', c: '#38bdf8', p: ['SGSAP'] },
     { nom: 'SIP / HTTP2 (SBI)', c: '#22d3ee', p: ['SIP', 'HTTP2'] },
+    { nom: 'DNS', c: '#c084fc', p: ['DNS'] },
     { nom: 'Plan usager', c: '#94a3b8', p: ['GTPU', 'VOICE', 'IUUP'] },
     { nom: 'Traitement interne', c: '#64748b', p: ['INTERNAL'] },
   ];
@@ -53,18 +54,21 @@
       { cat: 'Service Voix (CS)', items: ['2g-moc', '2g-moc-oacsu', '2g-mtc'] },
       { cat: 'Services Supplémentaires — renvois d\'appel', items: ['2g-cfu', '2g-cfb', '2g-cfnry', '2g-cfnrc', '2g-cfnrc-hlr', '2g-ss-ops'] },
       { cat: 'Service Data (PS)', items: ['2g-gprs-pdp'] },
+      { cat: 'Itinérance internationale', items: ['2g-itn-lu', '2g-itn-mtc', '2g-itn-sms', '2g-itn-gprs'] },
     ],
     '3G': [
       { cat: 'Mobilité & Sécurité', items: ['3g-lu', '3g-rau'] },
       { cat: 'Service Voix (CS) — R4', items: ['3g-moc', '3g-mtc'] },
       { cat: 'Services Supplémentaires', items: ['3g-cfu', '3g-cfb', '3g-cfnry', '3g-cfnrc', '3g-cfnrc-hlr', '3g-cw-hold'] },
       { cat: 'Service Data (PS)', items: ['3g-pdp', '3g-pdp-dt', '3g-pdp-secondary'] },
+      { cat: 'Itinérance internationale', items: ['3g-itn-camel', '3g-itn-data'] },
     ],
     '4G': [
       { cat: 'Mobilité & Data', items: ['4g-attach', '4g-tau'] },
       { cat: 'Service Voix — CSFB', items: ['4g-csfb-mo', '4g-csfb-mt'] },
       { cat: 'Service Voix — VoLTE (IMS)', items: ['4g-volte-reg', '4g-volte-mo', '4g-volte-mt', '4g-srvcc'] },
       { cat: 'Services Supplémentaires IMS (CDIV)', items: ['4g-cdiv-cfu', '4g-cdiv-cfb', '4g-cdiv-cfnr', '4g-cdiv-cfnrc'] },
+      { cat: 'Itinérance internationale', items: ['4g-itn-attach', '4g-itn-volte'] },
     ],
     '5G': [
       { cat: 'Mobilité & Sécurité', items: ['5g-reg', '5g-mru', '5g-dereg-ue', '5g-dereg-nw'] },
@@ -72,6 +76,7 @@
       { cat: 'Service Data', items: ['5g-pdu', '5g-sr'] },
       { cat: 'Service Voix (IMS)', items: ['5g-vonr', '5g-epsfb'] },
       { cat: 'Messagerie (SMS)', items: ['5g-sms'] },
+      { cat: 'Itinérance internationale', items: ['5g-itn-reg', '5g-itn-pdu'] },
     ],
   };
 
@@ -686,14 +691,23 @@
   function renderTopo() {
     const t = topo();
     const svg = $('#topo-svg');
-    const utilises = new Set(S.cols);
+    // nœuds utilisés : émetteurs, destinataires et nœuds traversés (chemins)
+    const utilises = new Set(S.cols.concat(...(S.steps || []).map((s) => s.path || [])));
     // cadrage sur les nœuds du workflow (toute la topologie si aucun workflow)
     const pts = Object.entries(t.nodes).filter(([id]) => !utilises.size || utilises.has(id)).map(([, n]) => n);
     const x0 = Math.min(...pts.map((n) => n.x)) - 70, x1 = Math.max(...pts.map((n) => n.x)) + 70;
     const y0 = Math.min(...pts.map((n) => n.y)) - 40, y1 = Math.max(...pts.map((n) => n.y)) + 40;
     svg.setAttribute('viewBox', `${x0} ${y0} ${x1 - x0} ${y1 - y0}`);
     const dim = (id) => utilises.size && !utilises.has(id);
-    let h = '<g>';
+    // zones de fond (ex. réseau visité / transit international / réseau nominal)
+    let h = '<g class="zones">';
+    (t.zones || []).forEach((z) => {
+      const zx0 = Math.max(z.x0, x0 + 4), zx1 = Math.min(z.x1, x0 + (x1 - x0) - 4);
+      if (zx1 - zx0 < 40) return;
+      h += `<g class="zone ${esc(z.cls || '')}"><rect x="${zx0}" y="${y0 + 4}" width="${zx1 - zx0}" height="${y1 - y0 - 8}" rx="10"/>` +
+        `<text x="${zx0 + 10}" y="${y1 - 12}">${esc(z.label)}</text></g>`;
+    });
+    h += '</g><g>';
     t.links.forEach((l) => {
       const A = t.nodes[l.a], B = t.nodes[l.b];
       if (!A || !B) return;
