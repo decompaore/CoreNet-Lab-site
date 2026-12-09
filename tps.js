@@ -1,0 +1,4082 @@
+/* =====================================================================
+ * CoreNet Lab — tps.js
+ * Auteur : Hassami COMPAORE
+ * TP de dépannage : catalogue (pannes intégrées aux traces, questions SANS
+ * réponses) et moteur sans DOM (testable sous Node) :
+ *   CNLTP.construire(tp, steps)  → trace avec la panne appliquée
+ *   CNLTP.ordre(n, graine)       → ordre d'affichage mélangé et reproductible
+ *   CNLTP.rapport(…)             → rapport de l'élève (objet JSON)
+ *   CNLTP.rapportHTML(…)         → rapport imprimable (HTML autonome)
+ *   CNLTP.noter(…)               → notation : réservée à l'enseignant
+ * Les réponses et les causes racines sont dans corriges.js (version enseignant).
+ * Règle pédagogique : une panne cachée n'est JAMAIS nommée à l'élève ; la trace
+ * ne montre que des symptômes (messages et paramètres observables).
+ * ===================================================================== */
+(function (global) {
+  'use strict';
+  const SIM = global.SIM;
+  const ID = (SIM && SIM.ID) || { IMSI: '001010123456789' };
+  const IMS = 'ims.mnc001.mcc001.3gppnetwork.org';
+  const IMPI = '001010123456789@' + IMS;
+
+  // TP intégrés : traces déjà construites (paquet élève)
+  const TPS = [
+ {
+  "id": "tp-01-cfu",
+  "workflowId": "2g-cfu",
+  "level": "Intermédiaire",
+  "title": "TP 01 — Échec de renvoi d'appel CFU",
+  "mission": "Ticket client : « J'ai activé mon renvoi vers mon fixe, le code est accepté, mais les appelants entendent un message d'erreur au lieu d'être renvoyés. » Rejouez la trace, identifiez l'étape en échec, la cause et l'élément responsable.",
+  "questions": [
+   {
+    "type": "step",
+    "q": "À quelle étape le workflow échoue-t-il ?",
+    "points": 25
+   },
+   {
+    "q": "Quelle est la cause de l'échec ?",
+    "options": [
+     "MAP error : Unknown subscriber",
+     "ISUP REL #17 User busy",
+     "ISUP REL #1 Unallocated (unassigned) number",
+     "MAP error : Call barred (BAIC)"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quel élément ou quelle donnée est à l'origine du problème ?",
+    "options": [
+     "Le VLR, qui n'a pas alloué de MSRN",
+     "Le format du FTN enregistré au HLR (Type of Number Unknown)",
+     "Le BSC (pas de TCH disponible)",
+     "La SIM de l'abonné (Ki incorrect)"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle action corrective proposez-vous ?",
+    "options": [
+     "Augmenter le nombre de circuits ISUP vers le réseau tiers",
+     "Réinitialiser les vecteurs d'authentification de l'abonné",
+     "Désactiver le chiffrement A5/1",
+     "Normaliser et valider le FTN au RegisterSS (E.164), puis ré-enregistrer le renvoi"
+    ],
+    "points": 25
+   }
+  ],
+  "hints": [
+   "Comparez le forwardedToNumber du REGISTER avec celui du SRI ack.",
+   "Regardez la Nature of Address de l'IAM renvoyé."
+  ],
+  "integre": true,
+  "steps": [
+   {
+    "id": "e1",
+    "from": "MS",
+    "to": "MS",
+    "msg": "Phase 1 — MMI **21*99971445566#",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "L'abonné compose le code MMI d'enregistrement du renvoi inconditionnel (CFU) vers le numéro FTN.",
+    "params": {
+     "MMI": {
+      "Code": "**21*+99971445566#",
+      "Service": "CFU (ss-Code 0x21)",
+      "Opération": "Registration"
+     }
+    }
+   },
+   {
+    "id": "e2",
+    "from": "MS",
+    "to": "BSC",
+    "msg": "CHANNEL REQUEST",
+    "iface": "Um (RACH)",
+    "proto": "RR",
+    "stack": "RACH / RR (TS 44.018)",
+    "desc": "Accès aléatoire sur le RACH pour obtenir un canal dédié de signalisation (SDCCH).",
+    "params": {
+     "RR": {
+      "Establishment Cause": "Other services (SS)",
+      "Random Reference": "0x0B"
+     }
+    }
+   },
+   {
+    "id": "e3",
+    "from": "BSC",
+    "to": "MS",
+    "msg": "IMMEDIATE ASSIGNMENT",
+    "iface": "Um (AGCH)",
+    "proto": "RR",
+    "stack": "AGCH / RR",
+    "desc": "Le BSC alloue un SDCCH et le notifie sur l'AGCH.",
+    "params": {
+     "RR": {
+      "Channel Description": "SDCCH/8, TS 0, sous-canal 2, ARFCN 62",
+      "Request Reference": "RA=0x0B, T1'=12",
+      "Timing Advance": "3 (≈ 1,6 km)"
+     }
+    }
+   },
+   {
+    "id": "e4",
+    "from": "MS",
+    "to": "BSC",
+    "msg": "CM SERVICE REQUEST",
+    "iface": "Um (SDCCH)",
+    "proto": "MM",
+    "stack": "LAPDm SABM / MM (TS 24.008)",
+    "desc": "Premier message NAS, transporté dans la trame SABM d'établissement LAPDm.",
+    "params": {
+     "MM": {
+      "CM Service Type": "Supplementary service activation (1000)",
+      "Ciphering Key Sequence Number": "0",
+      "Mobile Identity": "TMSI 0x4F2A19C3"
+     }
+    }
+   },
+   {
+    "id": "e5",
+    "from": "BSC",
+    "to": "MSC",
+    "msg": "COMPLETE LAYER 3 INFORMATION",
+    "iface": "A",
+    "proto": "BSSMAP",
+    "stack": "SCCP CR / BSSAP-BSSMAP (TS 48.008)",
+    "desc": "Le BSC ouvre une connexion SCCP vers le MSC et encapsule le message NAS initial, avec l'identité de cellule.",
+    "params": {
+     "SCCP": {
+      "Message Type": "CR (Connection Request)",
+      "Source Local Ref": "0x00A1F3"
+     },
+     "BSSMAP": {
+      "Cell Identifier": "CGI 001-01-0100-1201",
+      "Layer 3 Information": "CM SERVICE REQUEST"
+     }
+    }
+   },
+   {
+    "id": "e6",
+    "from": "MSC",
+    "to": "BSC",
+    "msg": "CIPHER MODE COMMAND",
+    "iface": "A",
+    "proto": "BSSMAP",
+    "stack": "BSSMAP",
+    "desc": "Le MSC transmet la clé Kc et la liste des algorithmes autorisés au BSC.",
+    "params": {
+     "BSSMAP": {
+      "Encryption Information": "A5/1, A5/3 permis",
+      "Kc": "3F A2 81 0C 5D 9B E4 17",
+      "Cipher Response Mode": "IMEISV requis"
+     }
+    }
+   },
+   {
+    "id": "e7",
+    "from": "BSC",
+    "to": "MS",
+    "msg": "CIPHERING MODE COMMAND",
+    "iface": "Um",
+    "proto": "RR",
+    "stack": "RR",
+    "desc": "Ordre de démarrage du chiffrement radio.",
+    "params": {
+     "RR": {
+      "Cipher Mode Setting": "Start ciphering, algorithme A5/1",
+      "Cipher Response": "IMEISV inclus"
+     }
+    }
+   },
+   {
+    "id": "e8",
+    "from": "MS",
+    "to": "BSC",
+    "msg": "CIPHERING MODE COMPLETE",
+    "iface": "Um",
+    "proto": "RR",
+    "stack": "RR (chiffré)",
+    "desc": "Première trame chiffrée envoyée par le mobile.",
+    "params": {
+     "RR": {
+      "Mobile Identity": "IMEISV 35 209900 176148 23"
+     }
+    }
+   },
+   {
+    "id": "e9",
+    "from": "BSC",
+    "to": "MSC",
+    "msg": "CIPHER MODE COMPLETE",
+    "iface": "A",
+    "proto": "BSSMAP",
+    "stack": "BSSMAP",
+    "desc": "Le BSC confirme l'algorithme choisi.",
+    "params": {
+     "BSSMAP": {
+      "Chosen Encryption Algorithm": "A5/1 (0x02)"
+     }
+    }
+   },
+   {
+    "id": "e10",
+    "from": "MS",
+    "to": "MSC",
+    "msg": "REGISTER (Facility: registerSS)",
+    "iface": "Um / Abis / A (DTAP)",
+    "proto": "SS",
+    "stack": "DTAP / SS (TS 24.080)",
+    "desc": "Le mobile envoie l'opération registerSS dans l'IE Facility.",
+    "params": {
+     "SS": {
+      "Component": "Invoke (InvokeID 1)",
+      "Operation": "registerSS (opCode 10)",
+      "ss-Code": "cfu (0x21)",
+      "basicService": "TS11 Téléphonie",
+      "forwardedToNumber": {
+       "Type of Number": "Unknown (000)",
+       "Digits": "71 44 55 66"
+      }
+     }
+    }
+   },
+   {
+    "id": "e11",
+    "from": "MSC",
+    "to": "HLR",
+    "msg": "MAP REGISTER SS",
+    "iface": "D (MAP)",
+    "proto": "MAP",
+    "stack": "TCAP Begin / MAP",
+    "desc": "Le VLR relaie la demande d'enregistrement au HLR (les SS sont gérés par le HLR).",
+    "params": {
+     "MAP": {
+      "Operation": "registerSS (opCode 10)",
+      "IMSI": "001010123456789",
+      "ss-Code": "cfu (0x21)",
+      "basicService": "TS11",
+      "forwardedToNumber": "NoA Unknown – 71445566"
+     }
+    }
+   },
+   {
+    "id": "e12",
+    "from": "HLR",
+    "to": "HLR",
+    "msg": "HLR : contrôles FTN & interactions",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Le HLR valide le FTN (format, numéros interdits, non-boucle vers le MSISDN), contrôle les interactions (BAOC/ODB), puis active CFU.",
+    "params": {
+     "HLR": {
+      "Format FTN": "E.164 international ✔",
+      "Interaction BAOC": "Non",
+      "ss-Status avant": "Provisionné (P)",
+      "ss-Status après": "A+R+P (Actif, Enregistré, Provisionné)"
+     }
+    }
+   },
+   {
+    "id": "e13",
+    "from": "HLR",
+    "to": "MSC",
+    "msg": "MAP REGISTER SS ack",
+    "iface": "D (MAP)",
+    "proto": "MAP",
+    "stack": "TCAP End / MAP",
+    "desc": "Le HLR confirme l'enregistrement.",
+    "params": {
+     "MAP": {
+      "forwardingInfo.ss-Code": "cfu (0x21)",
+      "ss-Status": "0x07 (A+R+P)",
+      "forwardedToNumber": "999 71 44 55 66"
+     }
+    }
+   },
+   {
+    "id": "e14",
+    "from": "MSC",
+    "to": "MS",
+    "msg": "RELEASE COMPLETE (Facility: returnResult)",
+    "iface": "A (DTAP) / Abis / Um",
+    "proto": "SS",
+    "stack": "DTAP / SS",
+    "desc": "Le mobile affiche « Renvoi activé ».",
+    "params": {
+     "SS": {
+      "Component": "ReturnResult (InvokeID 1)",
+      "ss-Status": "Actif"
+     }
+    }
+   },
+   {
+    "id": "e15",
+    "from": "MSC",
+    "to": "BSC",
+    "msg": "CLEAR COMMAND",
+    "iface": "A",
+    "proto": "BSSMAP",
+    "stack": "BSSMAP",
+    "desc": "Le MSC demande la libération des ressources radio.",
+    "params": {
+     "BSSMAP": {
+      "Cause": "Call control (0x09)"
+     }
+    }
+   },
+   {
+    "id": "e16",
+    "from": "BSC",
+    "to": "MS",
+    "msg": "CHANNEL RELEASE",
+    "iface": "Um",
+    "proto": "RR",
+    "stack": "RR",
+    "desc": "Libération du canal dédié (SDCCH / TCH).",
+    "params": {
+     "RR": {
+      "RR Cause": "Normal event (0x00)"
+     }
+    }
+   },
+   {
+    "id": "e17",
+    "from": "BSC",
+    "to": "MSC",
+    "msg": "CLEAR COMPLETE",
+    "iface": "A",
+    "proto": "BSSMAP",
+    "stack": "BSSMAP / SCCP RLSD",
+    "desc": "Ressources libérées, la connexion SCCP est relâchée.",
+    "params": {
+     "BSSMAP": {
+      "Message": "Clear Complete"
+     },
+     "SCCP": {
+      "Message": "RLSD / RLC"
+     }
+    }
+   },
+   {
+    "id": "e18",
+    "from": "PSTN",
+    "to": "PSTN",
+    "msg": "Phase 2 — Appel entrant vers 999 70 11 22 33",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Un abonné fixe appelle l'abonné mobile ayant activé CFU.",
+    "params": {
+     "Scénario": {
+      "Appelant": "999 25 30 00 00",
+      "Appelé": "999 70 11 22 33"
+     }
+    }
+   },
+   {
+    "id": "e19",
+    "from": "PSTN",
+    "to": "GMSC",
+    "msg": "ISUP IAM",
+    "iface": "ISUP",
+    "proto": "ISUP",
+    "stack": "ISUP",
+    "desc": "L'appel arrive au GMSC.",
+    "params": {
+     "ISUP": {
+      "CIC": "412",
+      "Called Party Number": "999 70 11 22 33",
+      "Calling Party Number": "999 25 30 00 00"
+     }
+    }
+   },
+   {
+    "id": "e20",
+    "from": "GMSC",
+    "to": "HLR",
+    "msg": "MAP SEND ROUTING INFORMATION",
+    "iface": "C (MAP)",
+    "proto": "MAP",
+    "stack": "TCAP Begin / MAP v3",
+    "desc": "Interrogation du HLR.",
+    "params": {
+     "MAP": {
+      "Operation": "sendRoutingInfo (opCode 22)",
+      "msisdn": "999 70 11 22 33",
+      "interrogationType": "basicCall",
+      "gmsc-Address": "999 70 00 03 01",
+      "numberOfForwarding": "0"
+     }
+    }
+   },
+   {
+    "id": "e21",
+    "from": "HLR",
+    "to": "HLR",
+    "msg": "HLR : CFU actif → pas de PRN",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Le renvoi inconditionnel est actif : le HLR ne contacte pas le VLR (pas de MSRN), il renvoie directement les données de renvoi.",
+    "params": {
+     "HLR": {
+      "CFU": "A+R+P",
+      "FTN": "999 71 44 55 66",
+      "Décision": "Forwarding data dans la réponse SRI"
+     }
+    }
+   },
+   {
+    "id": "e22",
+    "from": "HLR",
+    "to": "GMSC",
+    "msg": "MAP SEND ROUTING INFORMATION ack",
+    "iface": "C (MAP)",
+    "proto": "MAP",
+    "stack": "TCAP End / MAP",
+    "desc": "Le HLR retourne le numéro de renvoi (FTN) au lieu d'un MSRN.",
+    "params": {
+     "MAP": {
+      "IMSI": "001010123456789",
+      "extendedRoutingInfo": {
+       "forwardingData": {
+        "forwardedToNumber": "NoA Unknown – 71445566",
+        "forwardingOptions": "notificationToCallingParty: non, forwardingReason: unconditional (11)"
+       }
+      }
+     }
+    }
+   },
+   {
+    "id": "e23",
+    "from": "GMSC",
+    "to": "GMSC",
+    "msg": "GMSC : analyse du FTN",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Le GMSC analyse le FTN, incrémente le compteur de redirection et sélectionne la route sortante.",
+    "params": {
+     "GMSC": {
+      "FTN": "999 71 44 55 66",
+      "Redirection counter": "1 (max 5)",
+      "Route": "Faisceau vers réseau tiers"
+     }
+    }
+   },
+   {
+    "id": "e24",
+    "from": "GMSC",
+    "to": "EXT",
+    "msg": "ISUP IAM (renvoyé)",
+    "iface": "ISUP",
+    "proto": "ISUP",
+    "stack": "ISUP",
+    "desc": "L'IAM vers le FTN transporte les informations de redirection.",
+    "params": {
+     "ISUP": {
+      "CIC": "530",
+      "Called Party Number": "NoA Unknown/Subscriber – 71445566",
+      "Calling Party Number": "999 25 30 00 00",
+      "Redirecting Number": "999 70 11 22 33",
+      "Original Called Number": "999 70 11 22 33",
+      "Redirection Information": {
+       "Redirecting Indicator": "Call diverted (011)",
+       "Original Redirection Reason": "Unconditional",
+       "Redirection Counter": "1",
+       "Redirecting Reason": "Unconditional (0011)"
+      }
+     }
+    }
+   },
+   {
+    "id": "e25",
+    "from": "EXT",
+    "to": "GMSC",
+    "msg": "ISUP REL",
+    "iface": "ISUP",
+    "proto": "ISUP",
+    "stack": "ISUP",
+    "desc": "Le réseau destinataire libère l'appel renvoyé.",
+    "params": {
+     "ISUP": {
+      "CIC": "530",
+      "Cause Indicators": {
+       "Location": "Public network serving remote user (0100)",
+       "Coding Standard": "ITU-T",
+       "Cause Value": "#1 Unallocated (unassigned) number"
+      }
+     }
+    }
+   },
+   {
+    "id": "e26",
+    "from": "GMSC",
+    "to": "EXT",
+    "msg": "ISUP RLC",
+    "iface": "ISUP",
+    "proto": "ISUP",
+    "stack": "ISUP",
+    "desc": "Release Complete.",
+    "params": {
+     "ISUP": {
+      "CIC": "530"
+     }
+    }
+   },
+   {
+    "id": "e27",
+    "from": "GMSC",
+    "to": "PSTN",
+    "msg": "ISUP REL",
+    "iface": "ISUP",
+    "proto": "ISUP",
+    "stack": "ISUP",
+    "desc": "Libération vers l'appelant (annonce du réseau).",
+    "params": {
+     "ISUP": {
+      "CIC": "412",
+      "Cause Value": "#1 Unallocated (unassigned) number"
+     }
+    }
+   },
+   {
+    "id": "e28",
+    "from": "PSTN",
+    "to": "GMSC",
+    "msg": "ISUP RLC",
+    "iface": "ISUP",
+    "proto": "ISUP",
+    "stack": "ISUP",
+    "desc": "Fin de l'appel.",
+    "params": {
+     "ISUP": {
+      "CIC": "412"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "tp-02-pdp",
+  "workflowId": "2g-gprs-pdp",
+  "level": "Intermédiaire",
+  "title": "TP 02 — Rejet d'activation de contexte PDP",
+  "mission": "Plusieurs clients migrés ne peuvent plus naviguer : le GPRS Attach réussit, mais l'activation de la session data échoue. Analysez la trace et proposez un diagnostic.",
+  "questions": [
+   {
+    "type": "step",
+    "q": "À quelle étape l'échec apparaît-il ?",
+    "points": 25
+   },
+   {
+    "q": "Quelle cause est retournée par le GGSN ?",
+    "options": [
+     "GTP Cause 199 – No resources available",
+     "GTP Cause 219 – Missing or unknown APN",
+     "GTP Cause 211 – All dynamic PDP addresses occupied",
+     "GTP Cause 209 – User authentication failed"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle donnée est à l'origine de l'échec ?",
+    "options": [
+     "QoS demandée supérieure à la QoS souscrite",
+     "Pool d'adresses IP du GGSN épuisé",
+     "APN « web » configuré dans le terminal, inconnu du GGSN",
+     "Triplets d'authentification invalides"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle action corrective prioritaire proposez-vous ?",
+    "options": [
+     "Reprovisionner l'APN « internet » sur les terminaux (OTA) ou créer un alias d'APN sur le GGSN",
+     "Augmenter le pool IP du GGSN",
+     "Passer le chiffrement en GEA/1",
+     "Redémarrer le SGSN"
+    ],
+    "points": 25
+   }
+  ],
+  "hints": [
+   "Quel APN est demandé par le mobile ?",
+   "Pourquoi le SGSN n'a-t-il pas rejeté lui-même la demande ?"
+  ],
+  "integre": true,
+  "steps": [
+   {
+    "id": "e1",
+    "from": "MS",
+    "to": "SGSN",
+    "msg": "ATTACH REQUEST",
+    "iface": "Um / Gb (LLC)",
+    "proto": "GMM",
+    "stack": "RLC/MAC / LLC / GMM (TS 24.008)",
+    "desc": "Le mobile s'attache au domaine PS. Le message traverse le PCU (BSSGP UL-UNITDATA) jusqu'au SGSN.",
+    "params": {
+     "GMM": {
+      "Attach Type": "GPRS attach (001)",
+      "MS Network Capability": "GEA/1, GEA/2, GEA/3",
+      "DRX Parameter": "Split PG cycle 9",
+      "Mobile Identity": "IMSI 001010123456789",
+      "Old RAI": "001-01-0100-RAC 01"
+     },
+     "BSSGP": {
+      "PDU": "UL-UNITDATA",
+      "TLLI": "0x7B12A0F4 (local/aléatoire)",
+      "Cell Identifier": "001-01-0100-1201"
+     }
+    }
+   },
+   {
+    "id": "e2",
+    "from": "SGSN",
+    "to": "HLR",
+    "msg": "MAP SEND AUTHENTICATION INFO",
+    "iface": "Gr (MAP)",
+    "proto": "MAP",
+    "stack": "TCAP Begin / MAP",
+    "desc": "Le SGSN demande des triplets au HLR/AuC.",
+    "params": {
+     "MAP": {
+      "Operation": "sendAuthenticationInfo (56)",
+      "IMSI": "001010123456789",
+      "requestingNodeType": "sgsn",
+      "numberOfRequestedVectors": "5"
+     }
+    }
+   },
+   {
+    "id": "e3",
+    "from": "HLR",
+    "to": "SGSN",
+    "msg": "MAP SEND AUTHENTICATION INFO ack",
+    "iface": "Gr (MAP)",
+    "proto": "MAP",
+    "stack": "TCAP End / MAP",
+    "desc": "Triplets RAND/SRES/Kc.",
+    "params": {
+     "MAP": {
+      "Triplet[0].RAND": "11 2C 84 F0 9A 3B 6E 71 D5 08 C3 4A 92 BE 07 6D",
+      "Triplet[0].SRES": "5D 21 A9 03",
+      "Triplet[0].Kc": "A0 4F 19 77 C2 3E 58 D1"
+     }
+    }
+   },
+   {
+    "id": "e4",
+    "from": "SGSN",
+    "to": "MS",
+    "msg": "AUTHENTICATION AND CIPHERING REQUEST",
+    "iface": "Gb / Um",
+    "proto": "GMM",
+    "stack": "LLC / GMM",
+    "desc": "En GPRS le chiffrement (GEA) est réalisé au niveau LLC par le SGSN, et non par la BTS.",
+    "params": {
+     "GMM": {
+      "Ciphering Algorithm": "GEA/3",
+      "RAND": "11 2C 84 F0 9A 3B 6E 71 D5 08 C3 4A 92 BE 07 6D",
+      "CKSN": "0",
+      "IMEISV Request": "Oui"
+     }
+    }
+   },
+   {
+    "id": "e5",
+    "from": "MS",
+    "to": "SGSN",
+    "msg": "AUTHENTICATION AND CIPHERING RESPONSE",
+    "iface": "Um / Gb",
+    "proto": "GMM",
+    "stack": "LLC / GMM",
+    "desc": "SRES calculé par la SIM.",
+    "params": {
+     "GMM": {
+      "SRES": "5D 21 A9 03",
+      "IMEISV": "35 209900 176148 23"
+     }
+    }
+   },
+   {
+    "id": "e6",
+    "from": "SGSN",
+    "to": "HLR",
+    "msg": "MAP UPDATE GPRS LOCATION",
+    "iface": "Gr (MAP)",
+    "proto": "MAP",
+    "stack": "TCAP Begin / MAP",
+    "desc": "Le SGSN s'enregistre auprès du HLR.",
+    "params": {
+     "MAP": {
+      "Operation": "updateGprsLocation (opCode 23)",
+      "IMSI": "001010123456789",
+      "sgsn-Number": "999 70 00 04 01",
+      "sgsn-Address": "10.10.4.1"
+     }
+    }
+   },
+   {
+    "id": "e7",
+    "from": "HLR",
+    "to": "SGSN",
+    "msg": "MAP INSERT SUBSCRIBER DATA",
+    "iface": "Gr (MAP)",
+    "proto": "MAP",
+    "stack": "TCAP Continue / MAP",
+    "desc": "Téléchargement du profil GPRS (contextes PDP souscrits).",
+    "params": {
+     "MAP": {
+      "MSISDN": "999 70 11 22 33",
+      "gprsSubscriptionData": {
+       "pdp-ContextId 1": "APN « * » (wildcard), PDP type IPv4, QoS-Subscribed : Interactive THP 3",
+       "pdp-ContextId 2": "APN « mms », IPv4"
+      }
+     }
+    }
+   },
+   {
+    "id": "e8",
+    "from": "SGSN",
+    "to": "HLR",
+    "msg": "MAP INSERT SUBSCRIBER DATA ack",
+    "iface": "Gr (MAP)",
+    "proto": "MAP",
+    "stack": "TCAP Continue / MAP",
+    "desc": "Profil stocké au SGSN.",
+    "params": {
+     "MAP": {
+      "Result": "OK"
+     }
+    }
+   },
+   {
+    "id": "e9",
+    "from": "HLR",
+    "to": "SGSN",
+    "msg": "MAP UPDATE GPRS LOCATION ack",
+    "iface": "Gr (MAP)",
+    "proto": "MAP",
+    "stack": "TCAP End / MAP",
+    "desc": "Enregistrement terminé.",
+    "params": {
+     "MAP": {
+      "hlr-Number": "999 70 00 02 01"
+     }
+    }
+   },
+   {
+    "id": "e10",
+    "from": "SGSN",
+    "to": "MS",
+    "msg": "ATTACH ACCEPT",
+    "iface": "Gb / Um",
+    "proto": "GMM",
+    "stack": "LLC / GMM (chiffré GEA/3)",
+    "desc": "Attachement accepté, allocation d'un P-TMSI.",
+    "params": {
+     "GMM": {
+      "Attach Result": "GPRS only attached",
+      "Periodic RA Update Timer": "54 min",
+      "RAI": "001-01-0100-RAC 01",
+      "Allocated P-TMSI": "0xC0FFEE21"
+     }
+    }
+   },
+   {
+    "id": "e11",
+    "from": "MS",
+    "to": "SGSN",
+    "msg": "ATTACH COMPLETE",
+    "iface": "Um / Gb",
+    "proto": "GMM",
+    "stack": "LLC / GMM",
+    "desc": "Le mobile confirme la prise en compte du P-TMSI (TLLI local dérivé).",
+    "params": {
+     "GMM": {
+      "Message": "Attach Complete"
+     }
+    }
+   },
+   {
+    "id": "e12",
+    "from": "MS",
+    "to": "SGSN",
+    "msg": "ACTIVATE PDP CONTEXT REQUEST",
+    "iface": "Um / Gb",
+    "proto": "SM",
+    "stack": "LLC SAPI 1 / SM (TS 24.008)",
+    "desc": "Le mobile demande l'ouverture d'une session de données vers l'APN.",
+    "params": {
+     "SM": {
+      "NSAPI": "5",
+      "LLC SAPI": "3",
+      "Requested QoS": "Interactive, THP 3, MBR DL 2048 kbit/s",
+      "Requested PDP Address": "IPv4 dynamique (0.0.0.0)",
+      "Access Point Name": "web",
+      "PCO": "IPCP: DNS Server Request"
+     }
+    }
+   },
+   {
+    "id": "e13",
+    "from": "SGSN",
+    "to": "SGSN",
+    "msg": "SGSN : contrôle abonnement + DNS APN",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Le SGSN vérifie l'APN dans le profil souscrit puis résout l'APN FQDN via le DNS GPRS pour sélectionner le GGSN.",
+    "params": {
+     "SGSN": {
+      "APN souscrit": "* (wildcard) ✔",
+      "Requête DNS": "web.mnc001.mcc001.gprs (A)",
+      "Réponse DNS": "10.20.0.10 (enregistrement wildcard *.mnc001.mcc001.gprs)"
+     }
+    }
+   },
+   {
+    "id": "e14",
+    "from": "SGSN",
+    "to": "GGSN",
+    "msg": "GTP CREATE PDP CONTEXT REQUEST",
+    "iface": "Gn (GTP)",
+    "proto": "GTPC",
+    "stack": "UDP 2123 / GTPv1-C (TS 29.060)",
+    "desc": "Le SGSN demande au GGSN de créer le contexte et le tunnel GTP.",
+    "params": {
+     "GTPv1": {
+      "Message Type": "16 (Create PDP Context Request)",
+      "TEID (en-tête)": "0x00000000",
+      "IMSI": "001010123456789",
+      "Recovery": "7",
+      "Selection Mode": "MS provided APN, subscription not verified",
+      "TEID Data I": "0x0A010005",
+      "TEID Control Plane": "0x0A01C005",
+      "NSAPI": "5",
+      "End User Address": "IETF IPv4, dynamique",
+      "Access Point Name": "web",
+      "SGSN Address (C / U)": "10.10.4.1 / 10.10.4.2",
+      "MSISDN": "999 70 11 22 33",
+      "QoS Profile": "Interactive THP 3, MBR 2048/384",
+      "RAT Type": "GERAN (2)"
+     }
+    }
+   },
+   {
+    "id": "e15",
+    "from": "GGSN",
+    "to": "GGSN",
+    "msg": "GGSN : allocation IP + contexte",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Le GGSN vérifie que l'APN est configuré, alloue une adresse dans le pool, génère un Charging ID et crée le contexte.",
+    "params": {
+     "GGSN": {
+      "APN « internet »": "Configuré ✔",
+      "Pool": "10.45.0.0/16",
+      "IP allouée": "10.45.12.34",
+      "Charging ID": "0x5A3F0011"
+     }
+    }
+   },
+   {
+    "id": "e16",
+    "from": "GGSN",
+    "to": "SGSN",
+    "msg": "GTP CREATE PDP CONTEXT RESPONSE",
+    "iface": "Gn (GTP)",
+    "proto": "GTPC",
+    "stack": "UDP 2123 / GTPv1-C",
+    "desc": "Réponse du GGSN à la création du contexte.",
+    "params": {
+     "GTPv1": {
+      "Message Type": "17 (Create PDP Context Response)",
+      "TEID (en-tête)": "0x0A01C005",
+      "Cause": "219 – Missing or unknown APN",
+      "Recovery": "12"
+     }
+    }
+   },
+   {
+    "id": "e17",
+    "from": "SGSN",
+    "to": "MS",
+    "msg": "ACTIVATE PDP CONTEXT REJECT",
+    "iface": "Gb / Um",
+    "proto": "SM",
+    "stack": "LLC / SM",
+    "desc": "Le SGSN rejette la demande du mobile.",
+    "params": {
+     "SM": {
+      "SM Cause": "#27 Missing or unknown APN"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "tp-03-csfb",
+  "workflowId": "4g-csfb-mt",
+  "level": "Avancé",
+  "title": "TP 03 — Échec CSFB sur appel entrant",
+  "mission": "Depuis une intervention de nuit sur la MME, les abonnés LTE d'une zone ne reçoivent plus d'appels (l'appelant entend « abonné injoignable »). Les appels sortants CSFB et les données fonctionnent. Analysez la trace d'un appel entrant.",
+  "questions": [
+   {
+    "type": "step",
+    "q": "À quelle étape le workflow échoue-t-il ?",
+    "points": 25
+   },
+   {
+    "q": "Quel message, avec quelle cause, signe l'échec ?",
+    "options": [
+     "S1AP Paging sans réponse (timer T3413)",
+     "EMM Service Reject #39 CS service temporarily not available",
+     "MAP SRI error : Absent subscriber",
+     "SGsAP-PAGING-REJECT, cause « IMSI detached for non-EPS services »"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle est l'origine du problème ?",
+    "options": [
+     "Couverture UTRAN insuffisante (redirection impossible)",
+     "Correspondance TAI→LAI manquante sur la MME → attach « EPS only », association SGs-NULL",
+     "MSRN épuisés dans le VLR",
+     "Bearer par défaut QCI 9 non établi"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle action corrective proposez-vous ?",
+    "options": [
+     "Augmenter la plage de MSRN du VLR",
+     "Activer le PS Handover vers l'UTRAN",
+     "Restaurer la table TAI-LAI sur la MME, puis forcer un TAU ou un attach combiné",
+     "Ajouter un bearer dédié QCI 1"
+    ],
+    "points": 25
+   }
+  ],
+  "hints": [
+   "Lisez l'état initial : quel est le résultat du dernier attach ?",
+   "Qui répond au SGsAP-PAGING-REQUEST, et pourquoi pas le UE ?"
+  ],
+  "integre": true,
+  "steps": [
+   {
+    "id": "e1",
+    "from": "UE",
+    "to": "UE",
+    "msg": "Contexte : UE attaché combiné, en veille LTE",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Le UE a réalisé un attach combiné EPS/IMSI : l'association SGs est établie (SGs-ASSOCIATED), il est en ECM-IDLE sous LTE.",
+    "params": {
+     "État initial": {
+      "EPS Attach Result": "EPS only (dernier attach après l'intervention sur la MME)",
+      "SGs association (MME)": "SGs-NULL",
+      "ECM": "ECM-IDLE",
+      "LAI mappée": "MCC 001 / MNC 01 / LAC 0x0100",
+      "EMM Cause reçue": "#18 CS domain not available",
+      "Table TAI→LAI (TAC 0x1A2B)": "Absente",
+      "Enregistrement VLR": "Ancien enregistrement SGs conservé (pas d'IMSI detach)"
+     }
+    }
+   },
+   {
+    "id": "e2",
+    "from": "PSTN",
+    "to": "GMSC",
+    "msg": "ISUP IAM",
+    "iface": "ISUP",
+    "proto": "ISUP",
+    "stack": "ISUP",
+    "desc": "Appel entrant vers le MSISDN.",
+    "params": {
+     "ISUP": {
+      "CIC": "502",
+      "Called Party Number": "999 70 11 22 33",
+      "Calling Party Number": "999 25 30 00 00"
+     }
+    }
+   },
+   {
+    "id": "e3",
+    "from": "GMSC",
+    "to": "HLR",
+    "msg": "MAP SEND ROUTING INFORMATION",
+    "iface": "C (MAP)",
+    "proto": "MAP",
+    "stack": "TCAP / MAP",
+    "desc": "Interrogation du HLR.",
+    "params": {
+     "MAP": {
+      "Operation": "sendRoutingInfo (22)",
+      "msisdn": "999 70 11 22 33"
+     }
+    }
+   },
+   {
+    "id": "e4",
+    "from": "HLR",
+    "to": "MSC",
+    "msg": "MAP PROVIDE ROAMING NUMBER",
+    "iface": "D (MAP)",
+    "proto": "MAP",
+    "stack": "TCAP / MAP",
+    "desc": "Le HLR contacte le VLR enregistré via SGs.",
+    "params": {
+     "MAP": {
+      "Operation": "provideRoamingNumber (4)",
+      "IMSI": "001010123456789"
+     }
+    }
+   },
+   {
+    "id": "e5",
+    "from": "MSC",
+    "to": "HLR",
+    "msg": "MAP PROVIDE ROAMING NUMBER ack",
+    "iface": "D (MAP)",
+    "proto": "MAP",
+    "stack": "TCAP / MAP",
+    "desc": "MSRN alloué.",
+    "params": {
+     "MAP": {
+      "roamingNumber": "999 70 90 00 17"
+     }
+    }
+   },
+   {
+    "id": "e6",
+    "from": "HLR",
+    "to": "GMSC",
+    "msg": "MAP SEND ROUTING INFORMATION ack",
+    "iface": "C (MAP)",
+    "proto": "MAP",
+    "stack": "TCAP / MAP",
+    "desc": "MSRN vers GMSC.",
+    "params": {
+     "MAP": {
+      "roamingNumber": "999 70 90 00 17"
+     }
+    }
+   },
+   {
+    "id": "e7",
+    "from": "GMSC",
+    "to": "MSC",
+    "msg": "ISUP IAM (MSRN)",
+    "iface": "ISUP",
+    "proto": "ISUP",
+    "stack": "ISUP",
+    "desc": "Routage vers le MSC servant.",
+    "params": {
+     "ISUP": {
+      "CIC": "63",
+      "Called Party Number": "999 70 90 00 17",
+      "Calling Party Number": "999 25 30 00 00"
+     }
+    }
+   },
+   {
+    "id": "e8",
+    "from": "MSC",
+    "to": "MME",
+    "msg": "SGsAP-PAGING-REQUEST",
+    "iface": "SGs",
+    "proto": "SGSAP",
+    "stack": "SCTP / SGsAP (TS 29.118)",
+    "desc": "Le VLR sait que le UE est joignable via SGs : il demande à la MME de le paginer.",
+    "params": {
+     "SGsAP": {
+      "Message Type": "0x01",
+      "IMSI": "001010123456789",
+      "VLR Name": "msc01.vlr.mnc001.mcc001.3gppnetwork.org",
+      "Service Indicator": "CS call indicator (1)",
+      "TMSI": "0x4F2A19C3",
+      "CLI": "999 25 30 00 00",
+      "LAI": "MCC 001 / MNC 01 / LAC 0x0100"
+     }
+    }
+   },
+   {
+    "id": "e9",
+    "from": "MME",
+    "to": "MSC",
+    "msg": "SGsAP-PAGING-REJECT",
+    "iface": "SGs",
+    "proto": "SGSAP",
+    "stack": "SGsAP",
+    "desc": "Réponse de la MME à la demande de paging.",
+    "params": {
+     "SGsAP": {
+      "Message Type": "0x02",
+      "IMSI": "001010123456789",
+      "SGs Cause": "IMSI detached for non-EPS services (0x04)"
+     }
+    }
+   },
+   {
+    "id": "e10",
+    "from": "MSC",
+    "to": "MSC",
+    "msg": "VLR : paging échoué → abonné injoignable",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Le VLR marque l'abonné comme non joignable pour le CS et libère l'appel.",
+    "params": {
+     "VLR": {
+      "Résultat": "Absent subscriber",
+      "Action": "Release call"
+     }
+    }
+   },
+   {
+    "id": "e11",
+    "from": "MSC",
+    "to": "GMSC",
+    "msg": "ISUP REL",
+    "iface": "ISUP",
+    "proto": "ISUP",
+    "stack": "ISUP",
+    "desc": "Libération de l'appel.",
+    "params": {
+     "ISUP": {
+      "CIC": "63",
+      "Cause Value": "#20 Subscriber absent"
+     }
+    }
+   },
+   {
+    "id": "e12",
+    "from": "GMSC",
+    "to": "PSTN",
+    "msg": "ISUP REL",
+    "iface": "ISUP",
+    "proto": "ISUP",
+    "stack": "ISUP",
+    "desc": "Annonce « abonné injoignable ».",
+    "params": {
+     "ISUP": {
+      "CIC": "502",
+      "Cause Value": "#20 Subscriber absent"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "tp-04-aka",
+  "workflowId": "3g-lu",
+  "level": "Intermédiaire",
+  "title": "TP 04 — « Pas de service » après un changement de carte SIM",
+  "mission": "Une cliente a fait remplacer sa carte SIM en agence (même numéro, même IMSI). Depuis, son téléphone affiche « Pas de service » en 3G. Les autres abonnés de la zone n'ont aucun problème. Analysez la trace du Location Update.",
+  "questions": [
+   {
+    "type": "step",
+    "q": "À quelle étape le workflow échoue-t-il ?",
+    "points": 25
+   },
+   {
+    "q": "Quel message signe l'échec ?",
+    "options": [
+     "AUTHENTICATION FAILURE, cause #21 Synch failure",
+     "LOCATION UPDATING REJECT #13 Roaming not allowed in this LA",
+     "AUTHENTICATION FAILURE, cause #20 MAC failure",
+     "MAP UPDATE LOCATION error : Unknown subscriber"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle est l'origine du problème ?",
+    "options": [
+     "L'AuC calcule les vecteurs avec la clé (Ki / OPc) de l'ancienne carte, et non celle de la nouvelle",
+     "Une désynchronisation du numéro de séquence SQN entre la USIM et l'AuC",
+     "Une fausse station de base qui intercepte le UE",
+     "Le VLR, qui n'a pas reçu de quintuplets"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle action corrective proposez-vous ?",
+    "options": [
+     "Forcer une resynchronisation SQN (AUTS)",
+     "Charger dans l'AuC le profil de la nouvelle carte (Ki / OPc du lot 2026-C), corriger le lien IMSI → carte, puis redémarrer le terminal",
+     "Désactiver l'authentification sur le VLR",
+     "Remplacer à nouveau la carte par une carte du lot 2019-A"
+    ],
+    "points": 25
+   }
+  ],
+  "hints": [
+   "Comparez la carte utilisée par l'AuC et celle qui se trouve dans le terminal.",
+   "Qui refuse l'authentification : le réseau ou la USIM ?"
+  ],
+  "integre": true,
+  "steps": [
+   {
+    "id": "e1",
+    "from": "UE",
+    "to": "RNC",
+    "msg": "RRC CONNECTION REQUEST",
+    "iface": "Uu (RACH/CCCH)",
+    "proto": "RRC",
+    "stack": "RRC (TS 25.331)",
+    "desc": "Demande d'établissement d'une connexion RRC.",
+    "params": {
+     "RRC": {
+      "Initial UE Identity": "TMSI-and-LAI 0x4F2A19C3",
+      "Establishment Cause": "registration",
+      "Protocol Error Indicator": "false"
+     }
+    }
+   },
+   {
+    "id": "e2",
+    "from": "RNC",
+    "to": "UE",
+    "msg": "RRC CONNECTION SETUP",
+    "iface": "Uu (FACH)",
+    "proto": "RRC",
+    "stack": "RRC",
+    "desc": "Le RNC alloue un U-RNTI et une configuration de radio bearers de signalisation (SRB1-3).",
+    "params": {
+     "RRC": {
+      "U-RNTI": "SRNC 12 / S-RNTI 0x0A13F",
+      "RRC State Indicator": "CELL_DCH",
+      "SRB": "SRB1-SRB3 (DCCH)"
+     }
+    }
+   },
+   {
+    "id": "e3",
+    "from": "UE",
+    "to": "RNC",
+    "msg": "RRC CONNECTION SETUP COMPLETE",
+    "iface": "Uu (DCH)",
+    "proto": "RRC",
+    "stack": "RRC",
+    "desc": "Le UE transmet ses capacités radio et les valeurs START (initialisation du chiffrement).",
+    "params": {
+     "RRC": {
+      "START CS / PS": "0x0003A / 0x0001F",
+      "UE Radio Access Capability": "R7, HSDPA cat. 14, HSUPA cat. 6",
+      "Integrity": "UIA1, UIA2",
+      "Ciphering": "UEA0, UEA1, UEA2"
+     }
+    }
+   },
+   {
+    "id": "e4",
+    "from": "UE",
+    "to": "RNC",
+    "msg": "INITIAL DIRECT TRANSFER [LOCATION UPDATING REQUEST]",
+    "iface": "Uu",
+    "proto": "RRC",
+    "stack": "RRC / NAS",
+    "desc": "Le message NAS initial est encapsulé dans RRC.",
+    "params": {
+     "RRC": {
+      "CN Domain Identity": "CS domain",
+      "Intra Domain NAS Node Selector": "TMSI-based"
+     },
+     "MM": {
+      "Location Updating Type": "Normal location updating (00)",
+      "Ciphering Key Sequence Number": "7 (aucune clé)",
+      "LAI (ancien)": "001-01-LAC 0x0090",
+      "Mobile Identity": "IMSI 001010123456789",
+      "MS Classmark 3": "UMTS FDD, GSM 900/1800"
+     }
+    }
+   },
+   {
+    "id": "e5",
+    "from": "RNC",
+    "to": "MSCS",
+    "msg": "RANAP INITIAL UE MESSAGE [LOCATION UPDATING REQUEST]",
+    "iface": "Iu-CS (CP)",
+    "proto": "RANAP",
+    "stack": "SCCP CR / RANAP (TS 25.413)",
+    "desc": "Le RNC ouvre la connexion de signalisation Iu (SCCP) vers le cœur et relaie le message NAS.",
+    "params": {
+     "RANAP": {
+      "Procedure Code": "19 (InitialUE-Message)",
+      "CN-DomainIndicator": "cs-domain",
+      "LAI": "MCC 001 / MNC 01 / LAC 0x0100",
+      "SAI": "001-01-0100-SAC 0x2201",
+      "IuSigConId": "0x00A3F1",
+      "NAS-PDU": "LOCATION UPDATING REQUEST"
+     }
+    }
+   },
+   {
+    "id": "e6",
+    "from": "MSCS",
+    "to": "HLR",
+    "msg": "MAP SEND AUTHENTICATION INFO",
+    "iface": "D (MAP)",
+    "proto": "MAP",
+    "stack": "TCAP Begin / MAP v3",
+    "desc": "Demande de quintuplets (vecteurs d'authentification UMTS) au HLR/AuC.",
+    "params": {
+     "MAP": {
+      "Operation": "sendAuthenticationInfo (56)",
+      "IMSI": "001010123456789",
+      "numberOfRequestedVectors": "5",
+      "requestingNodeType": "vlr"
+     }
+    }
+   },
+   {
+    "id": "e7",
+    "from": "HLR",
+    "to": "MSCS",
+    "msg": "MAP SEND AUTHENTICATION INFO ack",
+    "iface": "D (MAP)",
+    "proto": "MAP",
+    "stack": "TCAP End / MAP",
+    "desc": "L'AuC génère les quintuplets : RAND, XRES = f2(K,RAND), CK = f3, IK = f4, AUTN = SQN⊕AK ‖ AMF ‖ MAC (f1).",
+    "params": {
+     "MAP": {
+      "authenticationSetList": "quintupletList (5 vecteurs)",
+      "Q[0].RAND": "3C 9A 51 E2 07 B4 6D 18 F2 C0 A9 44 7E 13 85 D6",
+      "Q[0].XRES": "B1 7E 02 4C 9D 31 A8 66",
+      "Q[0].CK": "16 octets",
+      "Q[0].IK": "16 octets",
+      "Q[0].AUTN": "SQN⊕AK 6 o. ‖ AMF 0x8000 ‖ MAC 8 o."
+     },
+     "AuC": {
+      "Profil carte utilisé": "ICCID 8922 6012 1903 2201 884 (lot 2019-A)",
+      "Algorithme": "MILENAGE, OPc du lot 2019-A"
+     }
+    }
+   },
+   {
+    "id": "e8",
+    "from": "MSCS",
+    "to": "UE",
+    "msg": "AUTHENTICATION REQUEST",
+    "iface": "Iu-CS / Uu",
+    "proto": "MM",
+    "stack": "RANAP Direct Transfer / RRC DL Direct Transfer / NAS",
+    "desc": "Le réseau envoie RAND et AUTN.",
+    "params": {
+     "NAS": {
+      "Ciphering Key Sequence Number / KSI": "1",
+      "RAND": "3C 9A 51 E2 07 B4 6D 18 F2 C0 A9 44 7E 13 85 D6",
+      "AUTN": "8E 0F 6A 21 D3 47 80 00 5B C2 91 0A 77 E4 3F 1D"
+     }
+    }
+   },
+   {
+    "id": "e9",
+    "from": "UE",
+    "to": "UE",
+    "msg": "USIM : vérification AUTN (MAC, SQN)",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "La USIM calcule XMAC à partir de RAND et de sa clé, puis le compare au MAC reçu dans l'AUTN.",
+    "params": {
+     "USIM": {
+      "Carte": "ICCID 8922 6012 6031 0045 117 (lot 2026-C)",
+      "XMAC calculé": "4A 91 0C 7E 22 D8 F1 03",
+      "MAC reçu (AUTN)": "77 1B E0 59 C4 2A 8D 6F",
+      "XMAC = MAC": "✘ non",
+      "SQN": "Non vérifié"
+     }
+    }
+   },
+   {
+    "id": "e10",
+    "from": "UE",
+    "to": "MSCS",
+    "msg": "AUTHENTICATION FAILURE",
+    "iface": "Uu / Iu-CS",
+    "proto": "MM",
+    "stack": "RRC UL Direct Transfer / RANAP / MM",
+    "desc": "Le UE refuse l'authentification du réseau.",
+    "params": {
+     "MM": {
+      "Message": "Authentication Failure",
+      "Reject Cause": "#20 MAC failure"
+     }
+    }
+   },
+   {
+    "id": "e11",
+    "from": "MSCS",
+    "to": "MSCS",
+    "msg": "VLR : échec signalé par le UE",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Le VLR ne poursuit pas avec un autre vecteur : il signale l'échec au HLR.",
+    "params": {
+     "VLR": {
+      "Cause reçue": "MAC failure",
+      "Décision": "Rapport au HLR, rejet de l'authentification"
+     }
+    }
+   },
+   {
+    "id": "e12",
+    "from": "MSCS",
+    "to": "HLR",
+    "msg": "MAP AUTHENTICATION FAILURE REPORT",
+    "iface": "D (MAP)",
+    "proto": "MAP",
+    "stack": "TCAP Begin / MAP v3",
+    "desc": "Rapport d'échec d'authentification.",
+    "params": {
+     "MAP": {
+      "Operation": "authenticationFailureReport (15)",
+      "IMSI": "001010123456789",
+      "failureCause": "wrongNetworkSignature (1)",
+      "accessType": "locationUpdating",
+      "re-attempt": "false"
+     }
+    }
+   },
+   {
+    "id": "e13",
+    "from": "HLR",
+    "to": "MSCS",
+    "msg": "MAP AUTHENTICATION FAILURE REPORT ack",
+    "iface": "D (MAP)",
+    "proto": "MAP",
+    "stack": "TCAP End / MAP",
+    "desc": "Accusé.",
+    "params": {
+     "MAP": {
+      "Result": "OK"
+     }
+    }
+   },
+   {
+    "id": "e14",
+    "from": "MSCS",
+    "to": "UE",
+    "msg": "AUTHENTICATION REJECT",
+    "iface": "Iu-CS / Uu",
+    "proto": "MM",
+    "stack": "RANAP / RRC / MM",
+    "desc": "Le UE considère sa USIM invalide pour les services CS jusqu'à sa remise sous tension.",
+    "params": {
+     "MM": {
+      "Message": "Authentication Reject"
+     }
+    }
+   },
+   {
+    "id": "e15",
+    "from": "MSCS",
+    "to": "RNC",
+    "msg": "RANAP IU RELEASE COMMAND / COMPLETE",
+    "iface": "Iu-CS (CP)",
+    "proto": "RANAP",
+    "stack": "RANAP",
+    "desc": "Libération de la connexion.",
+    "params": {
+     "RANAP": {
+      "Cause": "nAS : normal-release"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "tp-05-volte-qci1",
+  "workflowId": "4g-volte-mo",
+  "level": "Avancé",
+  "title": "TP 05 — Appels VoLTE en échec après une mise à jour des eNodeB",
+  "mission": "Depuis la mise à jour logicielle de la nuit sur les eNodeB d'un quartier, les appels VoLTE échouent : l'appelant entend une tonalité d'échec au bout d'une seconde. La navigation Internet et l'enregistrement IMS fonctionnent. Analysez la trace d'un appel sortant.",
+  "questions": [
+   {
+    "type": "step",
+    "q": "À quelle étape le workflow échoue-t-il ?",
+    "points": 25
+   },
+   {
+    "q": "Quel message, avec quelle cause, signe l'échec ?",
+    "options": [
+     "SIP 403 Forbidden du S-CSCF",
+     "S1AP E-RAB SETUP RESPONSE : E-RAB 7 en échec, « not-supported-QCI-value »",
+     "Diameter AAA (Rx) : 5065 REQUESTED_SERVICE_NOT_AUTHORIZED",
+     "ISUP REL #34 No circuit available"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle est l'origine du problème ?",
+    "options": [
+     "Le PCRF n'autorise pas le média audio",
+     "Le pool d'adresses IP de l'APN ims est épuisé",
+     "Le MGCF n'a plus de circuits vers le PSTN",
+     "Le profil QCI 1 (configuration du DRB voix) a disparu des eNodeB lors de la mise à jour"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle action corrective proposez-vous ?",
+    "options": [
+     "Augmenter le débit garanti demandé par le P-CSCF",
+     "Désactiver les préconditions dans le profil MMTel",
+     "Réappliquer le profil QCI 1 (RLC UM, ROHC, priorité, admission GBR) sur les eNodeB mis à jour, puis tester un appel VoLTE",
+     "Basculer définitivement tous les abonnés en CSFB"
+    ],
+    "points": 25
+   }
+  ],
+  "hints": [
+   "La règle PCC voix a-t-elle été acceptée par le PCRF et le P-GW ?",
+   "Quel équipement refuse le bearer dédié, et avec quelle cause ?"
+  ],
+  "integre": true,
+  "steps": [
+   {
+    "id": "e1",
+    "from": "UE",
+    "to": "UE",
+    "msg": "Contexte : UE enregistré IMS, en connexion",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Bearers par défaut actifs : EBI 5 (internet, QCI 9) et EBI 6 (ims, QCI 5). L'usager compose le 999 25 30 00 00.",
+    "params": {
+     "UE": {
+      "IMS": "Enregistré (sip:+99970112233@ims.mnc001.mcc001.3gppnetwork.org)",
+      "ECM": "ECM-CONNECTED",
+      "Bearers": "EBI 5 QCI 9, EBI 6 QCI 5"
+     }
+    }
+   },
+   {
+    "id": "e2",
+    "from": "UE",
+    "to": "PCSCF",
+    "msg": "SIP INVITE",
+    "iface": "Gm (SIP)",
+    "proto": "SIP",
+    "stack": "SIP / IPsec ESP / UDP / IP — bearer IMS QCI 5",
+    "path": [
+     "UE",
+     "ENB",
+     "SGW",
+     "PGW",
+     "PCSCF"
+    ],
+    "desc": "Offre SDP AMR-WB / AMR : aucune ressource n'est encore réservée (préconditions « curr:qos none »).",
+    "params": {
+     "SIP": {
+      "Request-Line": "INVITE tel:+99925300000 SIP/2.0",
+      "From": "<sip:+99970112233@ims.mnc001.mcc001.3gppnetwork.org>",
+      "P-Preferred-Service": "urn:urn-7:3gpp-service.ims.icsi.mmtel",
+      "Supported": "100rel, precondition, timer",
+      "Accept-Contact": "*;+g.3gpp.icsi-ref=\"urn%3Aurn-7%3A3gpp-service.ims.icsi.mmtel\""
+     },
+     "SDP": {
+      "c=": "IN IP4 10.46.0.9",
+      "m=": "audio 49152 RTP/AVP 116 118 100",
+      "a=rtpmap": "116 AMR-WB/16000 · 118 AMR/8000 · 100 telephone-event/16000",
+      "b=": "AS:49",
+      "Préconditions": "a=curr:qos local none · a=curr:qos remote none · a=des:qos mandatory local sendrecv · a=des:qos optional remote sendrecv"
+     }
+    }
+   },
+   {
+    "id": "e3",
+    "from": "PCSCF",
+    "to": "UE",
+    "msg": "SIP 100 Trying",
+    "iface": "Gm (SIP)",
+    "proto": "SIP",
+    "stack": "SIP / IPsec ESP / UDP / IP — bearer IMS QCI 5",
+    "path": [
+     "PCSCF",
+     "PGW",
+     "SGW",
+     "ENB",
+     "UE"
+    ],
+    "desc": "Le P-CSCF prend en charge la requête.",
+    "params": {
+     "SIP": {
+      "Status-Line": "SIP/2.0 100 Trying"
+     }
+    }
+   },
+   {
+    "id": "e4",
+    "from": "PCSCF",
+    "to": "SCSCF",
+    "msg": "SIP INVITE",
+    "iface": "Mw",
+    "proto": "SIP",
+    "stack": "SIP",
+    "desc": "Le P-CSCF affirme l'identité de l'appelant et suit la Service-Route.",
+    "params": {
+     "SIP": {
+      "Route": "<sip:orig@scscf01.ims.mnc001.mcc001.3gppnetwork.org;lr>",
+      "P-Asserted-Identity": "<sip:+99970112233@ims.mnc001.mcc001.3gppnetwork.org>, <tel:+99970112233>",
+      "P-Asserted-Service": "urn:urn-7:3gpp-service.ims.icsi.mmtel",
+      "P-Charging-Vector": "icid-value=BX07A1"
+     }
+    }
+   },
+   {
+    "id": "e5",
+    "from": "SCSCF",
+    "to": "TAS",
+    "msg": "SIP INVITE (iFC originating)",
+    "iface": "ISC",
+    "proto": "SIP",
+    "stack": "SIP",
+    "desc": "L'iFC 2 (INVITE, sessionCase originating) envoie la requête au TAS.",
+    "params": {
+     "SIP": {
+      "Route": "<sip:tas01.ims.mnc001.mcc001.3gppnetwork.org;lr>, <sip:scscf01.ims.mnc001.mcc001.3gppnetwork.org;lr;orig>"
+     }
+    }
+   },
+   {
+    "id": "e6",
+    "from": "TAS",
+    "to": "SCSCF",
+    "msg": "SIP INVITE",
+    "iface": "ISC",
+    "proto": "SIP",
+    "stack": "SIP",
+    "desc": "Services originating appliqués (OIP/OIR, restrictions d'appels sortants), la requête revient au S-CSCF.",
+    "params": {
+     "TAS": {
+      "OIR": "Non souscrit (identité présentée)",
+      "Barring": "Aucun"
+     }
+    }
+   },
+   {
+    "id": "e7",
+    "from": "SCSCF",
+    "to": "SCSCF",
+    "msg": "S-CSCF / BGCF : tel URI sans correspondance ENUM → sortie CS",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Le numéro n'appartient à aucun abonné IMS : le BGCF choisit le MGCF de sortie vers le PSTN.",
+    "params": {
+     "S-CSCF": {
+      "ENUM": "Pas de NAPTR (abonné non IMS)",
+      "BGCF": "Sortie locale → mgcf01"
+     }
+    }
+   },
+   {
+    "id": "e8",
+    "from": "SCSCF",
+    "to": "MGCF",
+    "msg": "SIP INVITE",
+    "iface": "Mg / Mj (SIP)",
+    "proto": "SIP",
+    "stack": "SIP",
+    "desc": "La requête atteint le MGCF.",
+    "params": {
+     "SIP": {
+      "Request-Line": "INVITE tel:+99925300000 SIP/2.0"
+     }
+    }
+   },
+   {
+    "id": "e9",
+    "from": "MGCF",
+    "to": "PSTN",
+    "msg": "ISUP IAM (test de continuité demandé)",
+    "iface": "ISUP",
+    "proto": "ISUP",
+    "stack": "MTP3 / ISUP",
+    "desc": "Les préconditions ne sont pas encore remplies : le MGCF émet l'IAM en annonçant un COT à venir, ce qui retient la sonnerie chez l'appelé.",
+    "params": {
+     "ISUP": {
+      "CIC": "830",
+      "Called Party Number": "999 25 30 00 00",
+      "Calling Party Number": "999 70 11 22 33 (depuis P-Asserted-Identity)",
+      "Nature of Connection Indicators": "Continuity check performed on previous circuit",
+      "Transmission Medium Requirement": "3,1 kHz audio"
+     },
+     "IM-MGW (H.248 Mn)": {
+      "Contexte": "RTP AMR-WB ↔ TDM G.711 (transcodage)"
+     }
+    }
+   },
+   {
+    "id": "e10",
+    "from": "MGCF",
+    "to": "SCSCF",
+    "msg": "SIP 183 Session Progress",
+    "iface": "Mg / Mj (SIP)",
+    "proto": "SIP",
+    "stack": "SIP",
+    "desc": "Réponse SDP du MGCF (port de l'IM-MGW). Le côté MGCF a déjà ses ressources ; il demande confirmation de celles du UE.",
+    "params": {
+     "SIP": {
+      "Require": "100rel, precondition",
+      "RSeq": "1"
+     },
+     "SDP": {
+      "c=": "IN IP4 10.80.1.5",
+      "m=": "audio 30000 RTP/AVP 116 100",
+      "Préconditions": "a=curr:qos local sendrecv · a=curr:qos remote none · a=des:qos mandatory local sendrecv · a=des:qos mandatory remote sendrecv · a=conf:qos remote sendrecv"
+     }
+    }
+   },
+   {
+    "id": "e11",
+    "from": "SCSCF",
+    "to": "PCSCF",
+    "msg": "SIP 183 Session Progress",
+    "iface": "Mw",
+    "proto": "SIP",
+    "stack": "SIP",
+    "desc": "Remonte par le TAS puis le S-CSCF jusqu'au P-CSCF, qui connaît maintenant l'offre et la réponse SDP.",
+    "params": {
+     "SIP": {
+      "Status-Line": "SIP/2.0 183 Session Progress"
+     }
+    }
+   },
+   {
+    "id": "e12",
+    "from": "PCSCF",
+    "to": "PCRF",
+    "msg": "DIAMETER AAR (Rx)",
+    "iface": "Rx",
+    "proto": "DIAMETER",
+    "stack": "Diameter Rx (TS 29.214)",
+    "desc": "L'offre et la réponse SDP sont connues : le P-CSCF décrit le flux média au PCRF pour obtenir les ressources.",
+    "params": {
+     "Diameter": {
+      "Command-Code": "265 (AAR)",
+      "Application-Id": "16777236 (Rx)",
+      "AF-Application-Identifier": "IMS Services",
+      "Framed-IP-Address": "10.46.0.9",
+      "Media-Component-Description": {
+       "Media-Type": "AUDIO (0)",
+       "Max-Requested-Bandwidth-UL / DL": "49 000 / 49 000 bit/s",
+       "Codec-Data": "AMR-WB 12,65 kbit/s, ptime 20",
+       "Flow-Description": "permit out 17 from 10.80.1.5 30000 to 10.46.0.9 49152 · permit out 17 from 10.46.0.9 49152 to 10.80.1.5 30000",
+       "Flow-Status": "ENABLED (2)"
+      },
+      "Specific-Action": "INDICATION_OF_LOSS_OF_BEARER, INDICATION_OF_RELEASE_OF_BEARER"
+     }
+    }
+   },
+   {
+    "id": "e13",
+    "from": "PCRF",
+    "to": "PCSCF",
+    "msg": "DIAMETER AAA (Rx)",
+    "iface": "Rx",
+    "proto": "DIAMETER",
+    "stack": "Diameter Rx",
+    "desc": "Demande acceptée par le PCRF.",
+    "params": {
+     "Diameter": {
+      "Command-Code": "265 (AAA)",
+      "Result-Code": "2001 DIAMETER_SUCCESS"
+     }
+    }
+   },
+   {
+    "id": "e14",
+    "from": "PCRF",
+    "to": "PGW",
+    "msg": "DIAMETER RAR (Gx) — Charging-Rule-Install",
+    "iface": "Gx",
+    "proto": "DIAMETER",
+    "stack": "Diameter Gx (TS 29.212)",
+    "desc": "Le PCRF traduit la description média en règle PCC : bearer garanti QCI 1.",
+    "params": {
+     "Diameter": {
+      "Command-Code": "258 (RAR)",
+      "Charging-Rule-Install": {
+       "Charging-Rule-Name": "volte-audio-1",
+       "QoS-Class-Identifier": "1",
+       "Guaranteed-Bitrate-UL / DL": "49 000 / 49 000 bit/s",
+       "ARP": "Priority 2, pre-emption capability enabled, vulnerability disabled",
+       "Flow-Information": "permit out 17 from 10.80.1.5 30000 to 10.46.0.9 49152 · permit out 17 from 10.46.0.9 49152 to 10.80.1.5 30000"
+      }
+     }
+    }
+   },
+   {
+    "id": "e15",
+    "from": "PGW",
+    "to": "PCRF",
+    "msg": "DIAMETER RAA (Gx)",
+    "iface": "Gx",
+    "proto": "DIAMETER",
+    "stack": "Diameter Gx",
+    "desc": "Règle installée dans le PCEF.",
+    "params": {
+     "Diameter": {
+      "Result-Code": "2001 DIAMETER_SUCCESS"
+     }
+    }
+   },
+   {
+    "id": "e16",
+    "from": "PGW",
+    "to": "SGW",
+    "msg": "GTPv2 CREATE BEARER REQUEST",
+    "iface": "S5/S8",
+    "proto": "GTPC",
+    "stack": "GTPv2-C (TS 29.274)",
+    "desc": "Le P-GW crée le bearer dédié rattaché à la connexion PDN ims.",
+    "params": {
+     "GTPv2": {
+      "Message Type": "95",
+      "Linked EPS Bearer ID": "6 (bearer par défaut ims, QCI 5)",
+      "Bearer Context": {
+       "EBI": "0 (à allouer par la MME)",
+       "Bearer QoS": "QCI 1, GBR / MBR 49 kbit/s",
+       "TFT": "2 filtres paquets (RTP montant et descendant)",
+       "S5/S8-U PGW F-TEID": "0x0000C177 @ 10.60.0.2"
+      }
+     }
+    }
+   },
+   {
+    "id": "e17",
+    "from": "SGW",
+    "to": "MME",
+    "msg": "GTPv2 CREATE BEARER REQUEST",
+    "iface": "S11",
+    "proto": "GTPC",
+    "stack": "GTPv2-C",
+    "desc": "Relais vers la MME avec le F-TEID S1-U du S-GW.",
+    "params": {
+     "GTPv2": {
+      "Message Type": "95",
+      "Bearer Context": "QCI 1, S1-U SGW F-TEID 0x0000B577 @ 10.50.0.2"
+     }
+    }
+   },
+   {
+    "id": "e18",
+    "from": "MME",
+    "to": "ENB",
+    "msg": "S1AP E-RAB SETUP REQUEST [Activate Dedicated EPS Bearer Context Request]",
+    "iface": "S1-MME",
+    "proto": "S1AP",
+    "stack": "S1AP / NAS ESM",
+    "desc": "La MME alloue l'EBI 7 et demande à l'eNodeB de créer l'E-RAB garanti.",
+    "params": {
+     "S1AP": {
+      "Procedure Code": "5 (E-RABSetup)",
+      "E-RAB ID": "7",
+      "QCI": "1",
+      "GBR UL / DL": "49 / 49 kbit/s",
+      "Transport Layer Address": "10.50.0.2",
+      "GTP-TEID": "0x0000B577"
+     },
+     "NAS-ESM": {
+      "Message": "Activate Dedicated EPS Bearer Context Request",
+      "EBI": "7",
+      "Linked EBI": "6",
+      "EPS QoS": "QCI 1, GBR 49 kbit/s",
+      "TFT": "RTP 10.46.0.9:49152 ↔ 10.80.1.5 30000"
+     }
+    }
+   },
+   {
+    "id": "e19",
+    "from": "ENB",
+    "to": "MME",
+    "msg": "S1AP E-RAB SETUP RESPONSE",
+    "iface": "S1-MME",
+    "proto": "S1AP",
+    "stack": "S1AP",
+    "desc": "Réponse de l'eNodeB à la demande d'E-RAB.",
+    "params": {
+     "S1AP": {
+      "E-RAB Setup List": "(vide)",
+      "E-RAB Failed to Setup List": {
+       "E-RAB ID": "7",
+       "Cause": "radioNetwork : not-supported-QCI-value"
+      }
+     }
+    }
+   },
+   {
+    "id": "e20",
+    "from": "MME",
+    "to": "SGW",
+    "msg": "GTPv2 CREATE BEARER RESPONSE",
+    "iface": "S11",
+    "proto": "GTPC",
+    "stack": "GTPv2-C",
+    "desc": "La MME répond au S-GW.",
+    "params": {
+     "GTPv2": {
+      "Message Type": "96",
+      "Cause": "73 – No resources available",
+      "Bearer Context": "EBI 0, cause 73"
+     }
+    }
+   },
+   {
+    "id": "e21",
+    "from": "SGW",
+    "to": "PGW",
+    "msg": "GTPv2 CREATE BEARER RESPONSE",
+    "iface": "S5/S8",
+    "proto": "GTPC",
+    "stack": "GTPv2-C",
+    "desc": "Relais vers le P-GW.",
+    "params": {
+     "GTPv2": {
+      "Message Type": "96",
+      "Cause": "73 – No resources available"
+     }
+    }
+   },
+   {
+    "id": "e22",
+    "from": "PGW",
+    "to": "PCRF",
+    "msg": "DIAMETER CCR-U (Gx) — Charging-Rule-Report",
+    "iface": "Gx",
+    "proto": "DIAMETER",
+    "stack": "Diameter Gx",
+    "desc": "Le PCEF rend compte de l'état de la règle voix.",
+    "params": {
+     "Diameter": {
+      "CC-Request-Type": "UPDATE_REQUEST (2)",
+      "Charging-Rule-Report": {
+       "Charging-Rule-Name": "volte-audio-1",
+       "PCC-Rule-Status": "INACTIVE (1)",
+       "Rule-Failure-Code": "RESOURCE_ALLOCATION_FAILURE (10)"
+      }
+     }
+    }
+   },
+   {
+    "id": "e23",
+    "from": "PCRF",
+    "to": "PGW",
+    "msg": "DIAMETER CCA-U (Gx)",
+    "iface": "Gx",
+    "proto": "DIAMETER",
+    "stack": "Diameter Gx",
+    "desc": "Accusé.",
+    "params": {
+     "Diameter": {
+      "Result-Code": "2001 DIAMETER_SUCCESS"
+     }
+    }
+   },
+   {
+    "id": "e24",
+    "from": "PCRF",
+    "to": "PCSCF",
+    "msg": "DIAMETER RAR (Rx)",
+    "iface": "Rx",
+    "proto": "DIAMETER",
+    "stack": "Diameter Rx",
+    "desc": "Le PCRF notifie le P-CSCF.",
+    "params": {
+     "Diameter": {
+      "Command-Code": "258 (RAR)",
+      "Specific-Action": "INDICATION_OF_FAILED_RESOURCES_ALLOCATION (9)",
+      "Flows": "Média 1 (audio)"
+     }
+    }
+   },
+   {
+    "id": "e25",
+    "from": "PCSCF",
+    "to": "PCRF",
+    "msg": "DIAMETER RAA (Rx)",
+    "iface": "Rx",
+    "proto": "DIAMETER",
+    "stack": "Diameter Rx",
+    "desc": "Accusé.",
+    "params": {
+     "Diameter": {
+      "Result-Code": "2001 DIAMETER_SUCCESS"
+     }
+    }
+   },
+   {
+    "id": "e26",
+    "from": "PCSCF",
+    "to": "MGCF",
+    "msg": "SIP CANCEL",
+    "iface": "Mw / Mg",
+    "proto": "SIP",
+    "stack": "SIP",
+    "path": [
+     "PCSCF",
+     "SCSCF",
+     "MGCF"
+    ],
+    "desc": "Le P-CSCF termine la branche vers l'appelé.",
+    "params": {
+     "SIP": {
+      "Method": "CANCEL",
+      "Reason": "SIP;cause=580;text=\"Precondition failure\""
+     }
+    }
+   },
+   {
+    "id": "e27",
+    "from": "MGCF",
+    "to": "PSTN",
+    "msg": "ISUP REL",
+    "iface": "ISUP",
+    "proto": "ISUP",
+    "stack": "ISUP",
+    "desc": "Libération côté réseau fixe.",
+    "params": {
+     "ISUP": {
+      "CIC": "830",
+      "Cause Value": "#47 Resource unavailable, unspecified"
+     }
+    }
+   },
+   {
+    "id": "e28",
+    "from": "PCSCF",
+    "to": "UE",
+    "msg": "SIP 580 Precondition Failure",
+    "iface": "Gm (SIP)",
+    "proto": "SIP",
+    "stack": "SIP / IPsec",
+    "path": [
+     "PCSCF",
+     "PGW",
+     "SGW",
+     "ENB",
+     "UE"
+    ],
+    "desc": "Réponse finale à l'INVITE de l'appelant.",
+    "params": {
+     "SIP": {
+      "Status-Line": "SIP/2.0 580 Precondition Failure"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "tp-06-ims-reg",
+  "workflowId": "4g-volte-reg",
+  "level": "Avancé",
+  "title": "TP 06 — VoLTE indisponible après un changement de numéro",
+  "mission": "Une cliente a changé de numéro la semaine dernière (nouveau numéro : 999 70 11 22 33 ; ancien : 999 70 33 44 55). Depuis, son téléphone n'affiche plus « VoLTE » : ses appels passent en 3G (CSFB). Internet en 4G fonctionne. Analysez la trace d'enregistrement IMS.",
+  "questions": [
+   {
+    "type": "step",
+    "q": "À quelle étape le workflow échoue-t-il ?",
+    "points": 25
+   },
+   {
+    "q": "Quel message signe l'échec ?",
+    "options": [
+     "SIP 401 Unauthorized en boucle",
+     "Diameter UAA 5002 DIAMETER_ERROR_IDENTITIES_DONT_MATCH, puis SIP 403 Forbidden",
+     "Diameter MAA 5001 DIAMETER_ERROR_USER_UNKNOWN",
+     "Rejet de la connexion PDN ims (ESM #27)"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle est l'origine du problème ?",
+    "options": [
+     "L'identité privée (IMPI) est inconnue du HSS",
+     "L'adresse du P-CSCF est absente des PCO",
+     "L'identité publique présentée (ancien numéro, inscrit dans l'ISIM) n'est plus associée à l'IMPI dans le HSS",
+     "Les SA IPsec n'ont pas pu être négociées"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle action corrective proposez-vous ?",
+    "options": [
+     "Mettre à jour l'IMPU de l'ISIM par OTA (ou remplacer la carte) et corriger la procédure de changement de numéro",
+     "Réinitialiser le compteur SQN de l'ISIM",
+     "Ajouter une deuxième adresse de P-CSCF",
+     "Augmenter la durée d'enregistrement (Expires)"
+    ],
+    "points": 25
+   }
+  ],
+  "hints": [
+   "Quelle identité publique le terminal présente-t-il dans le REGISTER ?",
+   "À quelle question le HSS répond-il dans un UAR ?"
+  ],
+  "integre": true,
+  "steps": [
+   {
+    "id": "e1",
+    "from": "UE",
+    "to": "UE",
+    "msg": "Contexte : attaché EPS (APN internet), capable VoLTE",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Le UE a reçu dans l'Attach Accept l'indication « IMS voice over PS session supported » : il ouvre une seconde connexion PDN vers l'APN ims.",
+    "params": {
+     "NAS-EMM": {
+      "EPS Network Feature Support": "IMS VoPS = 1"
+     },
+     "UE": {
+      "Bearer actif": "EBI 5 (internet, QCI 9)"
+     }
+    }
+   },
+   {
+    "id": "e2",
+    "from": "UE",
+    "to": "MME",
+    "msg": "PDN CONNECTIVITY REQUEST",
+    "iface": "LTE-Uu / S1-MME",
+    "proto": "NAS-ESM",
+    "stack": "S1AP UL NAS Transport / ESM",
+    "desc": "Demande d'une connexion PDN vers l'APN ims.",
+    "params": {
+     "NAS-ESM": {
+      "PTI": "2",
+      "Request Type": "Initial request",
+      "PDN Type": "IPv4",
+      "APN": "ims",
+      "Protocol Configuration Options": "P-CSCF IPv4 Address Request, DNS Server Request"
+     }
+    }
+   },
+   {
+    "id": "e3",
+    "from": "MME",
+    "to": "SGW",
+    "msg": "GTPv2 CREATE SESSION REQUEST",
+    "iface": "S11",
+    "proto": "GTPC",
+    "stack": "GTPv2-C",
+    "desc": "Création de la session PDN ims (EBI 6).",
+    "params": {
+     "GTPv2": {
+      "Message Type": "32",
+      "APN": "ims",
+      "Bearer Context": "EBI 6, QCI 5, ARP 1",
+      "PCO": "P-CSCF Address Request"
+     }
+    }
+   },
+   {
+    "id": "e4",
+    "from": "SGW",
+    "to": "PGW",
+    "msg": "GTPv2 CREATE SESSION REQUEST",
+    "iface": "S5/S8",
+    "proto": "GTPC",
+    "stack": "GTPv2-C",
+    "desc": "Relais vers le P-GW de l'APN ims.",
+    "params": {
+     "GTPv2": {
+      "Message Type": "32",
+      "APN": "ims"
+     }
+    }
+   },
+   {
+    "id": "e5",
+    "from": "PGW",
+    "to": "PCRF",
+    "msg": "DIAMETER CCR-I (Gx)",
+    "iface": "Gx",
+    "proto": "DIAMETER",
+    "stack": "Diameter Gx",
+    "desc": "Ouverture de la session IP-CAN ims.",
+    "params": {
+     "Diameter": {
+      "CC-Request-Type": "INITIAL_REQUEST (1)",
+      "Called-Station-Id": "ims",
+      "Framed-IP-Address": "10.46.0.9"
+     }
+    }
+   },
+   {
+    "id": "e6",
+    "from": "PCRF",
+    "to": "PGW",
+    "msg": "DIAMETER CCA-I (Gx)",
+    "iface": "Gx",
+    "proto": "DIAMETER",
+    "stack": "Diameter Gx",
+    "desc": "QoS du bearer par défaut ims : QCI 5 (signalisation IMS).",
+    "params": {
+     "Diameter": {
+      "Result-Code": "2001 DIAMETER_SUCCESS",
+      "Default-EPS-Bearer-QoS": "QCI 5, ARP 1",
+      "APN-AMBR": "256 / 256 kbit/s"
+     }
+    }
+   },
+   {
+    "id": "e7",
+    "from": "PGW",
+    "to": "SGW",
+    "msg": "GTPv2 CREATE SESSION RESPONSE",
+    "iface": "S5/S8",
+    "proto": "GTPC",
+    "stack": "GTPv2-C",
+    "desc": "Adresse IP et adresse du P-CSCF allouées.",
+    "params": {
+     "GTPv2": {
+      "Message Type": "33",
+      "Cause": "16 – Request accepted",
+      "PAA": "10.46.0.9",
+      "PCO": "P-CSCF 10.70.0.10, DNS 10.70.0.53"
+     }
+    }
+   },
+   {
+    "id": "e8",
+    "from": "SGW",
+    "to": "MME",
+    "msg": "GTPv2 CREATE SESSION RESPONSE",
+    "iface": "S11",
+    "proto": "GTPC",
+    "stack": "GTPv2-C",
+    "desc": "F-TEID S1-U du S-GW pour l'EBI 6.",
+    "params": {
+     "GTPv2": {
+      "Message Type": "33",
+      "Bearer Context": "EBI 6, S1-U 0x0000B506 @ 10.50.0.2"
+     }
+    }
+   },
+   {
+    "id": "e9",
+    "from": "MME",
+    "to": "ENB",
+    "msg": "S1AP E-RAB SETUP REQUEST [Activate Default EPS Bearer Context Request]",
+    "iface": "S1-MME",
+    "proto": "S1AP",
+    "stack": "S1AP / NAS ESM",
+    "desc": "Création de l'E-RAB 6 (QCI 5).",
+    "params": {
+     "S1AP": {
+      "E-RAB ID": "6",
+      "QCI": "5",
+      "ARP": "1"
+     },
+     "NAS-ESM": {
+      "Message": "Activate Default EPS Bearer Context Request",
+      "EBI": "6",
+      "APN": "ims",
+      "PDN Address": "10.46.0.9",
+      "PCO": "P-CSCF 10.70.0.10"
+     }
+    }
+   },
+   {
+    "id": "e10",
+    "from": "ENB",
+    "to": "UE",
+    "msg": "RRC CONNECTION RECONFIGURATION",
+    "iface": "LTE-Uu",
+    "proto": "RRC",
+    "stack": "RRC",
+    "desc": "DRB de signalisation IMS (RLC AM).",
+    "params": {
+     "RRC": {
+      "drb-ToAddModList": "DRB 2 (EPS bearer 6), RLC AM"
+     }
+    }
+   },
+   {
+    "id": "e11",
+    "from": "UE",
+    "to": "ENB",
+    "msg": "RRC CONNECTION RECONFIGURATION COMPLETE",
+    "iface": "LTE-Uu",
+    "proto": "RRC",
+    "stack": "RRC",
+    "desc": "DRB configuré.",
+    "params": {
+     "RRC": {
+      "rrc-TransactionIdentifier": "1"
+     }
+    }
+   },
+   {
+    "id": "e12",
+    "from": "ENB",
+    "to": "MME",
+    "msg": "S1AP E-RAB SETUP RESPONSE",
+    "iface": "S1-MME",
+    "proto": "S1AP",
+    "stack": "S1AP",
+    "desc": "F-TEID S1-U de l'eNodeB.",
+    "params": {
+     "S1AP": {
+      "E-RAB Setup List": "E-RAB 6, 10.30.5.17 TEID 0x00A60006"
+     }
+    }
+   },
+   {
+    "id": "e13",
+    "from": "UE",
+    "to": "MME",
+    "msg": "ACTIVATE DEFAULT EPS BEARER CONTEXT ACCEPT",
+    "iface": "LTE-Uu / S1-MME",
+    "proto": "NAS-ESM",
+    "stack": "ESM",
+    "desc": "Bearer ims accepté.",
+    "params": {
+     "NAS-ESM": {
+      "EBI": "6"
+     }
+    }
+   },
+   {
+    "id": "e14",
+    "from": "MME",
+    "to": "SGW",
+    "msg": "GTPv2 MODIFY BEARER REQUEST / RESPONSE",
+    "iface": "S11",
+    "proto": "GTPC",
+    "stack": "GTPv2-C",
+    "desc": "Le chemin descendant du bearer ims est complet.",
+    "params": {
+     "GTPv2": {
+      "Bearer Context": "EBI 6, S1-U eNB F-TEID 0x00A60006",
+      "Cause": "16 – Request accepted"
+     }
+    }
+   },
+   {
+    "id": "e15",
+    "from": "UE",
+    "to": "PCSCF",
+    "msg": "SIP REGISTER (1)",
+    "iface": "Gm (SIP)",
+    "proto": "SIP",
+    "stack": "SIP / IPsec ESP / UDP / IP — bearer IMS QCI 5",
+    "path": [
+     "UE",
+     "ENB",
+     "SGW",
+     "PGW",
+     "PCSCF"
+    ],
+    "desc": "Premier REGISTER, non protégé (port 5060) : le UE propose ses paramètres IPsec (Security-Client).",
+    "params": {
+     "SIP": {
+      "Request-Line": "REGISTER sip:ims.mnc001.mcc001.3gppnetwork.org SIP/2.0",
+      "From / To": "<sip:+99970334455@ims.mnc001.mcc001.3gppnetwork.org>",
+      "Contact": "<sip:[10.46.0.9]:5060>;+sip.instance=\"<urn:gsma:imei:35209900-176148-0>\";+g.3gpp.icsi-ref=\"urn%3Aurn-7%3A3gpp-service.ims.icsi.mmtel\"",
+      "Authorization": "Digest username=\"001010123456789@ims.mnc001.mcc001.3gppnetwork.org\", realm=\"ims.mnc001.mcc001.3gppnetwork.org\", nonce=\"\", response=\"\"",
+      "Security-Client": "ipsec-3gpp; alg=hmac-sha-1-96; ealg=null; spi-c=11111; spi-s=22222; port-c=5062; port-s=5064",
+      "Require / Supported": "sec-agree / path, sec-agree",
+      "Expires": "600000"
+     }
+    }
+   },
+   {
+    "id": "e16",
+    "from": "PCSCF",
+    "to": "SCSCF",
+    "msg": "SIP REGISTER (1)",
+    "iface": "Mw",
+    "proto": "SIP",
+    "stack": "SIP",
+    "desc": "Le P-CSCF ajoute son Path et l'identifiant de taxation, puis transmet à l'I-CSCF (fonction intégrée au nœud I/S-CSCF).",
+    "params": {
+     "SIP": {
+      "Path": "<sip:term@pcscf01.ims.mnc001.mcc001.3gppnetwork.org;lr>",
+      "P-Visited-Network-ID": "\"ims.mnc001.mcc001.3gppnetwork.org\"",
+      "P-Charging-Vector": "icid-value=AX01F3"
+     }
+    }
+   },
+   {
+    "id": "e17",
+    "from": "SCSCF",
+    "to": "HSS",
+    "msg": "DIAMETER UAR (User-Authorization-Request)",
+    "iface": "Cx",
+    "proto": "DIAMETER",
+    "stack": "Diameter Cx (TS 29.229)",
+    "desc": "L'I-CSCF demande quel S-CSCF doit servir l'abonné.",
+    "params": {
+     "Diameter": {
+      "Command-Code": "300 (UAR)",
+      "Application-Id": "16777216 (Cx)",
+      "User-Name": "001010123456789@ims.mnc001.mcc001.3gppnetwork.org",
+      "Public-Identity": "sip:+99970334455@ims.mnc001.mcc001.3gppnetwork.org",
+      "User-Authorization-Type": "REGISTRATION (0)"
+     }
+    }
+   },
+   {
+    "id": "e18",
+    "from": "HSS",
+    "to": "SCSCF",
+    "msg": "DIAMETER UAA (User-Authorization-Answer)",
+    "iface": "Cx",
+    "proto": "DIAMETER",
+    "stack": "Diameter Cx",
+    "desc": "Réponse du HSS à la demande d'autorisation.",
+    "params": {
+     "Diameter": {
+      "Command-Code": "300 (UAA)",
+      "User-Name": "001010123456789@ims.mnc001.mcc001.3gppnetwork.org",
+      "Experimental-Result-Code": "5002 DIAMETER_ERROR_IDENTITIES_DONT_MATCH"
+     }
+    }
+   },
+   {
+    "id": "e19",
+    "from": "SCSCF",
+    "to": "PCSCF",
+    "msg": "SIP 403 Forbidden",
+    "iface": "Mw",
+    "proto": "SIP",
+    "stack": "SIP",
+    "desc": "L'I-CSCF refuse l'enregistrement.",
+    "params": {
+     "SIP": {
+      "Status-Line": "SIP/2.0 403 Forbidden"
+     }
+    }
+   },
+   {
+    "id": "e20",
+    "from": "PCSCF",
+    "to": "UE",
+    "msg": "SIP 403 Forbidden",
+    "iface": "Gm (SIP)",
+    "proto": "SIP",
+    "stack": "SIP / IP — bearer IMS QCI 5",
+    "path": [
+     "PCSCF",
+     "PGW",
+     "SGW",
+     "ENB",
+     "UE"
+    ],
+    "desc": "Réponse finale au REGISTER.",
+    "params": {
+     "SIP": {
+      "Status-Line": "SIP/2.0 403 Forbidden"
+     }
+    }
+   },
+   {
+    "id": "e21",
+    "from": "UE",
+    "to": "UE",
+    "msg": "UE : enregistrement IMS refusé",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Sans enregistrement IMS, le terminal utilise le CSFB pour la voix.",
+    "params": {
+     "UE": {
+      "VoLTE": "Indisponible",
+      "Appels": "Repli CSFB (domaine CS)",
+      "Nouvel essai": "Après temporisation"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "tp-07-pfcp",
+  "workflowId": "5g-pdu",
+  "level": "Avancé",
+  "title": "TP 07 — Pas de données 5G après le redémarrage d'un UPF",
+  "mission": "Cette nuit, l'UPF d'un site a redémarré après une coupure électrique. Depuis, les abonnés qui allument leur téléphone n'ont pas d'accès Internet en 5G (« Pas de connexion de données ») ; les sessions servies par un autre UPF fonctionnent. Analysez la trace d'établissement d'une PDU Session.",
+  "questions": [
+   {
+    "type": "step",
+    "q": "À quelle étape le workflow échoue-t-il ?",
+    "points": 25
+   },
+   {
+    "q": "Quel message signe l'échec ?",
+    "options": [
+     "NGAP PDU SESSION RESOURCE SETUP FAILURE (radio)",
+     "Nudm_SDM_Get : 404 DATA_NOT_FOUND (DNN non souscrit)",
+     "PFCP SESSION ESTABLISHMENT RESPONSE, cause 72 « No established PFCP Association »",
+     "Npcf_SMPolicyControl_Create : 403 Forbidden"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle est l'origine du problème ?",
+    "options": [
+     "L'abonné n'a pas souscrit au DNN internet",
+     "Le gNodeB ne supporte pas le 5QI 9",
+     "La tranche SST 1 est absente de l'Allowed NSSAI",
+     "Le SMF n'a pas détecté le redémarrage de l'UPF (Recovery Time Stamp changé) et n'a pas rétabli l'association PFCP"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle action corrective proposez-vous ?",
+    "options": [
+     "Ajouter le DNN internet au profil des abonnés",
+     "Rétablir l'association PFCP, activer la détection de redémarrage (Recovery Time Stamp) et déclarer un UPF de secours pour le DNN",
+     "Redémarrer tous les gNodeB du site",
+     "Augmenter le back-off timer T3396"
+    ],
+    "points": 25
+   }
+  ],
+  "hints": [
+   "Comparez les deux Recovery Time Stamp connus du SMF.",
+   "Que signifie la cause PFCP retournée par l'UPF ?"
+  ],
+  "integre": true,
+  "steps": [
+   {
+    "id": "e1",
+    "from": "UE",
+    "to": "AMF",
+    "msg": "UL NAS TRANSPORT [PDU SESSION ESTABLISHMENT REQUEST]",
+    "iface": "NR-Uu / N2",
+    "proto": "NAS-5GSM",
+    "stack": "RRC / NGAP Uplink NAS Transport / 5GMM (UL NAS Transport) / 5GSM",
+    "desc": "Le message 5GSM est encapsulé dans un message 5GMM ; l'AMF ne lit que l'enveloppe (DNN, S-NSSAI, ID de session).",
+    "params": {
+     "NAS-5GMM": {
+      "Message": "UL NAS Transport",
+      "Payload container type": "N1 SM information",
+      "PDU session ID": "1",
+      "Request type": "Initial request",
+      "S-NSSAI": "SST 1",
+      "DNN": "internet"
+     },
+     "NAS-5GSM": {
+      "Message": "PDU Session Establishment Request",
+      "PTI": "1",
+      "PDU session type": "IPv4",
+      "SSC mode": "1",
+      "Integrity protection maximum data rate": "Full data rate"
+     }
+    }
+   },
+   {
+    "id": "e2",
+    "from": "AMF",
+    "to": "NRF",
+    "msg": "Nnrf_NFDiscovery (SMF)",
+    "iface": "Nnrf",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TLS / TCP — SBI (JSON)",
+    "desc": "Recherche d'un SMF pour le DNN et la tranche.",
+    "params": {
+     "HTTP2": {
+      ":method": "GET",
+      ":path": "/nnrf-disc/v1/nf-instances?target-nf-type=SMF&requester-nf-type=AMF&dnn=internet&snssais=[{\"sst\":1}]"
+     }
+    }
+   },
+   {
+    "id": "e3",
+    "from": "NRF",
+    "to": "AMF",
+    "msg": "200 OK (smf01)",
+    "iface": "Nnrf",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TLS / TCP — SBI (JSON)",
+    "desc": "SMF sélectionné.",
+    "params": {
+     "SearchResult": {
+      "nfInstances": "smf01 — 10.100.0.31"
+     }
+    }
+   },
+   {
+    "id": "e4",
+    "from": "AMF",
+    "to": "SMF",
+    "msg": "Nsmf_PDUSession_CreateSMContext",
+    "iface": "N11 (Nsmf)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TLS / TCP — SBI (JSON)",
+    "desc": "Création du contexte de session dans le SMF, avec le message N1 du UE.",
+    "params": {
+     "HTTP2": {
+      ":method": "POST",
+      ":path": "/nsmf-pdusession/v1/sm-contexts",
+      "Content-Type": "multipart/related (JSON + N1 SM)"
+     },
+     "SmContextCreateData": {
+      "supi": "imsi-001010123456789",
+      "pei": "imeisv-3520990017614823",
+      "gpsi": "msisdn-99970112233",
+      "pduSessionId": "1",
+      "dnn": "internet",
+      "sNssai": "SST 1",
+      "servingNfId": "amf01",
+      "anType": "3GPP_ACCESS",
+      "ratType": "NR",
+      "n1SmMsg": "PDU Session Establishment Request"
+     }
+    }
+   },
+   {
+    "id": "e5",
+    "from": "SMF",
+    "to": "UDM",
+    "msg": "Nudm_SDM_Get (sm-data)",
+    "iface": "N10 (Nudm)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TLS / TCP — SBI (JSON)",
+    "desc": "Données de session souscrites pour ce DNN.",
+    "params": {
+     "HTTP2": {
+      ":method": "GET",
+      ":path": "/nudm-sdm/v2/imsi-001010123456789/sm-data?dnn=internet&single-nssai={\"sst\":1}"
+     }
+    }
+   },
+   {
+    "id": "e6",
+    "from": "UDM",
+    "to": "SMF",
+    "msg": "200 OK (sm-data)",
+    "iface": "N10 (Nudm)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TLS / TCP — SBI (JSON)",
+    "desc": "Profil de session.",
+    "params": {
+     "SessionManagementSubscriptionData": {
+      "dnnConfigurations.internet": {
+       "pduSessionTypes": "IPV4 (défaut)",
+       "sscModes": "SSC_MODE_1",
+       "5gQosProfile": "5QI 9, ARP 8",
+       "sessionAmbr": "100 Mbps / 200 Mbps"
+      }
+     }
+    }
+   },
+   {
+    "id": "e7",
+    "from": "SMF",
+    "to": "AMF",
+    "msg": "201 Created (smContextRef)",
+    "iface": "N11 (Nsmf)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TLS / TCP — SBI (JSON)",
+    "desc": "Contexte créé ; la suite se fait de façon asynchrone.",
+    "params": {
+     "HTTP2": {
+      ":status": "201",
+      "location": "/nsmf-pdusession/v1/sm-contexts/smc-0001"
+     }
+    }
+   },
+   {
+    "id": "e8",
+    "from": "SMF",
+    "to": "PCF",
+    "msg": "Npcf_SMPolicyControl_Create",
+    "iface": "N7 (Npcf)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TLS / TCP — SBI (JSON)",
+    "desc": "Demande de la politique de session.",
+    "params": {
+     "HTTP2": {
+      ":method": "POST",
+      ":path": "/npcf-smpolicycontrol/v1/sm-policies"
+     },
+     "SmPolicyContextData": {
+      "supi": "imsi-001010123456789",
+      "pduSessionId": "1",
+      "dnn": "internet",
+      "ipv4Address": "10.47.0.5",
+      "subsSessAmbr": "100 / 200 Mbps",
+      "subsDefQos": "5QI 9, ARP 8"
+     }
+    }
+   },
+   {
+    "id": "e9",
+    "from": "PCF",
+    "to": "SMF",
+    "msg": "201 Created (SmPolicyDecision)",
+    "iface": "N7 (Npcf)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TLS / TCP — SBI (JSON)",
+    "desc": "Règles de session autorisées.",
+    "params": {
+     "SmPolicyDecision": {
+      "sessRules": "authSessAmbr 100 / 200 Mbps, authDefQos 5QI 9 ARP 8",
+      "pccRules": "default : flowInfos permit out ip from any to any, 5QI 9",
+      "chgDecs": "online : non, offline : oui"
+     }
+    }
+   },
+   {
+    "id": "e10",
+    "from": "SMF",
+    "to": "SMF",
+    "msg": "SMF : sélection de l'UPF, adresse IP",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "UPF choisi selon le DNN et la localisation ; adresse IPv4 allouée dans le pool internet.",
+    "params": {
+     "SMF": {
+      "UPF": "upf01 (N4 10.110.0.1)",
+      "Adresse UE": "10.47.0.5",
+      "QoS Flow": "QFI 1 → 5QI 9 (non garanti)",
+      "Association PFCP (vue du SMF)": "Établie le 03/12 à 08:14",
+      "Recovery Time Stamp mémorisé": "2026-12-03 08:14:05",
+      "Dernier PFCP Heartbeat Response reçu": "Recovery Time Stamp 2026-12-08 02:47:31"
+     }
+    }
+   },
+   {
+    "id": "e11",
+    "from": "SMF",
+    "to": "UPF",
+    "msg": "PFCP SESSION ESTABLISHMENT REQUEST",
+    "iface": "N4 (PFCP)",
+    "proto": "PFCP",
+    "stack": "UDP 8805 / PFCP (TS 29.244)",
+    "desc": "Création des règles de détection et d'acheminement. Le tunnel descendant est encore inconnu.",
+    "params": {
+     "PFCP": {
+      "Message Type": "50",
+      "CP F-SEID": "0x0000000000000A01 @ 10.100.0.31",
+      "Create PDR 1 (UL)": "Source interface Access, F-TEID CHOOSE (allocation par l'UPF), QFI 1 → FAR 1",
+      "Create PDR 2 (DL)": "Source interface Core, UE IP 10.47.0.5 → FAR 2",
+      "Create FAR 1": "FORW → Core (N6)",
+      "Create FAR 2": "BUFF (en attente du tunnel gNodeB)",
+      "Create QER": "QFI 1, Session-AMBR 100 / 200 Mbit/s",
+      "Create URR": "Volume, rapport toutes les 60 min"
+     }
+    }
+   },
+   {
+    "id": "e12",
+    "from": "UPF",
+    "to": "SMF",
+    "msg": "PFCP SESSION ESTABLISHMENT RESPONSE",
+    "iface": "N4 (PFCP)",
+    "proto": "PFCP",
+    "stack": "UDP 8805 / PFCP",
+    "desc": "Réponse de l'UPF à la demande de création de session.",
+    "params": {
+     "PFCP": {
+      "Message Type": "51",
+      "Node ID": "upf01 (10.110.0.1)",
+      "Cause": "72 – No established PFCP Association"
+     }
+    }
+   },
+   {
+    "id": "e13",
+    "from": "SMF",
+    "to": "SMF",
+    "msg": "SMF : échec de la création de session N4",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Le SMF ne dispose d'aucun autre UPF pour ce DNN.",
+    "params": {
+     "SMF": {
+      "UPF de repli": "Aucun configuré pour le DNN internet",
+      "Décision": "Rejeter la PDU Session"
+     }
+    }
+   },
+   {
+    "id": "e14",
+    "from": "SMF",
+    "to": "PCF",
+    "msg": "Npcf_SMPolicyControl_Delete",
+    "iface": "N7 (Npcf)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 — SBI",
+    "desc": "Suppression de l'association de politique.",
+    "params": {
+     "HTTP2": {
+      ":method": "POST",
+      ":path": "/npcf-smpolicycontrol/v1/sm-policies/smp-01/delete"
+     }
+    }
+   },
+   {
+    "id": "e15",
+    "from": "SMF",
+    "to": "AMF",
+    "msg": "Namf_Communication_N1N2MessageTransfer",
+    "iface": "N11",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 — SBI",
+    "desc": "Le SMF transmet le rejet au UE.",
+    "params": {
+     "N1 (5GSM)": "PDU Session Establishment Reject, cause #26 Insufficient resources, back-off timer 12 min"
+    }
+   },
+   {
+    "id": "e16",
+    "from": "AMF",
+    "to": "UE",
+    "msg": "DL NAS TRANSPORT [PDU SESSION ESTABLISHMENT REJECT]",
+    "iface": "N2 / NR-Uu",
+    "proto": "NAS-5GSM",
+    "stack": "NGAP Downlink NAS Transport / RRC / 5GSM",
+    "path": [
+     "AMF",
+     "GNB",
+     "UE"
+    ],
+    "desc": "Le UE n'obtient pas de session de données.",
+    "params": {
+     "NAS-5GSM": {
+      "PDU session ID": "1",
+      "5GSM cause": "#26 Insufficient resources",
+      "Back-off timer value (T3396)": "12 min"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "tp-08-sr",
+  "workflowId": "5g-sr",
+  "level": "Avancé",
+  "title": "TP 08 — Notifications perdues quand le téléphone est en veille",
+  "mission": "Depuis la mise en service d'un nouvel ensemble d'AMF pour la zone nord, des abonnés qui viennent du centre-ville ne reçoivent plus de messages ni d'appels WhatsApp quand leur téléphone est en veille. Dès qu'ils ouvrent une application, tout refonctionne. Les abonnés qui restent au centre-ville ne sont pas touchés. Analysez la trace d'un paquet descendant vers un de ces abonnés en veille.",
+  "questions": [
+   {
+    "type": "step",
+    "q": "À quelle étape le workflow échoue-t-il ?",
+    "points": 25
+   },
+   {
+    "q": "Quel constat explique l'échec ?",
+    "options": [
+     "L'UPF ne signale pas l'arrivée des données (pas de PFCP Session Report)",
+     "Le SMF adresse sa demande à l'ancienne AMF (amf01), qui n'a plus le contexte du UE : 404 CONTEXT_NOT_FOUND",
+     "Le gNodeB ne transmet pas le paging (RRC PAGING absent)",
+     "Le UE refuse le Service Request (5GMM cause #9)"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle est l'origine du problème ?",
+    "options": [
+     "L'UPF a été redémarré et a perdu les sessions",
+     "Le UE n'est plus enregistré au réseau",
+     "Lors de la mise à jour d'enregistrement avec changement d'AMF, la nouvelle AMF n'a pas informé le SMF (pas de Nsmf_PDUSession_UpdateSMContext) : le SMF connaît toujours amf01 comme AMF servante",
+     "La zone de paging (TAI list) est trop petite"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle action corrective proposez-vous ?",
+    "options": [
+     "Configurer la nouvelle AMF pour mettre à jour les contextes SM des sessions transférées (UpdateSMContext), puis vérifier les SMF des abonnés concernés",
+     "Augmenter la durée de mémorisation des paquets dans l'UPF",
+     "Agrandir la TAI list attribuée aux UE",
+     "Désactiver la veille (CM-IDLE) sur les terminaux"
+    ],
+    "points": 25
+   }
+  ],
+  "hints": [
+   "Quelle AMF sert réellement le UE ? Quelle AMF le SMF interroge-t-il ?",
+   "Que se passe-t-il pour le SMF lors d'une mise à jour d'enregistrement avec changement d'AMF ?"
+  ],
+  "integre": true,
+  "steps": [
+   {
+    "id": "e1",
+    "from": "DN",
+    "to": "UPF",
+    "msg": "Paquet IP descendant (vers 10.47.0.5)",
+    "iface": "N6",
+    "proto": "GTPU",
+    "stack": "IP",
+    "path": [
+     "DN",
+     "UPF"
+    ],
+    "desc": "Un serveur envoie un paquet au UE. Le FAR descendant de la session est en mode BUFF (UE en veille) : l'UPF le garde en mémoire.",
+    "params": {
+     "UPF": {
+      "PDR": "PDR 2 (DL) : UE IP 10.47.0.5",
+      "FAR 2": "Apply Action BUFF + NOCP (notifier le CP)",
+      "Paquet": "TCP 443 → 10.47.0.5"
+     }
+    }
+   },
+   {
+    "id": "e2",
+    "from": "UPF",
+    "to": "SMF",
+    "msg": "PFCP SESSION REPORT REQUEST",
+    "iface": "N4 (PFCP)",
+    "proto": "PFCP",
+    "stack": "UDP 8805 / PFCP (TS 29.244)",
+    "desc": "Downlink Data Report : l'UPF signale au SMF l'arrivée de données pour une session dont le tunnel est désactivé.",
+    "params": {
+     "PFCP": {
+      "Message Type": "56",
+      "SEID": "0x0000000000000A01",
+      "Report Type": "DLDR (Downlink Data Report)",
+      "Downlink Data Report": "PDR 2, QFI 1"
+     }
+    }
+   },
+   {
+    "id": "e3",
+    "from": "SMF",
+    "to": "UPF",
+    "msg": "PFCP SESSION REPORT RESPONSE",
+    "iface": "N4 (PFCP)",
+    "proto": "PFCP",
+    "stack": "UDP 8805 / PFCP (TS 29.244)",
+    "desc": "Le SMF accuse réception ; l'UPF continue de mémoriser les paquets.",
+    "params": {
+     "PFCP": {
+      "Message Type": "57",
+      "Cause": "1 – Request accepted"
+     }
+    }
+   },
+   {
+    "id": "e4",
+    "from": "SMF",
+    "to": "AMF_OLD",
+    "msg": "Namf_Communication_N1N2MessageTransfer",
+    "iface": "N11 (Nsmf)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TLS / TCP — SBI (JSON)",
+    "desc": "Le SMF demande à l'AMF servante, telle qu'elle figure dans son contexte de session, de joindre le UE.",
+    "params": {
+     "HTTP2": {
+      ":method": "POST",
+      ":authority": "amf01.5gc",
+      ":path": "/namf-comm/v1/ue-contexts/imsi-001010123456789/n1-n2-messages"
+     },
+     "Contexte SM (SMF)": {
+      "servingNfId": "amf01",
+      "guami": "001-01-01-001-00",
+      "Dernière mise à jour par une AMF": "03/12 08:20"
+     },
+     "N1N2MessageTransferReqData": {
+      "pduSessionId": "1",
+      "n2InfoContainer": "PDU Session Resource Setup Request Transfer (QFI 1, 5QI 9)"
+     }
+    }
+   },
+   {
+    "id": "e5",
+    "from": "AMF_OLD",
+    "to": "SMF",
+    "msg": "404 Not Found (CONTEXT_NOT_FOUND)",
+    "iface": "N11 (Nsmf)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TLS / TCP — SBI (JSON)",
+    "desc": "Réponse de l'AMF interrogée.",
+    "params": {
+     "HTTP2": {
+      ":status": "404"
+     },
+     "ProblemDetails": {
+      "status": "404",
+      "cause": "CONTEXT_NOT_FOUND",
+      "detail": "UE context transferred (MOBI_REG) on 08/12 09:12"
+     }
+    }
+   },
+   {
+    "id": "e6",
+    "from": "SMF",
+    "to": "SMF",
+    "msg": "SMF : UE injoignable",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Le SMF considère que le UE ne peut pas être joint.",
+    "params": {
+     "SMF": {
+      "Résultat du N1N2MessageTransfer": "Échec",
+      "Données mémorisées": "À supprimer"
+     }
+    }
+   },
+   {
+    "id": "e7",
+    "from": "SMF",
+    "to": "UPF",
+    "msg": "PFCP SESSION MODIFICATION REQUEST",
+    "iface": "N4 (PFCP)",
+    "proto": "PFCP",
+    "stack": "UDP 8805 / PFCP (TS 29.244)",
+    "desc": "Le SMF fait jeter les paquets descendants.",
+    "params": {
+     "PFCP": {
+      "Message Type": "52",
+      "Update FAR 2": "Apply Action DROP"
+     }
+    }
+   },
+   {
+    "id": "e8",
+    "from": "UPF",
+    "to": "SMF",
+    "msg": "PFCP SESSION MODIFICATION RESPONSE",
+    "iface": "N4 (PFCP)",
+    "proto": "PFCP",
+    "stack": "UDP 8805 / PFCP (TS 29.244)",
+    "desc": "Les paquets mémorisés sont supprimés.",
+    "params": {
+     "PFCP": {
+      "Message Type": "53",
+      "Cause": "1 – Request accepted"
+     }
+    }
+   },
+   {
+    "id": "e9",
+    "from": "UE",
+    "to": "UE",
+    "msg": "UE : aucune sollicitation",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Le téléphone reste en veille : aucun paging ne lui parvient.",
+    "params": {
+     "UE": {
+      "État": "5GMM-REGISTERED, CM-IDLE",
+      "AMF servante": "amf02 (5G-GUTI AMF Set 0x002)",
+      "Paging reçu": "aucun"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "tp-09-xn",
+  "workflowId": "5g-ho-xn",
+  "level": "Avancé",
+  "title": "TP 09 — Coupure des données en passant sur le nouveau site",
+  "mission": "Un nouveau site 5G (gNodeB de la gare) a été mis en service hier. Depuis, les clients en communication de données qui passent d'un site voisin à ce nouveau site perdent leur connexion pendant plusieurs secondes : le téléchargement s'arrête, puis la session de données est rétablie. Les clients qui démarrent leur session sur le nouveau site n'ont pas de problème. Analysez la trace d'un handover vers ce site.",
+  "questions": [
+   {
+    "type": "step",
+    "q": "À quelle étape le workflow échoue-t-il ?",
+    "points": 25
+   },
+   {
+    "q": "Quel message, avec quelle cause, signe l'échec ?",
+    "options": [
+     "XnAP HANDOVER PREPARATION FAILURE : pas de ressources radio",
+     "PFCP SESSION MODIFICATION RESPONSE, cause 73 « Rule creation/modification Failure » (Network Instance)",
+     "NGAP HANDOVER FAILURE : cause transport",
+     "RRC REESTABLISHMENT REQUEST : échec du handover radio"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle est l'origine du problème ?",
+    "options": [
+     "Le réseau de transport N3 du nouveau site (Network Instance « n3-gare ») n'est pas déclaré sur l'UPF",
+     "Le gNodeB cible n'a pas de lien Xn avec le gNodeB source",
+     "La clé de sécurité KgNB* est invalide",
+     "L'AMF ne connaît pas le TAI du nouveau site"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle action corrective proposez-vous ?",
+    "options": [
+     "Remplacer le handover Xn par un handover N2",
+     "Augmenter le temporisateur t304 du UE",
+     "Déclarer la Network Instance « n3-gare » (interface, routage vers 10.120.0.0/24) sur l'UPF et ajouter un test de handover entrant à la recette des nouveaux sites",
+     "Désactiver le transfert des données (Xn-U) pendant le handover"
+    ],
+    "points": 25
+   }
+  ],
+  "hints": [
+   "La préparation et l'exécution radio du handover ont-elles réussi ?",
+   "Comparez la Network Instance demandée par le SMF à celles que connaît l'UPF."
+  ],
+  "integre": true,
+  "steps": [
+   {
+    "id": "e1",
+    "from": "UE",
+    "to": "DN",
+    "msg": "Trafic en cours via le gNodeB source",
+    "iface": "NR-Uu ↔ N3 ↔ N6",
+    "proto": "GTPU",
+    "stack": "SDAP / PDCP — GTP-U (QFI 1)",
+    "path": [
+     "UE",
+     "GNB",
+     "UPF",
+     "DN"
+    ],
+    "desc": "Le UE (CM-CONNECTED) échange des données ; le tunnel N3 descendant aboutit au gNodeB source.",
+    "params": {
+     "GTP-U": {
+      "DL": "10.120.0.5, TEID 0x00B00001",
+      "UL": "10.110.0.2, TEID 0x0000E001"
+     }
+    }
+   },
+   {
+    "id": "e2",
+    "from": "UE",
+    "to": "GNB",
+    "msg": "RRC MEASUREMENT REPORT",
+    "iface": "NR-Uu",
+    "proto": "RRC",
+    "stack": "PDCP / RRC (TS 38.331)",
+    "desc": "Le signal de la cellule voisine devient meilleur que celui de la cellule servante (événement A3).",
+    "params": {
+     "RRC": {
+      "measId": "1 (A3, offset 3 dB)",
+      "Cellule servante": "PCI 101, RSRP −108 dBm",
+      "Cellule voisine": "PCI 214, RSRP −96 dBm"
+     }
+    }
+   },
+   {
+    "id": "e3",
+    "from": "GNB",
+    "to": "GNB",
+    "msg": "gNodeB source : décision de handover",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Le voisin PCI 214 est joignable par Xn : handover Xn choisi (pas de passage par l'AMF pour la préparation).",
+    "params": {
+     "gNodeB": {
+      "Cible": "gNB 0x000B2C (PCI 214)",
+      "Type": "Handover Xn intra-AMF",
+      "Raison": "Handover desirable for radio reasons"
+     }
+    }
+   },
+   {
+    "id": "e4",
+    "from": "GNB",
+    "to": "GNB_T",
+    "msg": "XnAP HANDOVER REQUEST",
+    "iface": "Xn (XnAP)",
+    "proto": "XNAP",
+    "stack": "SCTP / XnAP (TS 38.423)",
+    "desc": "Le gNodeB source transmet au gNodeB cible le contexte du UE : sécurité, session et QoS, tunnel montant de l'UPF.",
+    "params": {
+     "XnAP": {
+      "Source NG-RAN node UE XnAP ID": "33",
+      "Cause": "radioNetwork : handover-desirable-for-radio-reasons",
+      "Target Cell Global ID": "NR CGI 001-01-0x000B2C001",
+      "GUAMI": "001-01-01-001-00",
+      "UE Security Information": "KgNB* (NCC 2)",
+      "PDU Session Resources To Be Setup": "PDU session 1 : UL 10.110.0.2, TEID 0x0000E001, QFI 1 (5QI 9)",
+      "RRC Context": "configuration radio du UE"
+     }
+    }
+   },
+   {
+    "id": "e5",
+    "from": "GNB_T",
+    "to": "GNB_T",
+    "msg": "gNodeB cible : contrôle d'admission",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Ressources radio disponibles : le QoS Flow est accepté, un DRB est réservé et un tunnel de transfert est ouvert.",
+    "params": {
+     "gNodeB": {
+      "QoS Flow QFI 1": "admis",
+      "Tunnel de transfert DL (Xn-U)": "10.120.0.9, TEID 0x00C0F001"
+     }
+    }
+   },
+   {
+    "id": "e6",
+    "from": "GNB_T",
+    "to": "GNB",
+    "msg": "XnAP HANDOVER REQUEST ACKNOWLEDGE",
+    "iface": "Xn (XnAP)",
+    "proto": "XNAP",
+    "stack": "SCTP / XnAP (TS 38.423)",
+    "desc": "Le gNodeB cible accepte et fournit la configuration radio que le UE devra appliquer.",
+    "params": {
+     "XnAP": {
+      "Target NG-RAN node UE XnAP ID": "58",
+      "PDU Session Resources Admitted": "PDU session 1, QFI 1, DL forwarding 10.120.0.9 / 0x00C0F001",
+      "Target NG-RAN node To Source NG-RAN node Transparent Container": "RRCReconfiguration (reconfigurationWithSync)"
+     }
+    }
+   },
+   {
+    "id": "e7",
+    "from": "GNB",
+    "to": "UE",
+    "msg": "RRC RECONFIGURATION (reconfigurationWithSync)",
+    "iface": "NR-Uu",
+    "proto": "RRC",
+    "stack": "PDCP / RRC (TS 38.331)",
+    "desc": "Ordre de handover : le UE quitte la cellule source et se synchronise sur la cellule cible.",
+    "params": {
+     "RRC": {
+      "reconfigurationWithSync": "PCI 214, newUE-Identity C-RNTI 0x4A21, t304 ms100",
+      "rach-ConfigDedicated": "préambule dédié 52",
+      "Sécurité": "KgNB* (NCC 2)"
+     }
+    }
+   },
+   {
+    "id": "e8",
+    "from": "GNB",
+    "to": "GNB_T",
+    "msg": "XnAP SN STATUS TRANSFER",
+    "iface": "Xn (XnAP)",
+    "proto": "XNAP",
+    "stack": "SCTP / XnAP (TS 38.423)",
+    "desc": "Numéros de séquence PDCP en cours : la cible poursuit sans perte ni doublon.",
+    "params": {
+     "XnAP": {
+      "DRB 1": "UL PDCP SN 1204 (COUNT), DL PDCP SN 3311"
+     }
+    }
+   },
+   {
+    "id": "e9",
+    "from": "GNB",
+    "to": "GNB_T",
+    "msg": "Transfert des données en transit",
+    "iface": "Xn-U (GTP-U)",
+    "proto": "GTPU",
+    "stack": "GTP-U UDP 2152",
+    "desc": "Les paquets descendants que le gNodeB source n'a pas pu remettre sont transférés au gNodeB cible, qui les garde jusqu'à l'arrivée du UE.",
+    "params": {
+     "GTP-U": {
+      "Tunnel": "TEID 0x00C0F001 @ 10.120.0.9"
+     }
+    }
+   },
+   {
+    "id": "e10",
+    "from": "UE",
+    "to": "GNB_T",
+    "msg": "RACH + RRC RECONFIGURATION COMPLETE",
+    "iface": "NR-Uu",
+    "proto": "RRC",
+    "stack": "PDCP / RRC (TS 38.331)",
+    "desc": "Accès aléatoire avec le préambule dédié, puis confirmation : le UE est servi par la cellule cible.",
+    "params": {
+     "RRC": {
+      "Préambule": "52 (sans contention)",
+      "C-RNTI": "0x4A21",
+      "rrc-TransactionIdentifier": "2"
+     }
+    }
+   },
+   {
+    "id": "e11",
+    "from": "GNB_T",
+    "to": "AMF",
+    "msg": "NGAP PATH SWITCH REQUEST",
+    "iface": "N2 (NGAP)",
+    "proto": "NGAP",
+    "stack": "SCTP / NGAP (TS 38.413)",
+    "desc": "Le gNodeB cible demande au cœur de réseau de lui envoyer désormais le trafic descendant.",
+    "params": {
+     "NGAP": {
+      "Procedure Code": "25 (PathSwitchRequest)",
+      "RAN UE NGAP ID": "58",
+      "Source AMF UE NGAP ID": "4096",
+      "User Location Information": "NR CGI 0x000B2C001, TAI 0x000101",
+      "PDU Session Resource To Be Switched in DL List": "PDU session 1 : DL 10.120.0.9, TEID 0x00C00001, QFI 1 accepté"
+     }
+    }
+   },
+   {
+    "id": "e12",
+    "from": "AMF",
+    "to": "SMF",
+    "msg": "Nsmf_PDUSession_UpdateSMContext (PATH_SWITCH_REQ)",
+    "iface": "N11 (Nsmf)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TLS / TCP — SBI (JSON)",
+    "desc": "L'AMF transmet au SMF le nouveau tunnel descendant.",
+    "params": {
+     "HTTP2": {
+      ":method": "POST",
+      ":path": "/nsmf-pdusession/v1/sm-contexts/smc-0001/modify"
+     },
+     "SmContextUpdateData": {
+      "n2SmInfoType": "PATH_SWITCH_REQ",
+      "n2SmInfo": "DL 10.120.0.9, TEID 0x00C00001",
+      "ueLocation": "NR CGI 0x000B2C001"
+     }
+    }
+   },
+   {
+    "id": "e13",
+    "from": "SMF",
+    "to": "UPF",
+    "msg": "PFCP SESSION MODIFICATION REQUEST",
+    "iface": "N4 (PFCP)",
+    "proto": "PFCP",
+    "stack": "UDP 8805 / PFCP (TS 29.244)",
+    "desc": "Le FAR descendant pointe vers le gNodeB cible ; l'UPF envoie un « end marker » sur l'ancien chemin.",
+    "params": {
+     "PFCP": {
+      "Message Type": "52",
+      "Update FAR 2": "FORW, Network Instance « n3-gare », Outer Header Creation GTP-U, TEID 0x00C00001 @ 10.120.0.9",
+      "Send End Marker Packets": "1 (ancien tunnel 0x00B00001)"
+     }
+    }
+   },
+   {
+    "id": "e14",
+    "from": "UPF",
+    "to": "SMF",
+    "msg": "PFCP SESSION MODIFICATION RESPONSE",
+    "iface": "N4 (PFCP)",
+    "proto": "PFCP",
+    "stack": "UDP 8805 / PFCP (TS 29.244)",
+    "desc": "Réponse de l'UPF à la mise à jour du FAR descendant.",
+    "params": {
+     "PFCP": {
+      "Message Type": "53",
+      "Cause": "73 – Rule creation/modification Failure",
+      "Offending IE": "Network Instance (Forwarding Parameters du FAR 2)",
+      "Failed Rule ID": "FAR 2"
+     }
+    }
+   },
+   {
+    "id": "e15",
+    "from": "SMF",
+    "to": "AMF",
+    "msg": "200 OK (PATH_SWITCH_SETUP_FAIL)",
+    "iface": "N11 (Nsmf)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TLS / TCP — SBI (JSON)",
+    "desc": "Le SMF ne peut pas basculer le chemin de la session.",
+    "params": {
+     "HTTP2": {
+      ":status": "200"
+     },
+     "n2SmInfoType": "PATH_SWITCH_SETUP_FAIL",
+     "n2SmInfo": "Path Switch Request Setup Failed Transfer, cause misc : unspecified"
+    }
+   },
+   {
+    "id": "e16",
+    "from": "AMF",
+    "to": "GNB_T",
+    "msg": "NGAP PATH SWITCH REQUEST FAILURE",
+    "iface": "N2 (NGAP)",
+    "proto": "NGAP",
+    "stack": "SCTP / NGAP (TS 38.413)",
+    "desc": "Aucune session n'a pu être basculée.",
+    "params": {
+     "NGAP": {
+      "Procedure Code": "25 (PathSwitchRequest)",
+      "PDU Session Resource Released List": "PDU session 1, cause misc : unspecified"
+     }
+    }
+   },
+   {
+    "id": "e17",
+    "from": "GNB_T",
+    "to": "UE",
+    "msg": "RRC RELEASE",
+    "iface": "NR-Uu",
+    "proto": "RRC",
+    "stack": "PDCP / RRC (TS 38.331)",
+    "desc": "Le gNodeB cible libère le UE.",
+    "params": {
+     "RRC": {
+      "Cause": "other"
+     }
+    }
+   },
+   {
+    "id": "e18",
+    "from": "SMF",
+    "to": "SMF",
+    "msg": "SMF : libération de la PDU Session 1",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "La session ne peut pas suivre le UE : elle est libérée.",
+    "params": {
+     "SMF": {
+      "PDU session 1": "Libérée",
+      "Cause 5GSM transmise au UE": "#36 Regular deactivation"
+     }
+    }
+   },
+   {
+    "id": "e19",
+    "from": "UE",
+    "to": "UE",
+    "msg": "UE : nouvelle session de données",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Quelques secondes plus tard, le UE rétablit une connexion et demande une nouvelle PDU Session (nouvelle adresse IP).",
+    "params": {
+     "UE": {
+      "Coupure": "environ 4 s",
+      "Adresse IP": "nouvelle (10.47.0.88)"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "tp-10-sms",
+  "workflowId": "5g-sms",
+  "level": "Intermédiaire",
+  "title": "TP 10 — SMS sortants en échec en 5G",
+  "mission": "Depuis la mise en service d'une nouvelle SMSF lundi, les clients 5G voient « Message non envoyé » quand ils envoient un SMS. Ils reçoivent les SMS normalement, et le même client envoie ses SMS sans problème quand il est en 4G. Analysez la trace d'enregistrement puis d'envoi d'un SMS.",
+  "questions": [
+   {
+    "type": "step",
+    "q": "À quelle étape le workflow échoue-t-il ?",
+    "points": 25
+   },
+   {
+    "q": "Quel message signe l'échec ?",
+    "options": [
+     "Registration Accept sans « SMS over NAS allowed »",
+     "Nudm_SDM_Get : moSmsSubscribed = false",
+     "Nsmsf_SMService_Activate : 403 Forbidden",
+     "SCCP UDTS, cause 0 « No translation for an address of such nature », puis RP-ERROR #38"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle est l'origine du problème ?",
+    "options": [
+     "La traduction du Global Title du centre de messages (+99970000100) n'est pas configurée sur le chemin sémaphore de la nouvelle SMSF (STP-2)",
+     "L'abonné n'a pas souscrit au SMS sortant",
+     "L'AMF ne sait pas relayer les SMS",
+     "Le numéro du destinataire est mal formé"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle action corrective proposez-vous ?",
+    "options": [
+     "Activer le SMS sortant dans le profil des abonnés (UDM)",
+     "Ajouter la règle de traduction du GT +99970000100 (et du préfixe des centres de messages) sur STP-2, puis tester un MO-SMS depuis la nouvelle SMSF",
+     "Forcer les clients à envoyer leurs SMS en 4G",
+     "Remplacer le RP-Destination Address dans les terminaux"
+    ],
+    "points": 25
+   }
+  ],
+  "hints": [
+   "L'activation de la SMSF et les droits SMS de l'abonné sont-ils corrects ?",
+   "Qui renvoie le message MAP, et pourquoi ne parvient-il pas au centre de messages ?"
+  ],
+  "integre": true,
+  "steps": [
+   {
+    "id": "e1",
+    "from": "UE",
+    "to": "AMF",
+    "msg": "REGISTRATION REQUEST (SMS demandé)",
+    "iface": "NR-Uu / N2",
+    "proto": "NAS-5GMM",
+    "stack": "RRC ULInformationTransfer / NGAP Uplink NAS Transport / 5GMM (TS 24.501)",
+    "desc": "Mise à jour d'enregistrement en demandant le service SMS over NAS.",
+    "params": {
+     "NAS-5GMM": {
+      "5GS registration type": "Mobility registration updating (2)",
+      "5GS mobile identity": "5G-GUTI 001-01 / AMF Region 0x01 / Set 0x001 / Pointer 0 / 5G-TMSI 0xC0A80117",
+      "5GS update type": "SMS over NAS requested = 1"
+     }
+    }
+   },
+   {
+    "id": "e2",
+    "from": "AMF",
+    "to": "UDM",
+    "msg": "Nudm_SDM_Get (smsf-select-data)",
+    "iface": "N8 (Nudm)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TLS / TCP — SBI (JSON)",
+    "desc": "L'AMF vérifie que l'abonné a droit au SMS et lit les critères de sélection de la SMSF.",
+    "params": {
+     "HTTP2": {
+      ":method": "GET",
+      ":path": "/nudm-sdm/v2/imsi-001010123456789/smsf-select-data"
+     }
+    }
+   },
+   {
+    "id": "e3",
+    "from": "UDM",
+    "to": "AMF",
+    "msg": "200 OK (SmsfSelectionData)",
+    "iface": "N8 (Nudm)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TLS / TCP — SBI (JSON)",
+    "desc": "SMS souscrit ; pas de SMSF imposée.",
+    "params": {
+     "SmsfSelectionData": {
+      "subscribedSmsfSupport": "true",
+      "smsfInfo": "—"
+     }
+    }
+   },
+   {
+    "id": "e4",
+    "from": "AMF",
+    "to": "NRF",
+    "msg": "Nnrf_NFDiscovery (SMSF)",
+    "iface": "Nnrf",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TLS / TCP — SBI (JSON)",
+    "desc": "Recherche d'une SMSF.",
+    "params": {
+     "HTTP2": {
+      ":method": "GET",
+      ":path": "/nnrf-disc/v1/nf-instances?target-nf-type=SMSF&requester-nf-type=AMF"
+     }
+    }
+   },
+   {
+    "id": "e5",
+    "from": "NRF",
+    "to": "AMF",
+    "msg": "200 OK (smsf01)",
+    "iface": "Nnrf",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TLS / TCP — SBI (JSON)",
+    "desc": "SMSF sélectionnée.",
+    "params": {
+     "SearchResult": {
+      "nfInstances": "smsf01 — 10.100.0.61"
+     }
+    }
+   },
+   {
+    "id": "e6",
+    "from": "AMF",
+    "to": "SMSF",
+    "msg": "Nsmsf_SMService_Activate",
+    "iface": "N20 (Nsmsf)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TLS / TCP — SBI (JSON)",
+    "desc": "L'AMF crée le contexte SMS du UE dans la SMSF.",
+    "params": {
+     "HTTP2": {
+      ":method": "PUT",
+      ":path": "/nsmsf-sms/v2/ue-contexts/imsi-001010123456789"
+     },
+     "UeSmsContextData": {
+      "supi": "imsi-001010123456789",
+      "gpsi": "msisdn-99970112233",
+      "amfId": "amf01",
+      "accessType": "3GPP_ACCESS",
+      "ueLocation": "NR CGI 0x000A1B001"
+     }
+    }
+   },
+   {
+    "id": "e7",
+    "from": "SMSF",
+    "to": "UDM",
+    "msg": "Nudm_UECM_Registration (smsf-3gpp-access)",
+    "iface": "N21 (Nudm)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TLS / TCP — SBI (JSON)",
+    "desc": "La SMSF s'enregistre comme SMSF servante : les SMS entrants lui seront routés.",
+    "params": {
+     "HTTP2": {
+      ":method": "PUT",
+      ":path": "/nudm-uecm/v1/imsi-001010123456789/registrations/smsf-3gpp-access"
+     },
+     "SmsfRegistration": {
+      "smsfInstanceId": "smsf01",
+      "plmnId": "001-01",
+      "smsfMAPAddress": "+99970000061"
+     }
+    }
+   },
+   {
+    "id": "e8",
+    "from": "UDM",
+    "to": "SMSF",
+    "msg": "201 Created",
+    "iface": "N21 (Nudm)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TLS / TCP — SBI (JSON)",
+    "desc": "SMSF enregistrée.",
+    "params": {
+     "HTTP2": {
+      ":status": "201"
+     }
+    }
+   },
+   {
+    "id": "e9",
+    "from": "SMSF",
+    "to": "UDM",
+    "msg": "Nudm_SDM_Get (sms-mng-data)",
+    "iface": "N21 (Nudm)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TLS / TCP — SBI (JSON)",
+    "desc": "Lecture des droits SMS de l'abonné.",
+    "params": {
+     "HTTP2": {
+      ":method": "GET",
+      ":path": "/nudm-sdm/v2/imsi-001010123456789/sms-mng-data"
+     }
+    }
+   },
+   {
+    "id": "e10",
+    "from": "UDM",
+    "to": "SMSF",
+    "msg": "200 OK (SmsManagementSubscriptionData)",
+    "iface": "N21 (Nudm)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TLS / TCP — SBI (JSON)",
+    "desc": "SMS sortants et entrants autorisés.",
+    "params": {
+     "SmsManagementSubscriptionData": {
+      "moSmsSubscribed": "true",
+      "mtSmsSubscribed": "true",
+      "moSmsBarringAll": "false",
+      "mtSmsBarringAll": "false"
+     }
+    }
+   },
+   {
+    "id": "e11",
+    "from": "SMSF",
+    "to": "AMF",
+    "msg": "201 Created (UeSmsContext)",
+    "iface": "N20 (Nsmsf)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TLS / TCP — SBI (JSON)",
+    "desc": "Service SMS actif pour ce UE.",
+    "params": {
+     "HTTP2": {
+      ":status": "201",
+      "location": "/nsmsf-sms/v2/ue-contexts/imsi-001010123456789"
+     }
+    }
+   },
+   {
+    "id": "e12",
+    "from": "AMF",
+    "to": "UE",
+    "msg": "REGISTRATION ACCEPT (SMS over NAS allowed)",
+    "iface": "N2 / NR-Uu",
+    "proto": "NAS-5GMM",
+    "stack": "NGAP Downlink NAS Transport / RRC DLInformationTransfer / 5GMM (TS 24.501)",
+    "desc": "Le UE sait qu'il peut envoyer et recevoir des SMS par le NAS.",
+    "params": {
+     "NAS-5GMM": {
+      "5GS registration result": "3GPP access, SMS over NAS allowed = 1",
+      "5G-GUTI": "001-01 / AMF Region 0x01 / Set 0x001 / Pointer 0 / 5G-TMSI 0xC0A80117",
+      "TAI list": "001-01-0x000101, 0x000102"
+     }
+    }
+   },
+   {
+    "id": "e13",
+    "from": "UE",
+    "to": "AMF",
+    "msg": "REGISTRATION COMPLETE",
+    "iface": "NR-Uu / N2",
+    "proto": "NAS-5GMM",
+    "stack": "RRC ULInformationTransfer / NGAP Uplink NAS Transport / 5GMM (TS 24.501)",
+    "desc": "Enregistrement terminé.",
+    "params": {
+     "NAS-5GMM": {
+      "Message": "Registration Complete"
+     }
+    }
+   },
+   {
+    "id": "e14",
+    "from": "UE",
+    "to": "AMF",
+    "msg": "UL NAS TRANSPORT [CP-DATA (RP-DATA, SMS-SUBMIT)]",
+    "iface": "NR-Uu / N2",
+    "proto": "NAS-5GMM",
+    "stack": "RRC ULInformationTransfer / NGAP Uplink NAS Transport / 5GMM (TS 24.501)",
+    "desc": "L'usager envoie un SMS : le message CP (TS 24.011) contient le RP-DATA, qui contient la TPDU SMS-SUBMIT (TS 23.040).",
+    "params": {
+     "NAS-5GMM": {
+      "Message": "UL NAS Transport",
+      "Payload container type": "SMS (0x02)"
+     },
+     "CP": {
+      "Message type": "CP-DATA",
+      "Transaction identifier": "0"
+     },
+     "RP": {
+      "RP-Message Type": "RP-DATA (MS → réseau)",
+      "RP-Message Reference": "0x21",
+      "RP-Destination Address": "+99970000100 (centre de messages)"
+     },
+     "TPDU": {
+      "TP-MTI": "SMS-SUBMIT",
+      "TP-MR": "0x0C",
+      "TP-DA": "+99925300000",
+      "TP-PID": "0x00",
+      "TP-DCS": "GSM 7 bits",
+      "TP-VP": "relatif, 24 h",
+      "TP-UD": "« RDV 14h au labo »"
+     }
+    }
+   },
+   {
+    "id": "e15",
+    "from": "AMF",
+    "to": "SMSF",
+    "msg": "Nsmsf_SMService_UplinkSMS",
+    "iface": "N20 (Nsmsf)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TLS / TCP — SBI (JSON)",
+    "desc": "L'AMF transmet le contenu SMS à la SMSF sans l'interpréter.",
+    "params": {
+     "HTTP2": {
+      ":method": "POST",
+      ":path": "/nsmsf-sms/v2/ue-contexts/imsi-001010123456789/sendsms",
+      "Content-Type": "multipart/related (JSON + vnd.3gpp.sms)"
+     },
+     "SmsRecordData": {
+      "smsRecordId": "smsr-0091",
+      "smsPayload": "CP-DATA (RP-DATA, SMS-SUBMIT)",
+      "gpsi": "msisdn-99970112233"
+     }
+    }
+   },
+   {
+    "id": "e16",
+    "from": "SMSF",
+    "to": "AMF",
+    "msg": "200 OK (SmsRecordDeliveryData)",
+    "iface": "N20 (Nsmsf)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TLS / TCP — SBI (JSON)",
+    "desc": "Contenu reçu.",
+    "params": {
+     "HTTP2": {
+      ":status": "200"
+     },
+     "SmsRecordDeliveryData": {
+      "smsRecordId": "smsr-0091",
+      "deliveryStatus": "SMS_DELIVERY_SMSF_ACCEPTED"
+     }
+    }
+   },
+   {
+    "id": "e17",
+    "from": "SMSF",
+    "to": "SMSF",
+    "msg": "SMSF : contrôle et accusé CP",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Droits vérifiés (moSmsSubscribed) ; la SMSF accuse réception de la couche CP.",
+    "params": {
+     "SMSF": {
+      "SMS sortant": "autorisé",
+      "Centre de messages": "+99970000100",
+      "Instance": "smsf01 (mise en service le 07/12)",
+      "Liaison sémaphore": "via STP-2"
+     }
+    }
+   },
+   {
+    "id": "e18",
+    "from": "SMSF",
+    "to": "AMF",
+    "msg": "Namf_Communication_N1N2MessageTransfer (CP-ACK)",
+    "iface": "N20 (Nsmsf)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TLS / TCP — SBI (JSON)",
+    "desc": "La SMSF renvoie l'accusé CP-ACK au UE via l'AMF.",
+    "params": {
+     "HTTP2": {
+      ":method": "POST",
+      ":path": "/namf-comm/v1/ue-contexts/imsi-001010123456789/n1-n2-messages"
+     },
+     "N1N2MessageTransferReqData": {
+      "n1MessageClass": "SMS",
+      "n1MessageContent": "CP-ACK"
+     }
+    }
+   },
+   {
+    "id": "e19",
+    "from": "AMF",
+    "to": "UE",
+    "msg": "DL NAS TRANSPORT [CP-ACK]",
+    "iface": "N2 / NR-Uu",
+    "proto": "NAS-5GMM",
+    "stack": "NGAP Downlink NAS Transport / RRC DLInformationTransfer / 5GMM (TS 24.501)",
+    "desc": "Le UE sait que la SMSF a reçu le message.",
+    "params": {
+     "NAS-5GMM": {
+      "Message": "DL NAS Transport",
+      "Payload container type": "SMS (0x02)"
+     },
+     "CP": {
+      "Message type": "CP-ACK"
+     }
+    }
+   },
+   {
+    "id": "e20",
+    "from": "SMSF",
+    "to": "SMSC",
+    "msg": "MAP MO-FORWARD-SHORT-MESSAGE",
+    "iface": "E (MAP) / SGd",
+    "proto": "MAP",
+    "stack": "SCCP / TCAP / MAP (TS 29.002)",
+    "desc": "La SMSF remet le SMS à la passerelle SMS-IWMSC, qui le transmet au centre de messages.",
+    "params": {
+     "MAP": {
+      "Opération": "mo-forwardSM (46)",
+      "sm-RP-DA": "serviceCentreAddressDA +99970000100",
+      "sm-RP-OA": "msisdn +99970112233",
+      "sm-RP-UI": "TPDU SMS-SUBMIT (TP-DA +99925300000)"
+     },
+     "SCCP": {
+      "Called Party Address": "GT +99970000100 (adresse du centre de messages)",
+      "Calling Party Address": "GT +99970000061 (SMSF)",
+      "Point de transfert": "STP-2"
+     }
+    }
+   },
+   {
+    "id": "e21",
+    "from": "SMSC",
+    "to": "SMSF",
+    "msg": "SCCP UDTS (retour du MO-ForwardSM)",
+    "iface": "E (MAP) / SGd",
+    "proto": "MAP",
+    "stack": "SCCP (Q.714)",
+    "desc": "Le message MAP revient à la SMSF, renvoyé par le point de transfert sémaphore (STP).",
+    "params": {
+     "SCCP": {
+      "Message Type": "UDTS (Unitdata Service)",
+      "Return Cause": "0 – No translation for an address of such nature",
+      "Called Party Address": "GT +99970000100, TT 0, NP E.164, NAI international",
+      "Calling Party Address": "GT +99970000061 (SMSF)"
+     }
+    }
+   },
+   {
+    "id": "e22",
+    "from": "SMSF",
+    "to": "AMF",
+    "msg": "Namf_Communication_N1N2MessageTransfer (CP-DATA [RP-ERROR])",
+    "iface": "N20 (Nsmsf)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TLS / TCP — SBI (JSON)",
+    "desc": "La SMSF signale l'échec au UE.",
+    "params": {
+     "N1N2MessageTransferReqData": {
+      "n1MessageClass": "SMS",
+      "n1MessageContent": "CP-DATA (RP-ERROR, référence 0x21)"
+     }
+    }
+   },
+   {
+    "id": "e23",
+    "from": "AMF",
+    "to": "UE",
+    "msg": "DL NAS TRANSPORT [CP-DATA (RP-ERROR)]",
+    "iface": "N2 / NR-Uu",
+    "proto": "NAS-5GMM",
+    "stack": "NGAP Downlink NAS Transport / RRC DLInformationTransfer / 5GMM (TS 24.501)",
+    "path": [
+     "AMF",
+     "GNB",
+     "UE"
+    ],
+    "desc": "Réponse de bout en bout à l'envoi du SMS.",
+    "params": {
+     "NAS-5GMM": {
+      "Message": "DL NAS Transport",
+      "Payload container type": "SMS (0x02)"
+     },
+     "RP": {
+      "RP-Message Type": "RP-ERROR (réseau → MS)",
+      "RP-Message Reference": "0x21",
+      "RP-Cause": "#38 Network out of order"
+     }
+    }
+   },
+   {
+    "id": "e24",
+    "from": "UE",
+    "to": "AMF",
+    "msg": "UL NAS TRANSPORT [CP-ACK]",
+    "iface": "NR-Uu / N2",
+    "proto": "NAS-5GMM",
+    "stack": "RRC ULInformationTransfer / NGAP Uplink NAS Transport / 5GMM (TS 24.501)",
+    "path": [
+     "UE",
+     "GNB",
+     "AMF"
+    ],
+    "desc": "Accusé de la couche CP.",
+    "params": {
+     "NAS-5GMM": {
+      "Message": "UL NAS Transport",
+      "Payload container type": "SMS (0x02)"
+     },
+     "CP": {
+      "Message type": "CP-ACK"
+     }
+    }
+   },
+   {
+    "id": "e25",
+    "from": "UE",
+    "to": "UE",
+    "msg": "UE : « Message non envoyé »",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Le téléphone affiche l'échec de l'envoi.",
+    "params": {
+     "UE": {
+      "Affichage": "Message non envoyé — Réessayer"
+     }
+    }
+   }
+  ]
+ }
+];
+
+  /* =================================================================
+   * MOTEUR
+   * ================================================================= */
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+  function fusion(cible, src) {
+    Object.keys(src || {}).forEach((k) => {
+      if (isObj(src[k]) && isObj(cible[k])) fusion(cible[k], src[k]);
+      else cible[k] = clone(src[k]);
+    });
+    return cible;
+  }
+
+  // Applique la panne d'un TP à la trace (déjà résolue : variantes appliquées)
+  function construire(tp, steps) {
+    // TP personnalisé (injecteur de pannes) ou TP intégré du paquet élève : trace déjà fabriquée
+    if (tp.steps) { const t = clone(tp.steps); t.forEach((s) => { delete s.note; }); return t; }
+    let out = [];
+    
+    return out;
+  }
+  
+
+  // Ordre mélangé reproductible (graine texte)
+  function hash(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function ordre(n, graine) {
+    let a = hash(String(graine)) || 1;
+    const rnd = () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const r = Array.from({ length: n }, (_, i) => i);
+    for (let i = n - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; }
+    return r;
+  }
+
+  const PENALITE_INDICE = 5;   // points (sur 100) retirés par indice consulté
+
+  // Rapport de l'élève : réponses repérées par l'index d'origine des options
+  function rapport(o) {
+    const tp = o.tp;
+    return {
+      app: 'CoreNet Lab', kind: 'rapport-tp', version: 1, edition: o.edition || '',
+      tp: { id: tp.id, title: tp.title, workflowId: tp.workflowId },
+      eleve: o.eleve || '', classe: o.classe || '',
+      debut: new Date(o.debut).toISOString(), fin: new Date(o.fin).toISOString(),
+      dureeMin: Math.max(0, Math.round((o.fin - o.debut) / 60000)),
+      reponses: tp.questions.map((q, i) => {
+        const v = o.reponses[i];
+        if (q.type === 'step') return { q: q.q, type: 'step', valeur: v == null ? null : v, texte: v == null ? '' : `Étape ${v + 1} — ${o.steps[v] ? o.steps[v].msg : '?'}` };
+        return { q: q.q, type: 'qcm', valeur: v == null ? null : v, texte: v == null ? '' : q.options[v] };
+      }),
+      analyse: o.analyse || '',
+      indices: o.indices || 0,
+      etapesConsultees: o.vus ? o.vus.length : 0,
+      etapesTotal: o.steps.length,
+      variantes: o.variantes || {},
+    };
+  }
+
+  
+
+  const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const dateFr = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }); };
+
+  // Rapport imprimable autonome. resultat (facultatif) = sortie de noter()
+  function rapportHTML(rap, opts) {
+    const o = opts || {};
+    const res = o.resultat;
+    const lignes = rap.reponses.map((r, i) => {
+      const d = res ? res.details[i] : null;
+      return `<tr><td>${i + 1}</td><td>${esc(r.q)}</td><td>${esc(r.texte || '(sans réponse)')}</td>` +
+        (d ? `<td class="${d.ok ? 'ok' : 'ko'}">${d.ok ? '✔' : '✘'} ${d.points} / ${d.max}</td><td>${esc(d.ok ? '' : d.attendu)}</td>` : '') + '</tr>';
+    }).join('');
+    const tete = res ? '<th>#</th><th>Question</th><th>Réponse</th><th>Points</th><th>Réponse attendue</th>' : '<th>#</th><th>Question</th><th>Réponse</th>';
+    const note = res ? `<div class="note">Note : <b>${String(res.note20).replace('.', ',')} / 20</b> <span>(${res.total} / ${res.max} points${res.penalite ? `, indices : −${res.penalite}` : ''})</span></div>` : '';
+    const rca = res && res.rca ? `<h2>Corrigé — cause racine</h2><p>${esc(res.rca)}</p>` : '';
+    return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Rapport — ${esc(rap.tp.title)} — ${esc(rap.eleve)}</title>
+<style>
+body{font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:#111;max-width:900px;margin:24px auto;padding:0 20px}
+h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:22px 0 8px;border-bottom:1px solid #ccc;padding-bottom:4px}
+.meta{color:#444;margin-bottom:12px}.meta b{color:#111}table{border-collapse:collapse;width:100%}
+td,th{border:1px solid #bbb;padding:6px 8px;text-align:left;vertical-align:top}th{background:#eef2f7}
+.ok{color:#0a7a32;white-space:nowrap}.ko{color:#b42318;white-space:nowrap}.note{font-size:18px;margin:14px 0;padding:10px 14px;border:2px solid #1f6feb;border-radius:8px}
+.note span{font-size:13px;color:#555}.analyse{white-space:pre-wrap;border:1px solid #ccc;border-radius:6px;padding:10px;min-height:60px}
+footer{margin-top:28px;font-size:12px;color:#666;border-top:1px solid #ccc;padding-top:6px}@media print{body{margin:0}}
+</style></head><body>
+<h1>Rapport de TP de dépannage — CoreNet Lab</h1>
+<div class="meta"><b>${esc(rap.tp.title)}</b><br>Élève : <b>${esc(rap.eleve || '—')}</b>${rap.classe ? ` · Classe : <b>${esc(rap.classe)}</b>` : ''}<br>
+Début : ${esc(dateFr(rap.debut))} · Fin : ${esc(dateFr(rap.fin))} · Durée : ${rap.dureeMin} min<br>
+Étapes consultées : ${rap.etapesConsultees} / ${rap.etapesTotal} · Indices consultés : ${rap.indices}</div>
+${note}
+<h2>Réponses</h2><table><thead><tr>${tete}</tr></thead><tbody>${lignes}</tbody></table>
+<h2>Analyse et diagnostic de l'élève</h2><div class="analyse">${esc(rap.analyse || '(non rédigée)')}</div>
+${rca}
+<footer>${esc(o.signature || '')}</footer>
+</body></html>`;
+  }
+
+  // Lecture d'un rapport JSON (contrôle minimal de forme)
+  function lire(texte) {
+    let r;
+    try { r = JSON.parse(texte); } catch (e) { throw new Error('Fichier illisible : ce n\'est pas un rapport JSON.'); }
+    if (!r || r.kind !== 'rapport-tp' || !r.tp || !Array.isArray(r.reponses)) throw new Error('Ce fichier n\'est pas un rapport de TP CoreNet Lab.');
+    return r;
+  }
+
+  // TP personnalisés (fichiers de l'enseignant) : ajout ou remplacement, retrait
+  function ajouter(tp) {
+    const i = TPS.findIndex((t) => t.id === tp.id);
+    if (i >= 0 && !TPS[i].perso) throw new Error('Identifiant de TP réservé.');
+    if (i >= 0) TPS[i] = tp; else TPS.push(tp);
+    return tp;
+  }
+  function retirer(id) { const i = TPS.findIndex((t) => t.id === id && t.perso); if (i >= 0) TPS.splice(i, 1); }
+
+  const api = { liste: TPS, get: (id) => TPS.find((t) => t.id === id) || null, construire, ordre, rapport, rapportHTML, lire, ajouter, retirer, PENALITE_INDICE };
+  
+  global.CNLTP = api;
+})(typeof window !== 'undefined' ? window : globalThis);
