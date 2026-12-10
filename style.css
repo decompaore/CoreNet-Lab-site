@@ -368,3 +368,104 @@ body.examen .variant-bar, body.examen:not(.examen-refs) #btn-docs { display: non
 .doc-fig svg { max-width: 100%; height: auto; }
 kbd { font: 12px/1 ui-monospace, monospace; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 4px; padding: 2px 5px; background: var(--panel-2); }
 @media (max-width: 760px) { .docs-body { grid-template-columns: 1fr; } .docs-nav { max-height: 30vh; border-right: 0; border-bottom: 1px solid var(--border); } }
+
+/* ---------------- Configurateur de trunks (parcours Master / Ingénieur) ---------------- */
+.tk-piles { margin: 4px 0 6px; }
+.tk-piles button { flex: 1; }
+.tk-nom { font-size: 12px; color: var(--muted); margin: 0 0 8px; }
+.tk-res { border: 1px solid var(--border); border-left: 4px solid var(--t-ok); border-radius: 8px; padding: 8px 10px; margin: 10px 0 4px; background: var(--panel-2); font-size: 12.5px; }
+.tk-res.warn { border-left-color: var(--t-warn); }
+.tk-res.ko { border-left-color: var(--t-err); }
+.tk-res .tk-code { font-family: var(--mono); font-size: 11.5px; color: var(--muted); margin: 3px 0 6px; }
+.tk-res ul { margin: 0 0 8px; padding-left: 16px; }
+.tk-res li { margin-bottom: 3px; line-height: 1.4; }
+.tk-res li.err { color: var(--t-err); }
+.tk-res li.warn { color: var(--t-warn); }
+.tk-res p { margin: 0 0 8px; color: var(--muted); }
+.tk-table, .tk-edit { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+.tk-table td, .tk-table th { padding: 3px 4px; border-bottom: 1px solid var(--border); vertical-align: top; text-align: left; }
+.tk-table td:nth-child(n+2) { font-family: var(--mono); font-size: 10.5px; word-break: break-word; }
+.tk-table th { color: var(--muted); font-weight: 600; }
+.tk-groupe td { color: var(--accent); font-weight: 600; text-transform: uppercase; font-size: 10.5px; letter-spacing: .05em; padding-top: 8px !important; border-bottom: 0 !important; }
+.tk-label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+.tk-label select { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 5px 6px; }
+.tk-edit th { text-align: left; color: var(--muted); font-size: 12px; padding: 6px; border-bottom: 1px solid var(--border); }
+.tk-edit td { padding: 5px 6px; border-bottom: 1px solid var(--border); vertical-align: top; font-size: 12.5px; }
+.tk-edit td:first-child { width: 30%; }
+.tk-edit td small { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
+.tk-edit input[type=checkbox] { width: auto !important; }
+.tk-codecs { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.tk-codec { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--border); border-radius: 6px; padding: 2px 4px 2px 8px; background: var(--panel-2); font-family: var(--mono); font-size: 11.5px; }
+.tk-codec button { background: none; border: 0; color: var(--muted); cursor: pointer; padding: 0 3px; font-size: 12px; }
+.tk-codec button:hover:not(:disabled) { color: var(--accent); }
+.tk-codec button:disabled { opacity: .3; cursor: default; }
+.tk-codecs select { width: auto !important; }
+
+/* ---------------- Analyseur de trace (parcours Master / Ingénieur) ---------------- */
+.cap-btn { margin-left: 8px; }
+.cap-backdrop { position: fixed; inset: 0; background: #000b; z-index: 45; display: grid; place-items: center; }
+.cap { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; width: 97vw; height: 94vh; display: flex; flex-direction: column; overflow: hidden; }
+.cap-head { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+.cap-head h3 { margin: 0; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 30vw; }
+.cap-sp { flex: 1; }
+.cap-filtre { display: flex; gap: 6px; padding: 8px 14px 4px; }
+.cap-filtre[hidden] { display: none; }
+.cap-filtre input { flex: 1; background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; font-family: var(--mono); font-size: 12.5px; }
+.cap-filtre input.ok { border-color: var(--t-ok); box-shadow: inset 0 0 0 1px var(--t-ok); }
+.cap-filtre input.ko { border-color: var(--t-err); box-shadow: inset 0 0 0 1px var(--t-err); }
+.cap-err { color: var(--t-err); font-size: 12px; padding: 0 14px; min-height: 16px; }
+.cap-aide { margin: 0 14px 6px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel-2); max-height: 38vh; overflow: auto; font-size: 12px; }
+.cap-aide p { margin: 0 0 8px; color: var(--muted); }
+.cap-aide-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 4px 16px; }
+.cap-aide h4 { margin: 6px 0 2px; color: var(--accent); cursor: pointer; font-family: var(--mono); }
+.cap-aide [data-cap-ins] { cursor: pointer; padding: 1px 3px; border-radius: 4px; }
+.cap-aide div[data-cap-ins]:hover { background: var(--hover); }
+.cap-aide small { color: var(--muted); }
+.cap-corps { flex: 1; min-height: 0; display: grid; gap: 0; }
+.cap-corps.paquets { grid-template-rows: minmax(120px, 38%) minmax(100px, 1fr) minmax(90px, 26%); }
+.cap-corps.appels { grid-template-rows: minmax(90px, 32%) 1fr; }
+.cap-liste { overflow: auto; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.cap-liste table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 11.5px; }
+.cap-liste th { position: sticky; top: 0; background: var(--panel); text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--border); color: var(--muted); font-weight: 600; z-index: 1; }
+.cap-liste td { padding: 2px 8px; white-space: nowrap; cursor: pointer; }
+.cap-liste td:last-child { white-space: normal; }
+.cap-liste tr.c-sip { background: rgba(56, 189, 248, .10); }
+.cap-liste tr.c-isup { background: rgba(168, 85, 247, .13); }
+.cap-liste tr.c-m3ua { background: rgba(214, 163, 107, .15); }
+.cap-liste tr.c-sctp { background: rgba(234, 179, 8, .10); }
+.cap-liste tr.c-mtp { background: rgba(148, 163, 184, .12); }
+.cap-liste tr.c-frag { background: rgba(148, 163, 184, .22); font-style: italic; }
+.cap-liste tr.c-err { background: rgba(239, 68, 68, .22); }
+.cap-liste tr.c-ok { background: rgba(34, 197, 94, .12); }
+.cap-liste tr:hover td { background: var(--hover); }
+.cap-liste tr.sel td { background: var(--accent-2); color: #fff; }
+.cap-vide { color: var(--muted); padding: 10px 14px; font-size: 13px; }
+.cap-arbre { overflow: auto; padding: 6px 10px; font-family: var(--mono); font-size: 12px; border-bottom: 1px solid var(--border); }
+.cap-arbre details { margin-left: 14px; }
+.cap-arbre > details { margin-left: 0; }
+.cap-arbre .cap-f { margin-left: 28px; padding: 1px 4px; cursor: pointer; border-radius: 3px; white-space: pre-wrap; word-break: break-word; }
+.cap-arbre summary { cursor: pointer; padding: 1px 4px; border-radius: 3px; }
+.cap-arbre > details > summary { font-weight: 600; }
+.cap-arbre .sel { background: var(--accent-2); color: #fff; }
+.cap-trame { color: var(--muted); font-family: var(--sans); font-size: 12px; margin: 2px 0 4px; }
+.cap-hex { overflow: auto; padding: 6px 10px; font-family: var(--mono); font-size: 12px; white-space: pre; display: flex; gap: 28px; }
+.cap-hex .off { color: var(--muted); margin-right: 6px; }
+.cap-hex b, .cap-hex i { font-weight: 400; font-style: normal; cursor: pointer; }
+.cap-hex .hl { background: var(--accent-2); color: #fff; }
+.cap-pied { padding: 6px 14px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 30px; }
+.cap-champ { display: inline-flex; gap: 6px; align-items: center; }
+.cap-champ code { color: var(--text); background: var(--panel-2); padding: 2px 6px; border-radius: 4px; }
+.cap-flux-box { overflow: auto; padding: 8px 14px; }
+.cap-flux text { fill: var(--text); font-family: var(--mono); font-size: 11px; }
+.cap-flux .t-col { font-weight: 700; fill: var(--accent); }
+.cap-flux .t-tps { fill: var(--muted); font-size: 10.5px; }
+.cap-flux .l-vie { stroke: var(--border); stroke-dasharray: 3 3; }
+.cap-flux .fl line { stroke: var(--accent); stroke-width: 1.6; }
+.cap-flux .fl path { fill: var(--accent); }
+.cap-flux .fl.c-err line { stroke: var(--t-err); }
+.cap-flux .fl.c-err path { fill: var(--t-err); }
+.cap-flux .fl { cursor: pointer; }
+.cap-flux .fl:hover .t-msg { fill: var(--accent); }
+.cap-trame a { color: var(--accent); }
+.cap-doc { font-size: 12.5px; color: var(--accent); white-space: nowrap; }
+.tk-modifs { margin: 6px 0; padding-left: 18px; font-size: 12.5px; } .tk-modifs li.err { color: var(--danger, #e5534b); }

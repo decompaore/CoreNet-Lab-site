@@ -1,0 +1,6 @@
+CoreNet Lab 0.5.1 — version élève Master / Ingénieur protégée
+Auteur : Hassami COMPAORE — decompaore@gmail.com — Tél. / WhatsApp : +226 79 00 03 04
+© Hassami COMPAORE — Tous droits réservés. Toute autorisation : decompaore@gmail.com.
+
+Ouvrir index.html puis saisir le mot de passe du parcours Master / Ingénieur, donné par l'enseignant. Fonctionne aussi hors ligne.
+Contenu chiffré (AES-256) : version élève complète, avec le module Interconnexion entre opérateurs.

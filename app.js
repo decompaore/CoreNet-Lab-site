@@ -36,6 +36,7 @@
     { nom: 'MAP / CAP', c: '#fbbf24', p: ['MAP', 'CAP'] },
     { nom: 'Diameter', c: '#fb923c', p: ['DIAMETER'] },
     { nom: 'ISUP / BICC', c: '#f472b6', p: ['ISUP', 'BICC'] },
+    { nom: 'MTP / SCTP / M3UA', c: '#d6a36b', p: ['MTP2', 'MTP3', 'SCTP', 'M3UA'] },
     { nom: 'GTP-C / PFCP', c: '#4ade80', p: ['GTPC', 'PFCP'] },
     { nom: 'H.248 (Mc)', c: '#a3e635', p: ['H248'] },
     { nom: 'SGsAP', c: '#38bdf8', p: ['SGSAP'] },
@@ -84,6 +85,15 @@
       { cat: 'Itinérance internationale', items: ['5g-itn-reg', '5g-itn-pdu'] },
       { cat: 'Interconnexion nationale', items: ['5g-icx-vonr'] },
     ],
+    // Interconnexion entre opérateurs (Master / Ingénieur)
+    'ICX': [
+      { cat: 'TDM / SS7 — interconnexion nationale', items: ['icx-ss7-alignement', 'icx-ss7-appel', 'icx-ss7-circuits'] },
+      { cat: 'TDM / SS7 — interconnexion internationale', items: ['icx-ss7-int-appel'] },
+      { cat: 'SIGTRAN — interconnexion nationale', items: ['icx-sigtran-assoc', 'icx-sigtran-appel', 'icx-sigtran-panne'] },
+      { cat: 'SIGTRAN — interconnexion internationale', items: ['icx-sigtran-int'] },
+      { cat: 'SIP / SBC — interconnexion nationale', items: ['icx-sip-options', 'icx-sip-appel', 'icx-sip-codecs'] },
+      { cat: 'SIP / SBC — interconnexion internationale', items: ['icx-sip-int'] },
+    ],
   };
 
   /* ---------------- État ---------------- */
@@ -117,7 +127,8 @@
   // Matrice des services + workflows personnalisés de la génération
   function categories(gen) {
     const persos = SIM.workflows.filter((w) => w.perso && w.gen === gen).map((w) => w.id);
-    return (MATRICE[gen] || []).concat(persos.length ? [{ cat: 'Workflows personnalisés', items: persos, perso: true }] : []);
+    const generes = SIM.workflows.filter((w) => w.genere && w.gen === gen).map((w) => w.id);   // traces du configurateur de trunks
+    return (MATRICE[gen] || []).concat(generes.length ? [{ cat: 'Configurateur de trunks', items: generes }] : [], persos.length ? [{ cat: 'Workflows personnalisés', items: persos, perso: true }] : []);
   }
   const getWf = (id) => workflows().find((w) => w.id === id) || null;
   const topo = () => SIM.topologies[S.wf ? S.wf.topo : S.gen];
@@ -145,9 +156,9 @@
     // colonnes du diagramme : nœuds déclarés + nœuds utilisés par les étapes
     S.cols = wf ? wf.nodes.slice() : [];
     S.steps.forEach((s) => [s.from, s.to].forEach((n) => { if (!S.cols.includes(n)) S.cols.push(n); }));
-    // horodatage simulé (ms)
+    // horodatage simulé (ms) ; une étape peut fixer son délai (dt, en ms : temporisations, sonnerie, conversation)
     let t = 0;
-    S.times = S.steps.map((s) => { t += DUREE_PROTO[s.proto] != null ? DUREE_PROTO[s.proto] : 5; return t; });
+    S.times = S.steps.map((s) => { t += typeof s.dt === 'number' && s.dt >= 0 ? s.dt : (DUREE_PROTO[s.proto] != null ? DUREE_PROTO[s.proto] : 5); return t; });
     S.idx = -1;
   }
 
@@ -170,6 +181,7 @@
     renderSequence();
     renderInspecteur();
     renderControles();
+    
   }
 
   function renderSelecteur() {
@@ -223,8 +235,13 @@
     else if (S.panel === 'tp') { box.innerHTML = S.tp ? panneauTPEnCours() : panneauTPListe(); majEtapesTP(); }
     else if (S.panel === 'exam') { box.innerHTML = panneauExamen(); majEtapesTP(); }
     
+    
     else { S.panel = 'sim'; renderPanneau(); }
   }
+
+  
+
+  
 
   /* =================================================================
    * CONTENUS PERSONNALISÉS (fichiers .json : workflows, sujets de TP)
@@ -290,7 +307,7 @@
 
   function panneauTPListe() {
     let h = '<div class="side-section"><p class="tp-intro">Chaque TP rejoue un call flow dans lequel une panne a été introduite. Seuls ses <b>symptômes</b> sont visibles : rejouez la trace, inspectez les messages, puis répondez et exportez votre rapport. <a href="#" data-doc="methode">📖 Méthode de dépannage</a></p>';
-    ['2G', '3G', '4G', '5G'].forEach((g) => {
+    PERSO.GENS.forEach((g) => {
       const liste = TP.liste.filter((t) => genDe(t) === g && !t.examen);
       if (!liste.length) return;
       h += `<h3>${g}</h3>`;
@@ -328,6 +345,7 @@
     let h = '';
     tp.questions.forEach((q, i) => {
       h += `<div class="tp-q"><div class="tp-q-titre">${i + 1}. ${esc(q.q)} <span class="tag">${q.points} pts</span></div>`;
+      
       if (q.type === 'step') {
         h += `<select class="tp-etape" data-q="${i}"${dis}></select><button class="btn" data-tp-act="etape-courante" data-q="${i}"${dis}>Prendre l'étape affichée</button>`;
       } else {
@@ -421,6 +439,7 @@
     const tp = TP.get(S.tp.id);
     if (S.exam && (examVerrou() || !['indice', 'etape-courante'].includes(act))) return;
     if (S.exam) journal(act === 'indice' ? 'indice' : 'reponse', act === 'indice' ? `Partie ${S.exam.partie + 1} : indice` : `Partie ${S.exam.partie + 1}, question ${+btn.dataset.q + 1}`);
+    
     if (act === 'quitter') { if (quitterTPSi()) { S.panel = 'tp'; if (getWf(tp.workflowId)) chargerWorkflow(tp.workflowId); else choisirGeneration(S.gen); } return; }
     if (act === 'indice') { S.tp.indices = Math.min(tp.hints.length, S.tp.indices + 1); sauverTP(); renderPanneau(); return; }
     if (act === 'etape-courante') {
@@ -1099,6 +1118,7 @@
     document.addEventListener('keydown', (e) => {
       if (e.key === 'F1') { e.preventDefault(); ouvrirDocs(); return; }
       if (!$('#docs').hidden) { if (e.key === 'Escape') $('#docs').hidden = true; return; }
+      
       if (e.target instanceof Element && e.target.closest('input, select, textarea')) return;
       if (e.key === 'Escape' && !$('#modal').hidden) { $('#modal').hidden = true; return; }
       if (!$('#modal').hidden) return;
@@ -1150,6 +1170,7 @@
     $('#speed').value = String(S.speed);
     brancher();
     chargerPersos();
+    
     const sess = store.get('session', null);
     const tpEnCours = store.get('tp', null);
     if (restaurerExamen()) { /* examen en cours repris */ }

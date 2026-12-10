@@ -25,6 +25,7 @@
   const APP = 'CoreNet Lab';
   const KEY = 'CoreNet-Lab/Hassami-COMPAORE';
   const ID_PARTIE = /^examen-\d+$/;
+  const MAX_PARTIES = 20;   // parties d'un sujet
   const CHAMPS_ETAPE = ['from', 'to', 'msg', 'iface', 'proto', 'stack', 'path', 'desc', 'params'];
 
   const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -136,7 +137,7 @@
   /* ---------------- Lecture des fichiers ---------------- */
   // Sujet reçu : chaque partie est validée et reconstruite champ par champ (perso.js)
   function normExam(e, SIM) {
-    if (!isObj(e) || !Array.isArray(e.parties) || !e.parties.length || e.parties.length > 20) err('Sujet d\'examen invalide.');
+    if (!isObj(e) || !Array.isArray(e.parties) || !e.parties.length || e.parties.length > MAX_PARTIES) err('Sujet d\'examen invalide.');
     const parties = e.parties.map((p, k) => {
       try { const t = global.CNLPerso.validerSujet(p, SIM, ID_PARTIE); delete t.perso; return t; }
       catch (x) { err(`Partie ${k + 1} : ${x.message}`); }

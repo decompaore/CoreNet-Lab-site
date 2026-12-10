@@ -17,8 +17,9 @@
 (function (global) {
   'use strict';
   const APP = 'CoreNet Lab';
-  const GENS = ['2G', '3G', '4G', '5G'];
-  const NIVEAUX = ['Débutant', 'Intermédiaire', 'Avancé'];
+  // Générations (onglets) : 2G à 5G, plus l'interconnexion (ICX) si le module Master / Ingénieur est chargé
+  const GENS = ['2G', '3G', '4G', '5G'].concat(global.SIM && global.SIM.topologies && global.SIM.topologies.ICX ? ['ICX'] : []);
+  const NIVEAUX = ['Débutant', 'Intermédiaire', 'Avancé', 'Master / Ingénieur'];
   const INTERDITES = ['__proto__', 'constructor', 'prototype'];
   const clone = (o) => JSON.parse(JSON.stringify(o));
   const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
@@ -115,7 +116,7 @@
 
   function validerWorkflow(w, SIM) {
     if (!isObj(w)) err('Workflow invalide.');
-    const gen = texte(w.gen, 'Génération', 2);
+    const gen = texte(w.gen, 'Génération', 3);
     if (!GENS.includes(gen)) err(`Génération « ${gen} » inconnue.`);
     const topo = SIM.topologies[w.topo];
     if (!topo) err(`Topologie « ${w.topo} » inconnue.`);
@@ -139,7 +140,7 @@
     if (!isObj(t)) err('TP invalide.');
     const id = texte(t.id, 'Identifiant du TP', 80);
     if (!(motif || /^perso-[\w-]+$/).test(id)) err('Identifiant du TP invalide.');
-    const gen = texte(t.gen, 'Génération', 2);
+    const gen = texte(t.gen, 'Génération', 3);
     if (!GENS.includes(gen)) err(`Génération « ${gen} » inconnue.`);
     const topo = SIM.topologies[t.topo];
     if (!topo) err(`Topologie « ${t.topo} » inconnue.`);

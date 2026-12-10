@@ -5634,6 +5634,7 @@
       reponses: tp.questions.map((q, i) => {
         const v = o.reponses[i];
         if (q.type === 'step') return { q: q.q, type: 'step', valeur: v == null ? null : v, texte: v == null ? '' : `Étape ${v + 1} — ${o.steps[v] ? o.steps[v].msg : '?'}` };
+        if (q.type === 'config') { const vc = v == null ? null : verifierConfig(tp, v); return { q: q.q, type: 'config', valeur: vc ? vc.config : null, texte: vc ? vc.texte : '' }; }
         return { q: q.q, type: 'qcm', valeur: v == null ? null : v, texte: v == null ? '' : q.options[v] };
       }),
       analyse: o.analyse || '',
@@ -5683,6 +5684,46 @@ ${rca}
 </body></html>`;
   }
 
+  /* Question « configuration » (TP du configurateur de trunks) : la configuration
+   * proposée est reconstruite champ par champ, puis rejouée par CNLTrunks. Elle est
+   * valide si l'appel de test aboutit (aucune anomalie bloquante), sans toucher aux
+   * paramètres verrouillés et en modifiant au plus maxModifs paramètres. */
+  function verifierConfig(tp, cfg) {
+    const TK = global.CNLTrunks, c = tp && tp.configurateur;
+    if (!TK || !c || !TK.CHAMPS[c.pile]) return null;
+    const champs = TK.CHAMPS[c.pile];
+    const net = (x) => {
+      const o = {};
+      champs.forEach((f) => {
+        let v = x && typeof x === 'object' ? x[f.cle] : undefined;
+        if (f.type === 'nombre') v = v === '' || v == null || !isFinite(+v) ? '' : Number(v);
+        else if (f.type === 'oui-non') v = v === true;
+        else if (f.type === 'codecs') v = Array.isArray(v) ? v.filter((k) => TK.CODECS.includes(k)) : [];
+        else v = v == null ? '' : String(v).slice(0, 200);
+        o[f.cle] = v;
+      });
+      return o;
+    };
+    const val = (f, v) => (f.type === 'oui-non' ? (v ? 'oui' : 'non') : f.type === 'codecs' ? v.join(', ') : String(v));
+    const config = { A: net(cfg && cfg.A), B: net(cfg && cfg.B) };
+    const modifs = [];
+    ['A', 'B'].forEach((cote) => champs.forEach((f) => {
+      const av = net(c[cote])[f.cle], ap = config[cote][f.cle];
+      if (JSON.stringify(av) !== JSON.stringify(ap)) modifs.push({ cote, cle: f.cle, libelle: f.libelle, avant: val(f, av), apres: val(f, ap), interdit: (c.verrous || []).includes(cote + '.' + f.cle) });
+    }));
+    const g = TK.generer(c.pile, config.A, config.B);
+    const essai = g.erreurs ? { ok: false, code: '—', titre: 'Configuration invalide', erreurs: g.erreurs }
+      : { ok: g.resultat.ok && !g.resultat.anomalies.some((a) => a.niveau === 'erreur'), code: g.resultat.code, titre: g.resultat.titre };
+    const max = c.maxModifs || 1;
+    const interdits = modifs.filter((m) => m.interdit);
+    const valide = essai.ok && modifs.length > 0 && modifs.length <= max && !interdits.length;
+    const pl = (k) => (k > 1 ? 's' : '');
+    const texte = `Appel de test : ${essai.code} ${essai.titre} · ${modifs.length} paramètre${pl(modifs.length)} modifié${pl(modifs.length)}` +
+      (modifs.length ? ' : ' + modifs.map((m) => `${m.cote} · ${m.libelle} : ${m.avant} → ${m.apres}${m.interdit ? ' (verrouillé)' : ''}`).join(' ; ') : '') +
+      (valide ? ' · configuration corrigée' : modifs.length > max ? ` · au plus ${max} paramètre${pl(max)} attendu${pl(max)}` : '');
+    return { config, essai, modifs, max, interdits, valide, texte };
+  }
+
   // Lecture d'un rapport JSON (contrôle minimal de forme)
   function lire(texte) {
     let r;
@@ -5700,7 +5741,7 @@ ${rca}
   }
   function retirer(id) { const i = TPS.findIndex((t) => t.id === id && t.perso); if (i >= 0) TPS.splice(i, 1); }
 
-  const api = { liste: TPS, get: (id) => TPS.find((t) => t.id === id) || null, construire, ordre, rapport, rapportHTML, lire, ajouter, retirer, PENALITE_INDICE };
+  const api = { liste: TPS, get: (id) => TPS.find((t) => t.id === id) || null, construire, ordre, rapport, verifierConfig, rapportHTML, lire, ajouter, retirer, PENALITE_INDICE };
   
   global.CNLTP = api;
 })(typeof window !== 'undefined' ? window : globalThis);

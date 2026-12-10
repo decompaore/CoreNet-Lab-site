@@ -6,6 +6,8 @@
  *   2. Méthode de dépannage     (lire une trace en échec, codes de cause)
  *   3. Aide-mémoire             (sigles, équipements, interfaces, protocoles,
  *                                catalogue des call flows : générés depuis SIM)
+ *   3 bis. Interconnexion       (parcours Master / Ingénieur : dépannage, outils,
+ *                                SIP, SIGTRAN, SS7 ; retiré du paquet Licence)
  *   4. Espace enseignant        (version enseignant seulement, retiré du paquet élève)
  *
  * Interface : CNLDocs = { groupes, chapitres }.
@@ -350,18 +352,23 @@
     const l = (SIM.workflows || []).filter((w) => w.gen === gen && !w.perso);
     return tableau(['Procédure', 'Catégorie', 'Étapes'], l.map((w) => [esc(w.title), esc(w.category || ''), String(w.steps.length)]));
   }
-  const GENS = ['2G', '3G', '4G', '5G'];
+  // Onglets : 2G à 5G, plus l'interconnexion (module Master / Ingénieur) si elle est chargée
+  const GENS = ['2G', '3G', '4G', '5G'].concat(SIM.topologies && SIM.topologies.ICX ? ['ICX'] : []);
+  const nomGen = (g) => (g === 'ICX' ? 'Interconnexion (Master / Ingénieur)' : g);
+  const avecWorkflows = (g) => (SIM.workflows || []).some((w) => w.gen === g && !w.perso);
   chapitres.push(
     { id: 'sigles', groupe: G_MEMO, titre: 'Sigles', sections: [{ id: 'liste', titre: 'Sigles du cœur de réseau', html: tableau(['Sigle', 'Signification'], SIGLES.map(([a, b]) => [`<b>${a}</b>`, b])) }] },
     { id: 'equipements', groupe: G_MEMO, titre: 'Équipements', sections: [{ id: 'liste', titre: 'Rôle des équipements', html: equipements() }] },
     { id: 'interfaces', groupe: G_MEMO, titre: 'Interfaces',
       intro: '<p>Interfaces des topologies de référence, avec les équipements qu\'elles relient.</p>',
-      sections: GENS.map((g) => ({ id: g.toLowerCase(), titre: `Interfaces ${g} — ${esc(((SIM.topologies || {})[g] || {}).label || '')}`, html: interfaces(g) })) },
+      sections: GENS.map((g) => ({ id: g.toLowerCase(), titre: `Interfaces ${nomGen(g)} — ${esc(((SIM.topologies || {})[g] || {}).label || '')}`, html: interfaces(g) })) },
     { id: 'protocoles', groupe: G_MEMO, titre: 'Protocoles et normes', sections: [{ id: 'liste', titre: 'Protocoles de signalisation', html: tableau(['Protocole', 'Usage', 'Référence'], PROTOCOLES) }] },
     { id: 'catalogue', groupe: G_MEMO, titre: 'Catalogue des call flows',
       intro: `<p>${(SIM.workflows || []).filter((w) => !w.perso).length} procédures intégrées.</p>`,
-      sections: GENS.map((g) => ({ id: g.toLowerCase(), titre: `Call flows ${g}`, html: catalogue(g) })) },
+      sections: GENS.filter(avecWorkflows).map((g) => ({ id: g.toLowerCase(), titre: `Call flows ${nomGen(g)}`, html: catalogue(g) })) },
   );
+
+  
 
   
 
