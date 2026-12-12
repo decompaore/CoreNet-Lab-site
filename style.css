@@ -366,6 +366,36 @@ body.examen .variant-bar, body.examen:not(.examen-refs) #btn-docs { display: non
 .doc-note { border-left: 3px solid var(--t-warn); padding: 6px 10px; background: var(--panel-2); border-radius: 0 6px 6px 0; font-size: 13px; }
 .doc-fig { margin: 8px 0 12px; overflow-x: auto; }
 .doc-fig svg { max-width: 100%; height: auto; }
+/* Cours (cours.js) */
+.cours-entete { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 10px; font-size: 12px; }
+.cours-entete span { padding: 2px 8px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--border); }
+.cours-niveau { color: var(--accent); font-weight: 600; }
+.cours-objectifs, .cours-retenir { border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; margin: 8px 0 12px; background: var(--panel-2); font-size: 13px; }
+.cours-objectifs { border-left: 4px solid var(--accent); }
+.cours-retenir { border-left: 4px solid var(--t-ok); }
+.cours-objectifs ul, .cours-retenir ul { margin: 6px 0 0; padding-left: 20px; }
+.cours-def { margin: 6px 0; padding: 4px 10px; border-left: 3px solid var(--accent-2); }
+.cours-ex { margin: 8px 0; padding: 6px 10px; border-radius: 6px; background: var(--panel-2); font-size: 13px; }
+.cours-ex b { color: var(--t-warn); margin-right: 4px; }
+.cours-quiz .cours-q { border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; margin: 8px 0; }
+.cours-quiz .cours-q p { margin: 4px 0; }
+.cours-quiz details summary { cursor: pointer; color: var(--accent); font-size: 13px; }
+.cours-quiz details p { border-left: 3px solid var(--t-ok); padding-left: 8px; }
+.cours-voir { margin: 4px 6px 4px 0; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--accent); background: transparent; color: var(--accent); cursor: pointer; font-size: 13px; }
+.cours-voir:hover { background: var(--accent); color: var(--bg, #fff); }
+.cours-code { background: var(--panel-2); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; overflow-x: auto; font-size: 12px; line-height: 1.45; margin: 4px 0 10px; }
+.cours-code code { white-space: pre; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.cours-cas { margin: 10px 0; padding: 8px 12px; border: 1px dashed var(--accent); border-radius: 8px; font-size: 13px; }
+.cours-tp { border: 1px solid var(--border); border-left: 4px solid var(--t-warn); border-radius: 8px; padding: 8px 12px; margin: 8px 0 12px; }
+.cours-tp-tete { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.cours-tp-tete span { font-size: 12px; color: var(--muted); }
+.cours-fig figcaption { font-size: 12px; color: var(--muted); text-align: center; }
+.cours-fig .cv-b { fill: var(--panel-2); stroke: var(--accent); stroke-width: 1.2; }
+.cours-fig .cv-zone { fill: none; stroke: var(--border); stroke-dasharray: 5 4; }
+.cours-fig .cv-t { fill: var(--text, currentColor); font-weight: 600; }
+.cours-fig .cv-m { fill: var(--muted); font-size: 11px; }
+.cours-fig .cv-l { stroke: var(--muted); stroke-width: 1.4; }
+.cours-fig .cv-pointe { fill: var(--muted); }
 kbd { font: 12px/1 ui-monospace, monospace; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 4px; padding: 2px 5px; background: var(--panel-2); }
 @media (max-width: 760px) { .docs-body { grid-template-columns: 1fr; } .docs-nav { max-height: 30vh; border-right: 0; border-bottom: 1px solid var(--border); } }
 

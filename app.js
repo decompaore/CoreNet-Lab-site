@@ -71,18 +71,19 @@
       { cat: 'Service Voix — CSFB', items: ['4g-csfb-mo', '4g-csfb-mt'] },
       { cat: 'Service Voix — VoLTE (IMS)', items: ['4g-volte-reg', '4g-volte-mo', '4g-volte-mt', '4g-srvcc'] },
       { cat: 'Services Supplémentaires IMS (CDIV)', items: ['4g-cdiv-cfu', '4g-cdiv-cfb', '4g-cdiv-cfnr', '4g-cdiv-cfnrc'] },
-      { cat: 'Itinérance internationale', items: ['4g-itn-attach', '4g-itn-volte'] },
+      { cat: 'Itinérance internationale', items: ['4g-itn-attach', '4g-itn-volte', '4g-sor'] },
       { cat: 'Interconnexion nationale', items: ['4g-icx-volte'] },
       { cat: 'Itinérance nationale', items: ['4g-nat-volte'] },
     ],
     '5G': [
       { cat: 'Mobilité & Sécurité', items: ['5g-reg', '5g-mru', '5g-dereg-ue', '5g-dereg-nw'] },
       { cat: 'Mobilité en connexion', items: ['5g-ho-xn', '5g-ho-n2'] },
+      { cat: 'Interfonctionnement 4G / 5G', items: ['5g-iwk-ho-5g4g', '5g-iwk-idle-4g5g', '5g-iwk-ho-4g5g'] },
       { cat: 'Service Data', items: ['5g-pdu', '5g-sr'] },
       { cat: 'Service Voix (IMS)', items: ['5g-vonr', '5g-epsfb'] },
       { cat: 'Messagerie (SMS)', items: ['5g-sms'] },
       { cat: 'Network slicing', items: ['5g-slice-reg', '5g-slice-pdu', '5g-slice-nssaa', '5g-slice-nsacf'] },
-      { cat: 'Itinérance internationale', items: ['5g-itn-reg', '5g-itn-pdu'] },
+      { cat: 'Itinérance internationale', items: ['5g-itn-reg', '5g-itn-pdu', '5g-sor', '5g-itn-vonr', '5g-itn-sms'] },
       { cat: 'Interconnexion nationale', items: ['5g-icx-vonr'] },
     ],
     // Interconnexion entre opérateurs (Master / Ingénieur)
@@ -394,7 +395,7 @@
     // TP intégré du paquet élève (trace déjà construite) : topologie du workflow d'origine.
     S.wf = tp.steps && !tp.integre ? { id: tp.workflowId || tp.id, gen: tp.gen, topo: tp.topo, nodes: tp.nodes, title: tp.title, description: '', category: '', steps: [] } : getWf(tp.workflowId);
     S.gen = S.wf.gen; S.panel = S.exam ? 'exam' : 'tp';
-    preparer(TP.construire(tp, tp.steps ? null : traceDe(S.wf)));
+    preparer(TP.construire(tp, tp.steps ? null : traceDe(S.wf, TP.variantesDe(tp))));
     sauverTP();
     renderTout();
   }
@@ -416,7 +417,7 @@
   function rapportCourant() {
     const tp = TP.get(S.tp.id);
     return TP.rapport({ tp, eleve: S.tp.eleve, classe: S.tp.classe, debut: S.tp.debut, fin: Date.now(), reponses: S.tp.reponses,
-      analyse: S.tp.analyse, indices: S.tp.indices, vus: S.tp.vus, steps: S.steps, edition: ED.role + ' ' + ED.numero, variantes: S.variantes });
+      analyse: S.tp.analyse, indices: S.tp.indices, vus: S.tp.vus, steps: S.steps, edition: ED.role + ' ' + ED.numero, variantes: TP.variantesDe(tp) });
   }
 
   const slug = (t) => String(t || 'eleve').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'eleve';
@@ -1138,6 +1139,17 @@
       const memeChap = a.dataset.doc === docState.chap && !$('#docs').hidden;
       if (memeChap && a.dataset.sec) { const t = document.getElementById(`doc-${a.dataset.doc}-${a.dataset.sec}`); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); renderDocsNav(); }
       else ouvrirDocs(a.dataset.doc, a.dataset.sec);
+    });
+    // Cours : bouton ▶ qui ouvre un call flow depuis la documentation
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-voir-wf]');
+      if (!b) return;
+      if (S.exam && !S.exam.rendu) { statut('Examen en cours : ouvrez les call flows depuis le panneau de l\'épreuve.'); return; }
+      if (!getWf(b.dataset.voirWf) || !quitterTPSi()) return;
+      $('#docs').hidden = true;
+      S.panel = 'sim';
+      chargerWorkflow(b.dataset.voirWf);
+      statut('Call flow ouvert depuis le cours : rejouez-le avec ▶, puis rouvrez la documentation (F1).');
     });
     $('#docs-search').addEventListener('input', (e) => { docState.q = e.target.value; renderDocsNav(); });
     $('#docs-close').addEventListener('click', () => { $('#docs').hidden = true; });

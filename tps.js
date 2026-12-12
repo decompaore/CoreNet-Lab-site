@@ -5580,6 +5580,1292 @@
     }
    }
   ]
+ },
+ {
+  "id": "tp-28-iwk-mme",
+  "workflowId": "5g-iwk-ho-5g4g",
+  "level": "Avancé",
+  "title": "TP 28 — Coupures en quittant la 5G près de la nouvelle zone LTE",
+  "mission": "Des cellules LTE ont été rattachées hier à une nouvelle zone de suivi. Depuis, les clients qui passent de la 5G à la 4G dans ce secteur subissent une coupure de plusieurs secondes ; ailleurs, le passage se fait sans interruption. Les clients déjà en 4G dans le secteur n'ont aucun problème, et les équipes ont vérifié que l'interface N26 est active. Analysez la trace d'un client en téléchargement.",
+  "questions": [
+   {
+    "type": "step",
+    "q": "À quelle étape le workflow échoue-t-il ?",
+    "points": 25
+   },
+   {
+    "q": "Quel constat explique l'échec du handover ?",
+    "options": [
+     "L'eNodeB cible refuse d'admettre le UE, faute de ressources",
+     "La MME ne répond pas au Forward Relocation Request sur N26",
+     "Le SMF n'a pas attribué d'EBI à la PDU Session",
+     "Pour la zone de la cellule cible, le DNS ne renvoie que des S-GW : l'AMF ne trouve aucune MME"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle est l'origine du problème ?",
+    "options": [
+     "L'interface N26 n'est pas déployée dans ce réseau",
+     "L'enregistrement DNS de la nouvelle zone (TAC 0x1A2B) a été créé sans les entrées de la MME",
+     "L'abonné n'a pas droit à la 4G",
+     "La relation de voisinage vers la cellule LTE manque dans le gNodeB"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle action corrective proposez-vous ?",
+    "options": [
+     "Désactiver N26 pour forcer la redirection vers le LTE",
+     "Augmenter la puissance d'émission de la cellule NR",
+     "Ajouter dans le DNS les enregistrements x-3gpp-mme de ce TAC, vérifier la réponse depuis l'AMF, puis refaire un passage 5G → 4G",
+     "Redémarrer la MME"
+    ],
+    "points": 25
+   }
+  ],
+  "hints": [
+   "Le message de préparation du handover a-t-il atteint le réseau 4G ?",
+   "Quelles fonctions la réponse DNS désigne-t-elle, et laquelle l'AMF cherche-t-elle ?"
+  ],
+  "integre": true,
+  "steps": [
+   {
+    "id": "e1",
+    "from": "UE",
+    "to": "UE",
+    "msg": "Contexte : téléchargement en 5G, interfonctionnement annoncé",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Le UE est enregistré en 5GS. À l'établissement, le SMF+PGW-C a attribué à la PDU Session un EBI (identifiant de bearer EPS) et s'est enregistré à l'UDM avec son FQDN de PGW-C : ces deux informations servent au passage en EPS.",
+    "params": {
+     "UE": {
+      "PDU Session": "PSI 1, DNN internet, S-NSSAI SST 1, IPv4 10.45.0.12",
+      "EBI attribué": "5 (QFI 1 → bearer par défaut QCI 9)",
+      "Mode": "single-registration"
+     },
+     "Registration Accept (rappel)": {
+      "5GS network feature support": "IWK N26 = 1 (interfonctionnement avec N26)"
+     },
+     "UDM": {
+      "UeContextInSmfData": "PDU Session 1, DNN internet, SMF smf01.5gc.mnc001.mcc001.3gppnetwork.org, PGW-C FQDN pgw01"
+     }
+    }
+   },
+   {
+    "id": "e2",
+    "from": "GNB",
+    "to": "GNB",
+    "msg": "gNodeB : couverture NR insuffisante",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Les mesures du UE (événement B2 : NR sous un seuil, LTE au-dessus d'un autre) montrent qu'une cellule LTE voisine est meilleure. Avec N26, le gNodeB peut faire un vrai handover inter-système.",
+    "params": {
+     "gNodeB": {
+      "Mesure NR (RSRP)": "−118 dBm",
+      "Mesure LTE (RSRP)": "−95 dBm, eNodeB 0x01A2B, PCI 211",
+      "Décision": "Handover vers l'E-UTRAN"
+     }
+    }
+   },
+   {
+    "id": "e3",
+    "from": "GNB",
+    "to": "AMF",
+    "msg": "NGAP HANDOVER REQUIRED",
+    "iface": "N2 (NGAP)",
+    "proto": "NGAP",
+    "stack": "SCTP / NGAP (TS 38.413)",
+    "desc": "Le gNodeB demande un handover vers le LTE.",
+    "params": {
+     "NGAP": {
+      "Procedure Code": "12 (HandoverPreparation)",
+      "Handover Type": "fivegs-to-eps",
+      "Cause": "radioNetwork : handover-desirable-for-radio-reasons",
+      "Target ID": "Global eNB ID 0x01A2B, TAI 001-01-0x1A2B",
+      "Source to Target Transparent Container": "conteneur E-UTRAN (capacités radio du UE)"
+     }
+    }
+   },
+   {
+    "id": "e4",
+    "from": "AMF",
+    "to": "AMF",
+    "msg": "AMF : cible E-UTRAN → recherche de la MME",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "La cible est une cellule LTE : l'AMF interroge le DNS pour trouver la MME qui sert ce TAI.",
+    "params": {
+     "AMF": {
+      "Requête DNS": "tac-lb2B.tac-hb1A.tac.epc.mnc001.mcc001.3gppnetwork.org (S-NAPTR)",
+      "Réponse DNS": "2 enregistrements : x-3gpp-sgw:x-s5-gtp, x-3gpp-sgw:x-s11",
+      "Service recherché": "x-3gpp-mme",
+      "MME choisie": "aucune"
+     }
+    }
+   },
+   {
+    "id": "e5",
+    "from": "AMF",
+    "to": "GNB",
+    "msg": "NGAP HANDOVER PREPARATION FAILURE",
+    "iface": "N2 (NGAP)",
+    "proto": "NGAP",
+    "stack": "SCTP / NGAP (TS 38.413)",
+    "desc": "L'AMF répond au gNodeB.",
+    "params": {
+     "NGAP": {
+      "Procedure Code": "12 (HandoverPreparation)",
+      "Cause": "radioNetwork : unknown-targetID"
+     }
+    }
+   },
+   {
+    "id": "e6",
+    "from": "GNB",
+    "to": "GNB",
+    "msg": "gNodeB : le UE reste sur la cellule NR",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Le gNodeB renouvelle sa demande ; le signal NR continue de baisser.",
+    "params": {
+     "gNodeB": {
+      "Tentatives": "3, même réponse",
+      "Mesure NR (RSRP)": "−126 dBm"
+     }
+    },
+    "dt": 4000
+   },
+   {
+    "id": "e7",
+    "from": "UE",
+    "to": "UE",
+    "msg": "UE : liaison radio NR perdue, reprise en LTE",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Le UE perd la cellule NR, cherche une cellule LTE, puis fait une mise à jour de zone (TAU).",
+    "params": {
+     "UE": {
+      "Événement": "Radio Link Failure",
+      "Téléchargement": "interrompu environ 8 s",
+      "Adresse IP": "conservée après la reprise"
+     }
+    },
+    "dt": 4000
+   }
+  ]
+ },
+ {
+  "id": "tp-29-itn-sor",
+  "workflowId": "4g-sor",
+  "level": "Avancé",
+  "title": "TP 29 — Clients en itinérance sans service dans une région",
+  "mission": "Depuis la mise à jour de la plateforme de Steering of Roaming, nos clients en voyage dans le nord du pays 002 n'ont plus aucun réseau, même après plusieurs heures. Dans la capitale du même pays, tout fonctionne après une courte attente. L'opérateur du réseau A (002-05), seul présent dans le nord, affirme que le refus vient de chez nous. L'accord d'itinérance avec lui est toujours en vigueur. Analysez la trace d'un client dans le nord.",
+  "questions": [
+   {
+    "type": "step",
+    "q": "À quelle étape le comportement devient-il anormal (les premiers refus sont normaux) ?",
+    "points": 25
+   },
+   {
+    "q": "Quel constat explique l'absence de service ?",
+    "options": [
+     "La MME du réseau A n'obtient pas de vecteurs d'authentification",
+     "La plateforme refuse encore l'ULR à la sixième tentative, alors que le réseau A est le seul disponible",
+     "Le réseau A est inscrit dans la liste des réseaux interdits de la SIM",
+     "Le HSS répond que l'abonné n'a pas droit à l'itinérance"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle est l'origine du problème ?",
+    "options": [
+     "Le nombre maximal de refus n'est plus limité dans la configuration de la plateforme SoR",
+     "L'accord d'itinérance avec le réseau A a expiré",
+     "Le DEA du réseau A n'a pas de route vers notre realm",
+     "La temporisation T3402 du terminal est trop longue"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle action corrective proposez-vous ?",
+    "options": [
+     "Demander au réseau A d'ignorer nos réponses Diameter",
+     "Répondre DIAMETER_ERROR_ROAMING_NOT_ALLOWED pour que les terminaux changent plus vite de réseau",
+     "Demander aux clients de choisir le réseau B à la main",
+     "Rétablir une limite de refus (idéalement inférieure à cinq) et exempter du SoR les zones sans partenaire préféré, puis vérifier un enregistrement dans le nord"
+    ],
+    "points": 25
+   }
+  ],
+  "hints": [
+   "Comparez avec la capitale : quel réseau y est disponible en plus ?",
+   "Que devrait faire la plateforme quand un client revient toujours sur le même réseau ?"
+  ],
+  "integre": true,
+  "steps": [
+   {
+    "id": "e1",
+    "from": "UE",
+    "to": "UE",
+    "msg": "Contexte : arrivée dans le pays visité",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Le terminal est allumé à l'arrivée. Seul le réseau A (002-05) couvre la zone : le partenaire préféré B n'a pas d'antenne ici.",
+    "params": {
+     "UE": {
+      "Réseaux visibles": "002-05 (RSRP −88 dBm) seulement",
+      "Choix": "002-05"
+     }
+    }
+   },
+   {
+    "id": "e2",
+    "from": "UE",
+    "to": "VMME_A",
+    "msg": "ATTACH REQUEST",
+    "iface": "LTE-Uu / S1-MME",
+    "proto": "NAS-EMM",
+    "stack": "RRC / S1AP / NAS EMM (TS 24.301)",
+    "path": [
+     "UE",
+     "ENB_A",
+     "VMME_A"
+    ],
+    "desc": "Premier Attach sur le réseau A.",
+    "params": {
+     "NAS-EMM": {
+      "EPS attach type": "EPS attach",
+      "EPS mobile identity": "IMSI 001010123456789",
+      "Last visited TAI": "001-01 (réseau nominal)"
+     }
+    }
+   },
+   {
+    "id": "e3",
+    "from": "VMME_A",
+    "to": "HSS",
+    "msg": "DIAMETER AIR / AIA + authentification EPS-AKA",
+    "iface": "S6a (via DEA et IPX)",
+    "proto": "DIAMETER",
+    "stack": "SCTP / Diameter S6a (TS 29.272) — routage par Destination-Realm",
+    "path": [
+     "VMME_A",
+     "DEA_A",
+     "IPX",
+     "DEA_H",
+     "HSS"
+    ],
+    "desc": "Les demandes de vecteurs ne sont pas orientées : le HSS les sert normalement, puis la MME authentifie le terminal (Authentication, Security Mode Command).",
+    "params": {
+     "Diameter": {
+      "Command-Code": "318 (AIR / AIA)",
+      "Origin-Realm": "epc.mnc005.mcc002.3gppnetwork.org",
+      "Destination-Realm": "epc.mnc001.mcc001.3gppnetwork.org",
+      "Result-Code": "2001 DIAMETER_SUCCESS"
+     }
+    }
+   },
+   {
+    "id": "e4",
+    "from": "VMME_A",
+    "to": "SOR",
+    "msg": "DIAMETER ULR (Update-Location-Request)",
+    "iface": "S6a (via DEA et IPX)",
+    "proto": "DIAMETER",
+    "stack": "SCTP / Diameter S6a (TS 29.272) — routage par Destination-Realm",
+    "path": [
+     "VMME_A",
+     "DEA_A",
+     "IPX",
+     "DEA_H",
+     "SOR"
+    ],
+    "desc": "Le DEA nominal oriente les ULR des abonnés en itinérance vers la plateforme SoR.",
+    "params": {
+     "Diameter": {
+      "Command-Code": "316 (ULR)",
+      "Origin-Host": "mme01.epc.mnc005.mcc002.3gppnetwork.org",
+      "Origin-Realm": "epc.mnc005.mcc002.3gppnetwork.org",
+      "User-Name": "001010123456789",
+      "Visited-PLMN-Id": "002-05",
+      "RAT-Type": "EUTRAN"
+     },
+     "DEA nominal": {
+      "Règle": "ULR d'itinérance → plateforme SoR"
+     }
+    }
+   },
+   {
+    "id": "e5",
+    "from": "SOR",
+    "to": "SOR",
+    "msg": "Plateforme SoR : réseau non préféré → refus",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "La plateforme compare le réseau demandé à la liste des partenaires préférés.",
+    "params": {
+     "SoR": {
+      "Pays visité": "002",
+      "Partenaire préféré": "002-07",
+      "Réseau demandé": "002-05 (non préféré)",
+      "Tentatives pour cet IMSI": "1",
+      "Décision": "refus temporaire"
+     }
+    }
+   },
+   {
+    "id": "e6",
+    "from": "SOR",
+    "to": "VMME_A",
+    "msg": "DIAMETER ULA — DIAMETER_UNABLE_TO_COMPLY",
+    "iface": "S6a (via DEA et IPX)",
+    "proto": "DIAMETER",
+    "stack": "SCTP / Diameter S6a (TS 29.272) — routage par Destination-Realm",
+    "path": [
+     "SOR",
+     "DEA_H",
+     "IPX",
+     "DEA_A",
+     "VMME_A"
+    ],
+    "desc": "Code générique, choisi à dessein : la MME le traduira par une cause qui n'interdit pas le réseau. Un refus « roaming not allowed » (cause #11) inscrirait le réseau A dans la liste des réseaux interdits de la SIM, et il y resterait même après un redémarrage.",
+    "params": {
+     "Diameter": {
+      "Result-Code": "5012 DIAMETER_UNABLE_TO_COMPLY",
+      "Origin-Realm": "epc.mnc001.mcc001.3gppnetwork.org",
+      "Remarque": "ni Experimental-Result 5004 (ROAMING_NOT_ALLOWED), ni Error-Diagnostic"
+     }
+    }
+   },
+   {
+    "id": "e7",
+    "from": "VMME_A",
+    "to": "UE",
+    "msg": "ATTACH REJECT — cause #17 Network failure",
+    "iface": "LTE-Uu / S1-MME",
+    "proto": "NAS-EMM",
+    "stack": "RRC / S1AP / NAS EMM (TS 24.301)",
+    "path": [
+     "VMME_A",
+     "ENB_A",
+     "UE"
+    ],
+    "desc": "La MME traduit l'échec Diameter en cause EMM (TS 29.272, annexe A). La cause #17 n'interdit pas le réseau : le terminal incrémente son compteur de tentatives et réessaie.",
+    "params": {
+     "NAS-EMM": {
+      "Message": "Attach Reject",
+      "EMM cause": "#17 Network failure"
+     },
+     "UE": {
+      "Compteur de tentatives": "1",
+      "Nouvel essai": "après T3411 (10 s)"
+     }
+    }
+   },
+   {
+    "id": "e8",
+    "from": "SOR",
+    "to": "SOR",
+    "msg": "Tentatives 2 à 5 refusées de la même façon",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Le terminal réessaie sur le réseau A ; à chaque ULR, la plateforme incrémente le compteur de l'abonné et refuse.",
+    "params": {
+     "SoR": {
+      "Tentatives": "2, 3, 4, 5 → refus (5012)"
+     },
+     "UE": {
+      "Compteur de tentatives": "5 → T3402 (12 min) et nouvelle sélection de réseau"
+     }
+    },
+    "dt": 40000
+   },
+   {
+    "id": "e9",
+    "from": "UE",
+    "to": "UE",
+    "msg": "UE : aucun autre réseau → attente de T3402",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "La recherche ne trouve que le réseau A. Le terminal reste sans service jusqu'à l'expiration de T3402 (12 minutes par défaut), puis remet son compteur à zéro et réessaie sur A.",
+    "params": {
+     "UE": {
+      "Réseaux trouvés": "002-05 seulement",
+      "T3402": "12 min (valeur par défaut)",
+      "Compteur de tentatives": "remis à 0 à l'expiration"
+     }
+    },
+    "dt": 720000
+   },
+   {
+    "id": "e10",
+    "from": "SOR",
+    "to": "SOR",
+    "msg": "Plateforme SoR : nouvelle demande de l'abonné",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Après l'attente, le terminal s'est présenté de nouveau sur le réseau A ; la plateforme examine l'ULR.",
+    "params": {
+     "SoR": {
+      "Réseau demandé": "002-05",
+      "Partenaire préféré": "002-07",
+      "Tentatives pour cet IMSI": "6",
+      "Nombre maximal de refus": "0 (illimité)",
+      "Décision": "refus temporaire"
+     }
+    }
+   },
+   {
+    "id": "e11",
+    "from": "SOR",
+    "to": "VMME_A",
+    "msg": "DIAMETER ULA — DIAMETER_UNABLE_TO_COMPLY",
+    "iface": "S6a (via DEA et IPX)",
+    "proto": "DIAMETER",
+    "stack": "SCTP / Diameter S6a (TS 29.272) — routage par Destination-Realm",
+    "path": [
+     "SOR",
+     "DEA_H",
+     "IPX",
+     "DEA_A",
+     "VMME_A"
+    ],
+    "desc": "Réponse à la MME du réseau A.",
+    "params": {
+     "Diameter": {
+      "Result-Code": "5012 DIAMETER_UNABLE_TO_COMPLY"
+     }
+    }
+   },
+   {
+    "id": "e12",
+    "from": "VMME_A",
+    "to": "UE",
+    "msg": "ATTACH REJECT — cause #17 Network failure",
+    "iface": "LTE-Uu / S1-MME",
+    "proto": "NAS-EMM",
+    "stack": "RRC / S1AP / NAS EMM (TS 24.301)",
+    "path": [
+     "VMME_A",
+     "ENB_A",
+     "UE"
+    ],
+    "desc": "Le terminal est de nouveau rejeté.",
+    "params": {
+     "NAS-EMM": {
+      "Message": "Attach Reject",
+      "EMM cause": "#17 Network failure"
+     }
+    }
+   },
+   {
+    "id": "e13",
+    "from": "UE",
+    "to": "UE",
+    "msg": "UE : toujours sans service",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Le terminal recommence le même cycle : cinq tentatives, puis douze minutes d'attente.",
+    "params": {
+     "UE": {
+      "Réseaux trouvés": "002-05 seulement",
+      "Affichage": "Aucun service"
+     }
+    },
+    "dt": 720000
+   }
+  ]
+ },
+ {
+  "id": "tp-30-itn-vonr",
+  "workflowId": "5g-itn-vonr",
+  "level": "Avancé",
+  "title": "TP 30 — Appels 5G impossibles chez un seul partenaire",
+  "mission": "Depuis lundi, date à laquelle nous avons activé la voix haute définition EVS sur notre IMS, les clients en itinérance chez le partenaire 002-05 ne peuvent plus passer d'appel en 5G : l'échec est immédiat. Ils sont pourtant enregistrés à l'IMS et leurs données fonctionnent. Les appels aboutissent dans notre réseau et chez les autres partenaires. Le filtre « erreurs HTTP » de l'outil de supervision ne montre rien. Analysez la trace.",
+  "questions": [
+   {
+    "type": "step",
+    "q": "À quelle étape le workflow échoue-t-il ?",
+    "points": 25
+   },
+   {
+    "q": "Quel constat explique l'échec ?",
+    "options": [
+     "Le P-CSCF ne reçoit pas l'INVITE du terminal",
+     "Le gNodeB visité n'a plus de ressources radio pour la voix",
+     "Le SMF visité répond 200 OK sur N16, mais place le flux voix dans la liste des flux qu'il a refusés",
+     "Le SEPP nominal bloque la requête N16"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle est l'origine du problème ?",
+    "options": [
+     "L'accord d'itinérance n'autorise pas le 5QI 1",
+     "Avec EVS, notre réseau demande un débit garanti de 88 kbit/s, supérieur aux 64 kbit/s autorisés par flux chez ce partenaire",
+     "Le terminal ne prend pas en charge le codec EVS",
+     "La passerelle média n'accepte pas l'offre SDP"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle action corrective proposez-vous ?",
+    "options": [
+     "Limiter le débit de la voix pour ce partenaire (politique du PCF, négociation du codec) ou faire relever la limite de l'accord, puis tester un appel",
+     "Passer la voix sur le 5QI 9 chez ce partenaire",
+     "Désactiver l'enregistrement IMS en itinérance",
+     "Ouvrir un second lien N32 avec le partenaire"
+    ],
+    "points": 25
+   }
+  ],
+  "hints": [
+   "Un code 200 signifie-t-il que tout ce qui était demandé a été accepté ?",
+   "Comparez le débit demandé sur N16 et la politique appliquée par le réseau visité. Qu'est-ce qui a changé lundi ?"
+  ],
+  "integre": true,
+  "steps": [
+   {
+    "id": "e1",
+    "from": "UE",
+    "to": "UE",
+    "msg": "Contexte : enregistré en 5G et à l'IMS nominal",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "L'abonné est enregistré dans le réseau visité. Sa PDU Session ims est en Home Routed : adresse IP, P-CSCF et IMS du pays d'origine. Le réseau visité a annoncé la voix IMS dans le Registration Accept. L'abonné appelle un fixe de son pays.",
+    "params": {
+     "UE": {
+      "PDU Session ims": "ID 2, Home Routed, QFI 1 (5QI 5)",
+      "Adresse IP": "10.48.0.9 (pool nominal)",
+      "P-CSCF": "10.48.0.20 (réseau nominal)",
+      "IMS VoPS (Registration Accept)": "voix IMS prise en charge sur l'accès 3GPP"
+     }
+    }
+   },
+   {
+    "id": "e2",
+    "from": "UE",
+    "to": "PCSCF",
+    "msg": "SIP INVITE",
+    "iface": "Gm (SIP) sur la PDU Session ims",
+    "proto": "SIP",
+    "stack": "SIP / IPsec / IP — QoS Flow 5QI 5, GTP-U sur N3 et N9",
+    "path": [
+     "UE",
+     "GNB",
+     "VUPF",
+     "IPX",
+     "HUPF",
+     "PCSCF"
+    ],
+    "desc": "La signalisation SIP traverse le réseau visité dans le plan usager : il ne voit que des paquets IP sur un QoS Flow 5QI 5. Le terminal indique la cellule visitée.",
+    "params": {
+     "SIP": {
+      "Request-Line": "INVITE tel:+99925300000 SIP/2.0",
+      "P-Access-Network-Info": "3GPP-NR-FDD; utran-cell-id-3gpp=00205001A010002B0C01",
+      "P-Preferred-Service": "urn:urn-7:3gpp-service.ims.icsi.mmtel",
+      "Supported": "100rel, precondition"
+     },
+     "SDP": {
+      "c=": "IN IP4 10.48.0.9",
+      "m=": "audio 49152 RTP/AVP 127 116 118 100",
+      "a=rtpmap": "127 EVS/16000 · 116 AMR-WB/16000 · 118 AMR/8000",
+      "Préconditions": "a=curr:qos local none · a=des:qos mandatory local sendrecv"
+     }
+    }
+   },
+   {
+    "id": "e3",
+    "from": "PCSCF",
+    "to": "MGCF",
+    "msg": "SIP INVITE",
+    "iface": "Mw / Mg",
+    "proto": "SIP",
+    "stack": "SIP",
+    "path": [
+     "PCSCF",
+     "SCSCF",
+     "MGCF"
+    ],
+    "desc": "Le S-CSCF nominal applique les services de l'abonné, puis sort vers le réseau fixe.",
+    "params": {
+     "SIP": {
+      "P-Asserted-Identity": "<sip:+99970112233@ims.mnc001.mcc001.3gppnetwork.org>",
+      "P-Visited-Network-ID": "reçu à l'enregistrement : mnc005.mcc002.3gppnetwork.org"
+     }
+    }
+   },
+   {
+    "id": "e4",
+    "from": "MGCF",
+    "to": "PSTN",
+    "msg": "ISUP IAM (test de continuité demandé)",
+    "iface": "ISUP",
+    "proto": "ISUP",
+    "stack": "ISUP",
+    "desc": "Appel national dans le pays d'origine ; la sonnerie attend la réservation des ressources.",
+    "params": {
+     "ISUP": {
+      "CIC": "840",
+      "Called Party Number": "25 30 00 00",
+      "Nature of Connection Indicators": "Continuity check performed on previous circuit"
+     }
+    }
+   },
+   {
+    "id": "e5",
+    "from": "MGCF",
+    "to": "PCSCF",
+    "msg": "SIP 183 Session Progress (SDP)",
+    "iface": "Mg / Mw",
+    "proto": "SIP",
+    "stack": "SIP",
+    "path": [
+     "MGCF",
+     "SCSCF",
+     "PCSCF"
+    ],
+    "desc": "Réponse média de la passerelle : le P-CSCF connaît maintenant les deux extrémités du flux voix.",
+    "params": {
+     "SDP": {
+      "c=": "IN IP4 10.80.1.5",
+      "m=": "audio 30020 RTP/AVP 127 100"
+     }
+    }
+   },
+   {
+    "id": "e6",
+    "from": "PCSCF",
+    "to": "HPCF",
+    "msg": "Npcf_PolicyAuthorization_Create",
+    "iface": "N5 (Npcf)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 — SBI (JSON)",
+    "desc": "Le P-CSCF demande la QoS de la voix au PCF de son propre réseau : le réseau visité n'intervient pas encore.",
+    "params": {
+     "HTTP2": {
+      ":method": "POST",
+      ":path": "/npcf-policyauthorization/v1/app-sessions"
+     },
+     "AppSessionContextReqData": {
+      "ueIpv4": "10.48.0.9",
+      "medComponents": "AUDIO, EVS, 88 Kbps par sens",
+      "evSubsc": "FAILED_RESOURCES_ALLOCATION, PLMN_CHG"
+     }
+    }
+   },
+   {
+    "id": "e7",
+    "from": "HPCF",
+    "to": "HSMF",
+    "msg": "Npcf_SMPolicyControl_UpdateNotify",
+    "iface": "N7 (Npcf)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 — SBI (JSON)",
+    "desc": "Règle PCC de la voix pour la PDU Session ims.",
+    "params": {
+     "SmPolicyDecision": {
+      "pccRules": "voice-1 (flux RTP)",
+      "qosDecs": {
+       "5qi": "1",
+       "gbrUl / gbrDl": "88 Kbps",
+       "arp": "priorityLevel 2"
+      }
+     }
+    }
+   },
+   {
+    "id": "e8",
+    "from": "HSMF",
+    "to": "VSMF",
+    "msg": "Nsmf_PDUSession_Update (N16) — ajout du QoS Flow 5QI 1",
+    "iface": "N32 (IPX)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TLS — SBI (JSON) ; N32-f entre SEPP",
+    "path": [
+     "HSMF",
+     "HSEPP",
+     "IPX",
+     "VSEPP",
+     "VSMF"
+    ],
+    "desc": "Le SMF nominal demande au SMF visité d'ajouter le flux voix. C'est l'équivalent du Create Bearer Request sur S8 en 4G.",
+    "params": {
+     "HTTP2": {
+      ":method": "POST",
+      ":path": "{vsmfPduSessionUri}/modify"
+     },
+     "VsmfUpdateData": {
+      "requestIndication": "NW_REQ_PDU_SES_MOD",
+      "qosFlowsAddModRequestList": "QFI 2, 5QI 1, GFBR / MFBR 88 kbit/s, ARP 2",
+      "n1SmInfoToUe": "règle QoS QRI 2 (filtres RTP)"
+     }
+    }
+   },
+   {
+    "id": "e9",
+    "from": "VSMF",
+    "to": "VSMF",
+    "msg": "SMF visité : contrôle de l'accord d'itinérance",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Le SMF visité compare la demande à la politique prévue pour les abonnés 001-01.",
+    "params": {
+     "Politique d'itinérance (001-01)": {
+      "5QI autorisés": "1, 5, 9",
+      "GFBR maximal par flux": "64 kbit/s",
+      "Décision": "QFI 2 non conforme"
+     }
+    }
+   },
+   {
+    "id": "e10",
+    "from": "VSMF",
+    "to": "HSMF",
+    "msg": "200 OK (VsmfUpdatedData)",
+    "iface": "N32 (IPX)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TLS — SBI (JSON) ; N32-f entre SEPP",
+    "path": [
+     "VSMF",
+     "VSEPP",
+     "IPX",
+     "HSEPP",
+     "HSMF"
+    ],
+    "desc": "Réponse du SMF visité à la demande de modification de la PDU Session ims.",
+    "params": {
+     "HTTP2": {
+      ":status": "200"
+     },
+     "VsmfUpdatedData": {
+      "qosFlowsAddModList": "—",
+      "qosFlowsVsmfRejectedAddModList": "QFI 2"
+     }
+    }
+   },
+   {
+    "id": "e11",
+    "from": "HSMF",
+    "to": "HPCF",
+    "msg": "Npcf_SMPolicyControl_Update",
+    "iface": "N7 (Npcf)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 — SBI (JSON)",
+    "desc": "Compte rendu de la règle PCC.",
+    "params": {
+     "ruleReports": {
+      "pccRuleIds": "voice-1",
+      "ruleStatus": "INACTIVE",
+      "failureCode": "RES_ALLO_FAIL"
+     }
+    }
+   },
+   {
+    "id": "e12",
+    "from": "HPCF",
+    "to": "PCSCF",
+    "msg": "Npcf_PolicyAuthorization_Notify",
+    "iface": "N5 (Npcf)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 — SBI (JSON)",
+    "desc": "Notification au P-CSCF.",
+    "params": {
+     "EventsNotification": {
+      "evNotifs": "FAILED_RESOURCES_ALLOCATION"
+     }
+    }
+   },
+   {
+    "id": "e13",
+    "from": "PCSCF",
+    "to": "MGCF",
+    "msg": "SIP CANCEL / 487 Request Terminated",
+    "iface": "Mw / Mg",
+    "proto": "SIP",
+    "stack": "SIP",
+    "path": [
+     "PCSCF",
+     "SCSCF",
+     "MGCF"
+    ],
+    "desc": "L'appel est annulé vers l'aval.",
+    "params": {
+     "SIP": {
+      "Method": "CANCEL"
+     }
+    }
+   },
+   {
+    "id": "e14",
+    "from": "MGCF",
+    "to": "PSTN",
+    "msg": "ISUP REL",
+    "iface": "ISUP",
+    "proto": "ISUP",
+    "stack": "ISUP",
+    "desc": "Libération du circuit.",
+    "params": {
+     "ISUP": {
+      "CIC": "840",
+      "Cause": "31 (normal, unspecified)"
+     }
+    }
+   },
+   {
+    "id": "e15",
+    "from": "PCSCF",
+    "to": "UE",
+    "msg": "SIP 503 Service Unavailable",
+    "iface": "Gm (SIP) sur la PDU Session ims",
+    "proto": "SIP",
+    "stack": "SIP / IPsec / IP — QoS Flow 5QI 5, GTP-U sur N3 et N9",
+    "path": [
+     "PCSCF",
+     "HUPF",
+     "IPX",
+     "VUPF",
+     "GNB",
+     "UE"
+    ],
+    "desc": "Le terminal affiche « Échec de l'appel ».",
+    "params": {
+     "SIP": {
+      "Status-Line": "SIP/2.0 503 Service Unavailable"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "tp-31-itn-sms",
+  "workflowId": "5g-itn-sms",
+  "level": "Avancé",
+  "title": "TP 31 — SMS envoyés mais jamais reçus à l'étranger",
+  "mission": "Le partenaire 002-05 a mis en service sa SMSF 5G la semaine dernière. Depuis, nos clients présents chez lui en 5G envoient des SMS sans difficulté, mais n'en reçoivent aucun, y compris les codes de validation bancaire. Ceux qui restent en 4G les reçoivent. Le partenaire indique que les SMS entrants n'arrivent jamais jusqu'à sa SMSF. Analysez la trace : enregistrement, SMS envoyé, puis SMS à recevoir.",
+  "questions": [
+   {
+    "type": "step",
+    "q": "À quelle étape la remise du SMS échoue-t-elle ?",
+    "points": 25
+   },
+   {
+    "q": "Quel constat explique l'échec ?",
+    "options": [
+     "Le SMS est retourné au SMSC : aucune traduction n'existe pour l'adresse 999 50 00 06 01",
+     "Le terminal ne répond pas au paging",
+     "L'UDM répond que la réception de SMS est interdite en itinérance",
+     "La SMSF visitée rejette le SMS, faute de contexte pour l'abonné"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle est l'origine du problème ?",
+    "options": [
+     "Le transit SS7 ne connaît pas l'indicatif +998",
+     "Le centre de messages inscrit dans la SIM est incorrect",
+     "La SMSF visitée s'enregistre à l'UDM avec une adresse MAP erronée (indicatif 999 au lieu de 998)",
+     "L'abonné n'a pas souscrit à la réception de SMS"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle action corrective proposez-vous ?",
+    "options": [
+     "Ajouter sur nos STP une traduction pour 999 50 00 06 01",
+     "Faire corriger par le partenaire l'adresse MAP de sa SMSF (998 50 00 06 01), renouveler l'enregistrement des abonnés concernés, puis tester un SMS entrant",
+     "Prolonger la validité des SMS dans le SMSC",
+     "Changer le numéro du SMSC dans les SIM"
+    ],
+    "points": 25
+   }
+  ],
+  "hints": [
+   "Quelle est l'adresse de la SMSF visitée quand elle envoie un SMS ?",
+   "D'où vient l'adresse que le SMSC utilise pour remettre le message ?"
+  ],
+  "integre": true,
+  "steps": [
+   {
+    "id": "e1",
+    "from": "UE",
+    "to": "VAMF",
+    "msg": "REGISTRATION REQUEST (SMS demandé)",
+    "iface": "NR-Uu / N2",
+    "proto": "NAS-5GMM",
+    "stack": "RRC / NGAP / 5GMM (TS 24.501)",
+    "path": [
+     "UE",
+     "GNB",
+     "VAMF"
+    ],
+    "desc": "Le terminal demande le service SMS over NAS. L'authentification et l'enregistrement de l'AMF à l'UDM nominal sont détaillés dans le workflow « enregistrement en itinérance ».",
+    "params": {
+     "NAS-5GMM": {
+      "5GS registration type": "initial registration",
+      "5GS mobile identity": "SUCI 001-01",
+      "5GS update type": "SMS over NAS requested = 1"
+     }
+    }
+   },
+   {
+    "id": "e2",
+    "from": "VAMF",
+    "to": "HUDM",
+    "msg": "Nudm_SDM_Get (smsf-select-data)",
+    "iface": "N32 (IPX)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TLS — SBI (JSON) ; N32-f entre SEPP",
+    "path": [
+     "VAMF",
+     "VSEPP",
+     "IPX",
+     "HSEPP",
+     "HUDM"
+    ],
+    "desc": "L'AMF visitée vérifie auprès de l'UDM nominal que l'abonné a droit au SMS over NAS.",
+    "params": {
+     "HTTP2": {
+      ":method": "GET",
+      ":path": "/nudm-sdm/v2/imsi-001010123456789/smsf-select-data"
+     },
+     "Réponse": {
+      ":status": "200",
+      "subscribedSmsfSupport": "true"
+     }
+    }
+   },
+   {
+    "id": "e3",
+    "from": "VAMF",
+    "to": "VNRF",
+    "msg": "Nnrf_NFDiscovery (SMSF) / 200 OK",
+    "iface": "Nnrf",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 — SBI (JSON)",
+    "desc": "La SMSF est choisie dans le réseau visité, pas dans le réseau nominal.",
+    "params": {
+     "HTTP2": {
+      ":method": "GET",
+      ":path": "/nnrf-disc/v1/nf-instances?target-nf-type=SMSF&requester-nf-type=AMF"
+     },
+     "SearchResult": {
+      "nfInstances": "smsf-v01 (002-05)"
+     }
+    }
+   },
+   {
+    "id": "e4",
+    "from": "VAMF",
+    "to": "VSMSF",
+    "msg": "Nsmsf_SMService_Activate",
+    "iface": "N20 (Nsmsf)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 — SBI (JSON)",
+    "desc": "Création du contexte SMS de l'abonné.",
+    "params": {
+     "HTTP2": {
+      ":method": "PUT",
+      ":path": "/nsmsf-sms/v2/ue-contexts/imsi-001010123456789"
+     },
+     "UeSmsContextData": {
+      "supi": "imsi-001010123456789",
+      "gpsi": "msisdn-99970112233",
+      "amfId": "amf-v01",
+      "accessType": "3GPP_ACCESS"
+     }
+    }
+   },
+   {
+    "id": "e5",
+    "from": "VSMSF",
+    "to": "HUDM",
+    "msg": "Nudm_UECM_Registration (smsf-3gpp-access)",
+    "iface": "N32 (IPX)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TLS — SBI (JSON) ; N32-f entre SEPP",
+    "path": [
+     "VSMSF",
+     "VSEPP",
+     "IPX",
+     "HSEPP",
+     "HUDM"
+    ],
+    "desc": "La SMSF visitée s'enregistre auprès de l'UDM nominal, qui l'accepte.",
+    "params": {
+     "HTTP2": {
+      ":method": "PUT",
+      ":path": "/nudm-uecm/v1/imsi-001010123456789/registrations/smsf-3gpp-access",
+      ":status": "201"
+     },
+     "SmsfRegistration": {
+      "smsfInstanceId": "smsf-v01",
+      "plmnId": "002-05",
+      "smsfMAPAddress": "99950000601"
+     }
+    }
+   },
+   {
+    "id": "e6",
+    "from": "VSMSF",
+    "to": "HUDM",
+    "msg": "Nudm_SDM_Get (sms-mng-data)",
+    "iface": "N32 (IPX)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TLS — SBI (JSON) ; N32-f entre SEPP",
+    "path": [
+     "VSMSF",
+     "VSEPP",
+     "IPX",
+     "HSEPP",
+     "HUDM"
+    ],
+    "desc": "Droits SMS de l'abonné, avec les interdictions propres à l'itinérance.",
+    "params": {
+     "HTTP2": {
+      ":method": "GET",
+      ":path": "/nudm-sdm/v2/imsi-001010123456789/sms-mng-data"
+     },
+     "SmsManagementSubscriptionData": {
+      "moSmsSubscribed": "true",
+      "mtSmsSubscribed": "true",
+      "moSmsBarringRoaming": "false",
+      "mtSmsBarringRoaming": "false"
+     }
+    }
+   },
+   {
+    "id": "e7",
+    "from": "VSMSF",
+    "to": "VAMF",
+    "msg": "201 Created (UeSmsContext)",
+    "iface": "N20 (Nsmsf)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 — SBI (JSON)",
+    "desc": "Service SMS actif.",
+    "params": {
+     "HTTP2": {
+      ":status": "201",
+      "location": "/nsmsf-sms/v2/ue-contexts/imsi-001010123456789"
+     }
+    }
+   },
+   {
+    "id": "e8",
+    "from": "VAMF",
+    "to": "UE",
+    "msg": "REGISTRATION ACCEPT (SMS over NAS allowed)",
+    "iface": "N2 / NR-Uu",
+    "proto": "NAS-5GMM",
+    "stack": "RRC / NGAP / 5GMM (TS 24.501)",
+    "path": [
+     "VAMF",
+     "GNB",
+     "UE"
+    ],
+    "desc": "Le terminal peut envoyer et recevoir des SMS.",
+    "params": {
+     "NAS-5GMM": {
+      "5GS registration result": "3GPP access, SMS over NAS allowed = 1"
+     }
+    }
+   },
+   {
+    "id": "e9",
+    "from": "UE",
+    "to": "VAMF",
+    "msg": "UL NAS TRANSPORT [CP-DATA (RP-DATA, SMS-SUBMIT)]",
+    "iface": "NR-Uu / N2",
+    "proto": "NAS-5GMM",
+    "stack": "RRC / NGAP / 5GMM (TS 24.501)",
+    "path": [
+     "UE",
+     "GNB",
+     "VAMF"
+    ],
+    "desc": "L'abonné envoie un SMS. Le centre de messages inscrit dans la SIM est celui du pays d'origine.",
+    "params": {
+     "NAS-5GMM": {
+      "Payload container type": "SMS"
+     },
+     "RP": {
+      "RP-Message Type": "RP-DATA (MS → réseau)",
+      "RP-Destination Address": "+999 70 00 01 00 (SMSC nominal)"
+     },
+     "TPDU": {
+      "TP-MTI": "SMS-SUBMIT",
+      "TP-DA": "+99925300000",
+      "TP-UD": "« Bien arrivé »"
+     }
+    }
+   },
+   {
+    "id": "e10",
+    "from": "VAMF",
+    "to": "VSMSF",
+    "msg": "Nsmsf_SMService_UplinkSMS",
+    "iface": "N20 (Nsmsf)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 — SBI (JSON)",
+    "desc": "L'AMF transmet le contenu sans l'interpréter ; la SMSF contrôle les droits et renvoie un CP-ACK au terminal.",
+    "params": {
+     "HTTP2": {
+      ":method": "POST",
+      ":path": "/nsmsf-sms/v2/ue-contexts/imsi-001010123456789/sendsms"
+     },
+     "SmsRecordData": {
+      "smsRecordId": "smsr-0214",
+      "smsPayload": "CP-DATA (RP-DATA, SMS-SUBMIT)"
+     }
+    }
+   },
+   {
+    "id": "e11",
+    "from": "VSMSF",
+    "to": "SMSC",
+    "msg": "MAP MO-FORWARD-SHORT-MESSAGE",
+    "iface": "SCCP international (GT)",
+    "proto": "MAP",
+    "stack": "MTP3 / SCCP (routage GT) / TCAP / MAP (TS 29.002)",
+    "path": [
+     "VSMSF",
+     "SIGI",
+     "SMSC"
+    ],
+    "desc": "La SMSF visitée adresse le SMS au Global Title du SMSC nominal, à travers le transit SS7 international, comme un MSC en 2G.",
+    "params": {
+     "SCCP": {
+      "Called Party Address": "GT 999 70 00 01 00, NP E.164",
+      "Calling Party Address": "GT 998 50 00 06 01"
+     },
+     "MAP": {
+      "Opération": "mo-forwardSM (46)",
+      "sm-RP-DA": "serviceCentreAddressDA +999 70 00 01 00",
+      "sm-RP-OA": "msisdn +99970112233",
+      "sm-RP-UI": "SMS-SUBMIT"
+     }
+    }
+   },
+   {
+    "id": "e12",
+    "from": "SMSC",
+    "to": "VSMSF",
+    "msg": "MAP MO-FORWARD-SHORT-MESSAGE (résultat)",
+    "iface": "SCCP international (GT)",
+    "proto": "MAP",
+    "stack": "MTP3 / SCCP (routage GT) / TCAP / MAP (TS 29.002)",
+    "path": [
+     "SMSC",
+     "SIGI",
+     "VSMSF"
+    ],
+    "desc": "Le SMSC nominal accepte le message : il le remettra au destinataire et taxera l'abonné.",
+    "params": {
+     "MAP": {
+      "Résultat": "succès"
+     }
+    }
+   },
+   {
+    "id": "e13",
+    "from": "VSMSF",
+    "to": "UE",
+    "msg": "N1N2MessageTransfer → DL NAS TRANSPORT [CP-DATA (RP-ACK)]",
+    "iface": "N20 / N2 / NR-Uu",
+    "proto": "NAS-5GMM",
+    "stack": "SBI (N20), puis NGAP / 5GMM",
+    "path": [
+     "VSMSF",
+     "VAMF",
+     "GNB",
+     "UE"
+    ],
+    "desc": "Le téléphone affiche « Message envoyé ».",
+    "params": {
+     "NAS-5GMM": {
+      "Payload container type": "SMS"
+     },
+     "RP": {
+      "RP-Message Type": "RP-ACK (réseau → MS)"
+     }
+    }
+   },
+   {
+    "id": "e14",
+    "from": "SMSC",
+    "to": "SMSC",
+    "msg": "SMSC nominal : SMS reçu pour l'abonné",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Un correspondant répond quelques minutes plus tard. Le SMSC ne sait pas que l'abonné est à l'étranger : il doit demander où il se trouve.",
+    "params": {
+     "SMSC": {
+      "Destinataire": "+99970112233",
+      "Action": "demande d'acheminement à l'UDM / HLR"
+     }
+    },
+    "dt": 300000
+   },
+   {
+    "id": "e15",
+    "from": "SMSC",
+    "to": "HUDM",
+    "msg": "MAP SEND-ROUTING-INFO-FOR-SM / résultat",
+    "iface": "C (MAP)",
+    "proto": "MAP",
+    "stack": "SCCP / TCAP / MAP (TS 29.002)",
+    "desc": "Interrogation dans le réseau nominal : où remettre le SMS ?",
+    "params": {
+     "MAP": {
+      "Opération": "sendRoutingInfoForSM (45)",
+      "msisdn": "+99970112233",
+      "Adresse de l'UDM / HLR": "999 70 00 02 01"
+     },
+     "Résultat": {
+      "imsi": "001010123456789",
+      "Nœud servant (SMSF, accès 3GPP)": "999 50 00 06 01"
+     }
+    }
+   },
+   {
+    "id": "e16",
+    "from": "SIGI",
+    "to": "SMSC",
+    "msg": "SCCP UDTS (retour du MT-ForwardSM)",
+    "iface": "SCCP international (GT)",
+    "proto": "MAP",
+    "stack": "MTP3 / SCCP (Q.714)",
+    "desc": "Le SMSC a envoyé le SMS à l'adresse obtenue à l'étape précédente ; le message lui revient.",
+    "params": {
+     "SCCP": {
+      "Message Type": "UDTS (Unitdata Service)",
+      "Return Cause": "1 – No translation for this specific address",
+      "Called Party Address": "GT 999 50 00 06 01, NP E.164",
+      "Calling Party Address": "GT 999 70 00 01 00 (SMSC)"
+     },
+     "MAP (contenu retourné)": {
+      "Opération": "mt-forwardSM (44)"
+     }
+    }
+   },
+   {
+    "id": "e17",
+    "from": "SMSC",
+    "to": "SMSC",
+    "msg": "SMSC nominal : message remis en file d'attente",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Le SMS n'est pas remis ; le SMSC réessaiera plus tard.",
+    "params": {
+     "SMSC": {
+      "État": "en attente",
+      "Nouvel essai": "dans 5 min",
+      "Validité du message": "24 h"
+     }
+    }
+   }
+  ]
  }
 ];
 
@@ -5587,6 +6873,13 @@
    * MOTEUR
    * ================================================================= */
   const clone = (o) => JSON.parse(JSON.stringify(o));
+  // Variantes d'un TP : valeurs par défaut, plus celles imposées par le TP. Les variantes choisies
+  // par l'utilisateur n'interviennent pas : la trace est la même chez l'élève et à la correction.
+  function variantesDe(tp) {
+    const v = {};
+    Object.keys((SIM && SIM.variantes) || {}).forEach((g) => { v[g] = SIM.variantes[g].defaut; });
+    return Object.assign(v, (tp && tp.variantes) || {});
+  }
   const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
   function fusion(cible, src) {
     Object.keys(src || {}).forEach((k) => {
@@ -5741,7 +7034,7 @@ ${rca}
   }
   function retirer(id) { const i = TPS.findIndex((t) => t.id === id && t.perso); if (i >= 0) TPS.splice(i, 1); }
 
-  const api = { liste: TPS, get: (id) => TPS.find((t) => t.id === id) || null, construire, ordre, rapport, verifierConfig, rapportHTML, lire, ajouter, retirer, PENALITE_INDICE };
+  const api = { liste: TPS, get: (id) => TPS.find((t) => t.id === id) || null, construire, variantesDe, ordre, rapport, verifierConfig, rapportHTML, lire, ajouter, retirer, PENALITE_INDICE };
   
   global.CNLTP = api;
 })(typeof window !== 'undefined' ? window : globalThis);
