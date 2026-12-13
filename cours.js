@@ -79,7 +79,7 @@
         ['2 — Fondamentaux', 'BTS CIEL / SN, BUT Réseaux et Télécoms (1re et 2e année)', 'Les équipements du cœur 2G / 3G, la signalisation SS7, la mobilité, la sécurité, les données en mode paquet', '24 h'],
         ['3 — Architecture', 'Licence (L3), licence professionnelle, BUT 3e année', 'L\'EPC 4G, la QoS, la voix en 4G, le NGN et l\'IMS, l\'itinérance et l\'interconnexion', '30 h'],
         ['4 — Expertise', 'Master, cycle ingénieur, techniciens confirmés', 'Le cœur 5G orienté services, les sessions et la QoS 5G, la sécurité 5G, l\'interfonctionnement 4G / 5G, le slicing, l\'itinérance 5G', '30 h'],
-        ['Cursus NFV / SDN', 'Licence pro, Master, ingénieurs (après le palier 3)', 'Virtualisation des fonctions réseau, cloud-native, SDN, orchestration, automatisation : un parcours de formation complet', '40 h'],
+        ['Cursus NFV / SDN', 'Licence pro, Master, ingénieurs (après le palier 3)', 'Virtualisation des fonctions réseau, cloud-native, SDN, orchestration, automatisation, cœurs 5G et IMS open source : un parcours de formation complet', '44 h'],
       ]) + note('Les durées comprennent le cours, la manipulation du simulateur et les quiz. Un enseignant peut ne retenir que certains chapitres.') },
       { id: 'methode', titre: 'Comment travailler', html: ol([
         'Lisez les <b>objectifs</b> en tête de chapitre : ils disent ce que vous devez savoir faire à la fin.',
@@ -1121,7 +1121,7 @@
         'Deuxième <b>REGISTER</b> avec la réponse, protégé par IPsec ; le S-CSCF vérifie RES.',
         'Le S-CSCF télécharge le profil (<b>SAR / SAA</b>) avec les iFC et répond <b>200 OK</b>.',
         'Le S-CSCF fait un enregistrement pour le compte de l\'abonné auprès du TAS (<b>third-party REGISTER</b>) ; l\'UE et le P-CSCF s\'abonnent à l\'état d\'enregistrement (<b>SUBSCRIBE reg</b>).',
-      ]) + voir('4g-volte-reg') },
+      ]) + note('<b>Sur un vrai cœur IMS.</b> Avec un cœur IMS open source (CSCF Kamailio, héritiers d\'OpenIMSCore, et le HSS PyHSS), la trace montre exactement cette suite : UAR / UAA, MAR / MAA, <b>401</b> avec <code>algorithm=AKAv1-MD5</code> et un <code>nonce</code> qui est RAND ‖ AUTN codés en base64, second REGISTER, SAR / SAA, puis <b>200 OK</b> portant les IMPU de l\'abonné (<code>P-Associated-URI</code>) et la route vers son S-CSCF (<code>Service-Route</code>). Le P-CSCF retire du 401 les clés CK et IK que le S-CSCF lui transmet : elles servent à établir IPsec et ne doivent jamais atteindre le terminal. Parcours Master / Ingénieur : TP réel du module M11 du cursus NFV / SDN.') + voir('4g-volte-reg') },
       { id: 'retenir', titre: 'À retenir', html: retenir([
         'P-CSCF (proxy, IPsec, QoS), I-CSCF (entrée, choix du S-CSCF), S-CSCF (registrar, services).',
         'IMPI = identité privée (authentification) ; IMPU = identité publique (sip: ou tel:).',
@@ -1154,7 +1154,7 @@
         '<b>183 Session Progress</b> avec la réponse SDP ; chaque P-CSCF demande les ressources à son PCRF / PCF (bearer QCI 1 ou QoS Flow 5QI 1).',
         '<b>PRACK</b> et <b>UPDATE</b> : chaque côté signale que ses ressources sont prêtes.',
         '<b>180 Ringing</b>, puis <b>200 OK</b> au décroché et <b>ACK</b> ; la voix circule en RTP. <b>BYE</b> à la fin.',
-      ]) + voir('4g-volte-mt') + ' ' + voir('5g-vonr') },
+      ]) + note('<b>Sans préconditions.</b> Un terminal qui ne gère pas les préconditions envoie un INVITE simple : pas de 183, de PRACK ni d\'UPDATE, mais directement 180 puis 200 OK. Chaque P-CSCF demande alors le flux voix au PCRF / PCF quand il voit passer la réponse SDP, avant de la relayer. Au BYE, il libère la ressource. C\'est ce qu\'on observe avec les terminaux de test SIPp du TP réel IMS (module M11 du cursus NFV / SDN, parcours Master). On y voit aussi que, lorsque l\'appelant et l\'appelé ont le même S-CSCF, l\'INVITE le traverse deux fois : une fois pour les services « originating », une fois pour les services « terminating ».') + voir('4g-volte-mt') + ' ' + voir('5g-vonr') },
       { id: 'ifc', titre: 'Les iFC : déclencher les services', html:
         '<p>Les <b>iFC</b> (initial Filter Criteria), stockés dans le profil HSS, indiquent au S-CSCF quand faire intervenir un serveur d\'application (interface <b>ISC</b>). Chaque iFC contient :</p>' +
         ul(['une <b>priorité</b> (ordre d\'évaluation) ;',
@@ -1539,7 +1539,7 @@
         ['<b>VoNR</b>', 'appel IMS directement sur NR, QoS Flow 5QI 1 (GSMA NG.114)'],
         ['<b>EPS Fallback</b>', 'le gNodeB refuse le 5QI 1 et déclenche un passage en LTE (N26) ; l\'appel s\'établit en VoLTE'],
         ['RAT Fallback', 'variante vers l\'E-UTRA connecté au 5GC'],
-      ]) + note('L\'EPS Fallback ajoute environ 1 à 2 s à l\'établissement ; il permet d\'ouvrir la 5G SA avant que la couverture NR ne soit suffisante pour la voix.') + voir('5g-vonr') + ' ' + voir('5g-epsfb') },
+      ]) + note('L\'EPS Fallback ajoute environ 1 à 2 s à l\'établissement ; il permet d\'ouvrir la 5G SA avant que la couverture NR ne soit suffisante pour la voix.') + note('<b>La VoNR sur un vrai cœur 5G.</b> Avec Open5GS et un IMS Kamailio, chaque appel VoNR montre la même chaîne, pour chaque terminal : le P-CSCF demande le flux voix au PCF (<b>N5</b>, <code>Npcf_PolicyAuthorization_Create</code>) ; le PCF met à jour la politique de la PDU Session ims auprès du SMF ; le SMF ajoute les règles dans l\'UPF (<b>PFCP Session Modification</b>) et demande à l\'AMF de transmettre la modification au terminal et au gNodeB (<b>NGAP PDU Session Resource Modify</b>). Le flux créé a le 5QI 1 et un débit garanti de 128 kbit/s : ces valeurs viennent de la règle PCC du DNN ims dans la base des abonnés. Parcours Master / Ingénieur : TP réel du module M11 du cursus NFV / SDN.') + voir('5g-vonr') + ' ' + voir('5g-epsfb') },
       { id: 'pannes', titre: 'Problèmes typiques', html: tableau(['Symptôme', 'Pistes'], [
         ['Coupure longue au passage 5G → 4G', 'N26 absente ou non annoncée ; MME injoignable sur N26 ; vérifier l\'indication « IWK N26 » du Registration Accept'],
         ['Nouvelle adresse IP après le passage', 'SMF+PGW-C non enregistré dans l\'UDM, ou PGW-C différent choisi par DNS'],
