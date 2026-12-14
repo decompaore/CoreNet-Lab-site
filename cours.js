@@ -79,7 +79,7 @@
         ['2 — Fondamentaux', 'BTS CIEL / SN, BUT Réseaux et Télécoms (1re et 2e année)', 'Les équipements du cœur 2G / 3G, la signalisation SS7, la mobilité, la sécurité, les données en mode paquet', '24 h'],
         ['3 — Architecture', 'Licence (L3), licence professionnelle, BUT 3e année', 'L\'EPC 4G, la QoS, la voix en 4G, le NGN et l\'IMS, l\'itinérance et l\'interconnexion', '30 h'],
         ['4 — Expertise', 'Master, cycle ingénieur, techniciens confirmés', 'Le cœur 5G orienté services, les sessions et la QoS 5G, la sécurité 5G, l\'interfonctionnement 4G / 5G, le slicing, l\'itinérance 5G', '30 h'],
-        ['Cursus NFV / SDN', 'Licence pro, Master, ingénieurs (après le palier 3)', 'Virtualisation des fonctions réseau, cloud-native, SDN, orchestration, automatisation, cœurs 5G et IMS open source : un parcours de formation complet', '44 h'],
+        ['Cursus NFV / SDN', 'Licence pro, Master, ingénieurs (après le palier 3)', 'Virtualisation des fonctions réseau, cloud-native, SDN, orchestration, automatisation, cœurs 5G et IMS open source, SBC d\'interconnexion : un parcours de formation complet', '48 h'],
       ]) + note('Les durées comprennent le cours, la manipulation du simulateur et les quiz. Un enseignant peut ne retenir que certains chapitres.') },
       { id: 'methode', titre: 'Comment travailler', html: ol([
         'Lisez les <b>objectifs</b> en tête de chapitre : ils disent ce que vous devez savoir faire à la fin.',
@@ -1234,7 +1234,7 @@
         'Historiquement en TDM / ISUP, l\'interconnexion migre vers <b>SIP</b> (SIP-I) par des <b>SBC</b> ou des IBCF.',
         'La <b>portabilité des numéros</b> permet de garder son numéro en changeant d\'opérateur : avant de router, l\'opérateur interroge une base de portabilité (consultation systématique, ou après un refus).',
         'Les SMS entre opérateurs passent par des routeurs et pare-feu SMS (contrôle des usurpations).',
-      ]) + voir('2g-icx-mnp') + ' ' + voir('4g-icx-volte') },
+      ]) + note('<b>Sur un vrai réseau.</b> Avec un SBC open source (Kamailio pour la signalisation, RTPEngine pour le média) placé entre un IMS et un opérateur partenaire, la trace montre de part et d\'autre du SBC le même appel sous deux visages : côté IMS, trois Via, trois Record-Route et les en-têtes internes (P-Charging-Vector…) ; côté partenaire, un seul Via, aucun Record-Route, le Contact du SBC et des numéros au format national. Le S-CSCF trouve le SBC par l\'ENUM ; le trunk est surveillé par des requêtes OPTIONS, et un partenaire muet est mis hors service : les appels sont alors refusés aussitôt (503). Parcours Master / Ingénieur : TP réel du module M12 du cursus NFV / SDN.') + voir('2g-icx-mnp') + ' ' + voir('4g-icx-volte') + ' ' + voir('icx-sip-appel') },
       { id: 'retenir', titre: 'À retenir', html: retenir([
         'Itinérance : le réseau visité sert, le réseau nominal authentifie, fournit le profil et facture (TAP).',
         'GRX / IPX pour l\'IP, SS7 international pour MAP / CAP ; DEA (Diameter) et SEPP (5G) en frontière.',
