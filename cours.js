@@ -79,7 +79,7 @@
         ['2 — Fondamentaux', 'BTS CIEL / SN, BUT Réseaux et Télécoms (1re et 2e année)', 'Les équipements du cœur 2G / 3G, la signalisation SS7, la mobilité, la sécurité, les données en mode paquet', '24 h'],
         ['3 — Architecture', 'Licence (L3), licence professionnelle, BUT 3e année', 'L\'EPC 4G, la QoS, la voix en 4G, le NGN et l\'IMS, l\'itinérance et l\'interconnexion', '30 h'],
         ['4 — Expertise', 'Master, cycle ingénieur, techniciens confirmés', 'Le cœur 5G orienté services, les sessions et la QoS 5G, la sécurité 5G, l\'interfonctionnement 4G / 5G, le slicing, l\'itinérance 5G', '30 h'],
-        ['Cursus NFV / SDN', 'Licence pro, Master, ingénieurs (après le palier 3)', 'Virtualisation des fonctions réseau, cloud-native, SDN, orchestration, automatisation, cœurs 5G et IMS open source, SBC d\'interconnexion : un parcours de formation complet', '48 h'],
+        ['Cursus NFV / SDN', 'Licence pro, Master, ingénieurs (après le palier 3)', 'Virtualisation des fonctions réseau, cloud-native, SDN, orchestration, automatisation, cœurs 5G et IMS open source, SBC d\'interconnexion, Open RAN : un parcours de formation complet', '52 h'],
       ]) + note('Les durées comprennent le cours, la manipulation du simulateur et les quiz. Un enseignant peut ne retenir que certains chapitres.') },
       { id: 'methode', titre: 'Comment travailler', html: ol([
         'Lisez les <b>objectifs</b> en tête de chapitre : ils disent ce que vous devez savoir faire à la fin.',
@@ -1594,7 +1594,7 @@
         '<b>Transport</b> : la tranche est projetée sur le réseau IP / MPLS (VPN, Segment Routing, FlexE) avec des garanties de débit et de latence.',
         '<b>Cœur</b> : NF dédiées ou partagées selon le degré d\'isolation ; UPF au plus près pour l\'URLLC.',
         '<b>Gestion</b> : la tranche est décrite par un gabarit (GSMA GST / NEST) et déployée par l\'orchestration (voir le cursus NFV / SDN pour le parcours Master).',
-      ]) },
+      ]) + note('<b>Sur un vrai réseau.</b> Dans une RAN ouverte (Open RAN), la part radio d\'une tranche se commande de l\'extérieur de la station de base : une xApp du near-RT RIC envoie au DU, par l\'interface E2, une commande E2SM-RC « Slice-level PRB quota » qui borne la part des blocs de ressources (PRB) d\'une tranche ou d\'un UE. Avec srsRAN et le RIC de l\'O-RAN SC, un quota de 20 % fait passer un UE de 44 à 9 PRB utilisés en moins de 5 s, mesure E2SM-KPM à l\'appui. Parcours Master / Ingénieur : TP réel du module M13 du cursus NFV / SDN.') },
       { id: 'retenir', titre: 'À retenir', html: retenir([
         'S-NSSAI = SST (type) + SD (différenciateur) ; Allowed NSSAI : 8 tranches au plus.',
         'NSSF (sélection), NSSAAF (authentification tierce), NSACF (quotas).',
@@ -1660,6 +1660,7 @@
     id: 'cours-p4-perspectives', groupe: P4, titre: '26. Edge computing, 5G-Advanced et 6G',
     intro: entete({ niveau: 'Palier 4 — Master / Ingénieur', duree: '3 h', prerequis: 'chapitres 19 à 25', objectifs: [
       'expliquer le principe de l\'edge computing (MEC) et son intégration au 5GC ;',
+      'décrire l\'architecture Open RAN (O-CU, O-DU, O-RU, RIC) et ses interfaces ;',
       'citer les grands thèmes de la 5G-Advanced ;',
       'situer le calendrier et les orientations de la 6G.',
     ] }),
@@ -1670,6 +1671,13 @@
         'Découverte des serveurs edge : <b>EASDF</b> (résolution DNS orientée vers le serveur le plus proche), architecture SA6 (EES, ECS) ; cadre de l\'ETSI MEC pour la plateforme et ses API.',
         'Mobilité : mode SSC 3 ou relocalisation du contexte applicatif d\'un serveur à l\'autre.',
       ]) + voir('5g-slice-pdu', 'Voir un UPF edge pour une tranche URLLC') },
+      { id: 'oran', titre: 'L\'Open RAN', html:
+        '<p>La station de base n\'est plus une boîte unique. La 3GPP la découpe en <b>CU</b> (RRC, PDCP) et <b>DU</b> (RLC, MAC, ordonnanceur), reliés par F1 ; l\'<b>O-RAN Alliance</b> sépare en plus la radio (<b>O-RU</b>, Open Fronthaul), ouvre les interfaces à plusieurs fournisseurs, et ajoute des contrôleurs logiciels : les <b>RIC</b>.</p>' +
+        tableau(['Élément', 'Rôle'], [
+          ['near-RT RIC', 'pilote la RAN par l\'interface <b>E2</b>, en 10 ms à 1 s, avec des <b>xApps</b> : mesures (E2SM-KPM), commandes (E2SM-RC)'],
+          ['non-RT RIC (dans le SMO)', 'politiques et apprentissage, au-delà de la seconde, avec des <b>rApps</b> ; guide le near-RT RIC par <b>A1</b>'],
+          ['SMO', 'gestion et orchestration de la RAN (O1), comme le MANO pour le cœur'],
+        ]) + note('<b>Sur un vrai réseau.</b> Avec srsRAN (CU et DU séparés, UE logiciel sur une radio simulée) et le near-RT RIC de l\'O-RAN SC, on voit le DU déclarer ses fonctions RAN au RIC (E2 Setup), une xApp recevoir ses mesures (RIC Indication), puis une autre xApp changer l\'ordonnancement du DU (RIC Control). Quand le RIC tombe, les UE gardent le service : le RIC optimise, il n\'est pas indispensable. Parcours Master / Ingénieur : TP réel du module M13 du cursus NFV / SDN.') },
       { id: '5ga', titre: 'La 5G-Advanced (Releases 18 à 20)', html: tableau(['Thème', 'Exemples'], [
         ['IA / apprentissage automatique', 'NWDAF enrichi, entraînement fédéré, IA dans la radio'],
         ['Nouveaux terminaux', 'RedCap (objets à capacité réduite), objets passifs (Ambient IoT)'],
@@ -1685,6 +1693,7 @@
       ]) + note('Ces éléments évoluent : consultez le site du 3GPP pour l\'état des Releases.') },
       { id: 'retenir', titre: 'À retenir', html: retenir([
         'MEC : UPF local, ULCL, influence sur le routage (NEF / PCF), EASDF.',
+        'Open RAN : CU / DU / RU désagrégés, interfaces ouvertes ; near-RT RIC (E2, xApps) et non-RT RIC (A1, rApps).',
         '5G-Advanced : IA, RedCap, NTN, XR, énergie, positionnement.',
         '6G : IMT-2030, Release 21, horizon 2030, réseau natif IA.',
       ]) },
@@ -1692,6 +1701,7 @@
         { q: 'Quel élément du 5GC permet de diriger une partie du trafic vers un serveur edge sans changer l\'adresse IP de l\'UE ?', r: 'L\'ULCL (Uplink Classifier) inséré par le SMF, avec une PSA locale.' },
         { q: 'Qu\'est-ce que le RedCap ?', r: 'Reduced Capability : une catégorie de terminaux 5G simplifiés (montres, capteurs industriels, caméras), moins chers et moins gourmands.' },
         { q: 'Quel est le nom du cadre UIT pour la 6G ?', r: 'IMT-2030.' },
+        { q: 'Par quelle interface une xApp agit-elle sur la station de base ?', r: 'Par l\'interface E2, entre le near-RT RIC et l\'O-DU ou l\'O-CU (protocole E2AP, modèles de service E2SM-KPM pour les mesures et E2SM-RC pour les commandes).' },
         { q: 'Que signifie NTN ?', r: 'Non-Terrestrial Networks : réseaux non terrestres (satellites, plateformes en altitude) intégrés au système 5G.' },
       ]) },
     ],
