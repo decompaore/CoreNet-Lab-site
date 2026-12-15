@@ -433,11 +433,25 @@
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   }
 
+  // Impression dans un cadre caché de la page (pas de fenêtre surgissante, que les navigateurs bloquent) ;
+  // dans la boîte d'impression, « Enregistrer au format PDF » produit le PDF
   function imprimer(html) {
-    const w = window.open('', '_blank');
-    if (!w) { statut('Fenêtre bloquée par le navigateur : autorisez les fenêtres surgissantes, ou utilisez « Rapport HTML ».'); return; }
-    w.document.write(html); w.document.close(); w.focus();
-    setTimeout(() => w.print(), 300);
+    const ancien = $('#cadre-impression');
+    if (ancien) ancien.remove();
+    const f = document.createElement('iframe');
+    f.id = 'cadre-impression';
+    f.setAttribute('aria-hidden', 'true');
+    f.tabIndex = -1;
+    f.style.cssText = 'position:fixed;left:-10000px;top:0;width:800px;height:600px;border:0;';
+    f.onload = () => {
+      const w = f.contentWindow;
+      setTimeout(() => {
+        try { w.focus(); w.print(); statut('Boîte d\'impression ouverte : choisissez « Enregistrer au format PDF » comme imprimante.'); }
+        catch (e) { statut('Impression impossible dans ce navigateur : utilisez « Rapport HTML », puis imprimez le fichier.'); }
+      }, 250);   // laisse le temps aux SVG de s'afficher
+    };
+    f.srcdoc = html;
+    document.body.appendChild(f);
   }
 
   function actionTP(act, btn) {
@@ -459,7 +473,7 @@
       else {
         const html = TP.rapportHTML(rap, { signature: ED.auteur.signature });
         if (act === 'html') telecharger(html, nom + '.html', 'text/html');
-        else imprimer(html);
+        else { imprimer(html); return; }   // imprimer() affiche son propre message
       }
       statut('Rapport exporté. Remettez le fichier JSON (ou HTML / PDF) à votre enseignant.');
       return;
