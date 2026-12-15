@@ -1072,13 +1072,21 @@
   function brancher() {
     $('#gen-tabs').addEventListener('click', (e) => { const b = e.target.closest('.gen-tab'); if (b && quitterTPSi()) choisirGeneration(b.dataset.gen); });
     $('#service-select').addEventListener('change', (e) => { if (quitterTPSi()) chargerWorkflow(e.target.value); else renderSelecteur(); });
-    $('#wf-pdf').addEventListener('click', () => {
+    // Bouton 🖨 : menu « Schéma du workflow » / « Fiche complète »
+    const menuImpr = (ouvrir) => { $('#wf-pdf-menu').hidden = !ouvrir; $('#wf-pdf-btn').setAttribute('aria-expanded', String(ouvrir)); };
+    $('#wf-pdf-btn').addEventListener('click', (e) => { e.stopPropagation(); menuImpr($('#wf-pdf-menu').hidden); });
+    document.addEventListener('click', (e) => { if (!e.target.closest('#wf-pdf')) menuImpr(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') menuImpr(false); });
+    $('#wf-pdf-menu').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-impr]');
+      if (!b) return;
+      menuImpr(false);
       if (!S.wf || S.tp || S.exam || !window.CNLFiche) return;
       const choix = {};
       groupesDe(S.wf).forEach((g) => { choix[g] = optionDe(g); });
       const o = { SIM, couleur, choix, edition: 'v' + ED.numero, notes: false };
       
-      imprimer(window.CNLFiche.html(S.wf, S.steps, o));
+      imprimer(b.dataset.impr === 'schema' ? window.CNLFiche.schema(S.wf, S.steps, o) : window.CNLFiche.html(S.wf, S.steps, o));
     });
     $('#variant-bar').addEventListener('click', (e) => {
       const b = e.target.closest('[data-option]');

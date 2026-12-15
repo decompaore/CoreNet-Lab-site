@@ -76,7 +76,7 @@
           '<li><b>Inspecteur protocolaire</b> : le message affiché, décodé couche par couche (paramètres et valeurs).</li>' +
           '<li><b>Diagramme de séquence</b> : une colonne par équipement, une flèche par message, dans l\'ordre chronologique. Un clic sur une flèche affiche ce message.</li>' +
           '<li><b>Lecteur</b> : lecture, étape par étape, barre de progression, vitesse.</li>' +
-          '<li><b>🖨 Fiche PDF</b> : fiche imprimable du workflow affiché (topologie, diagramme de séquence, paramètres de chaque étape), avec les variantes choisies. Dans la boîte d\'impression, choisissez « Enregistrer au format PDF ».</li>' +
+          '<li><b>🖨 Imprimer</b> : <i>Schéma du workflow</i> (topologie et diagramme de séquence, en paysage) ou <i>Fiche complète</i> (le schéma, puis les paramètres de chaque étape), avec les variantes choisies. Dans la boîte d\'impression, choisissez « Enregistrer au format PDF ».</li>' +
           '<li><b>Barre d\'état</b> : version (élève ou enseignant) et messages de l\'application.</li></ol>' },
         { id: 'cours', titre: 'Suivre le cours', html:
           `<p>La documentation contient un <b>cours complet sur les réseaux cœurs mobiles</b>, de la 2G à la 5G, NGN et IMS compris : 26 chapitres en quatre paliers, du Bac Pro / CAP au Master / Ingénieur. Chaque chapitre donne ses objectifs, ses prérequis, l'essentiel à retenir et un quiz. Les boutons <b>▶</b> ouvrent le call flow correspondant dans le simulateur. Commencez par la ${lien('cours-presentation', '', 'présentation du cursus')}.</p>` },

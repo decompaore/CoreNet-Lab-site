@@ -9,6 +9,7 @@
  *   CNLFiche.section(wf, steps, opts)     → fiche d'un workflow (fragment HTML)
  *   CNLFiche.documentHTML(titre, sections, opts) → document complet
  *   CNLFiche.html(wf, steps, opts)        → document d'un seul workflow
+ *   CNLFiche.schema(wf, steps, opts)      → schéma seul (topologie + séquence), en paysage
  * opts : { SIM, couleur(proto), choix: { groupe: option }, notes, edition, sommaire }
  * ===================================================================== */
 (function (global) {
@@ -70,7 +71,11 @@
 
   /* ---------------- Diagramme de séquence (par blocs, pour la pagination) ---------------- */
   const BLOC = 26, ROW = 30, HEAD = 40, COLW = 112;
-  function sequence(wf, steps, SIM, couleur) {
+  // bloc : étapes par bloc (un bloc ne se coupe pas d'une page à l'autre) ; premier : taille du premier bloc
+  function sequence(wf, steps, SIM, couleur, bloc, premier) {
+    const BLOC_N = bloc || BLOC;
+    const bornes = [];
+    for (let b = 0; b < steps.length; b = bornes[bornes.length - 1][1]) bornes.push([b, Math.min(steps.length, b + (b === 0 && premier ? premier : BLOC_N))]);
     const t = SIM.topologies[wf.topo] || { nodes: {} };
     const cols = wf.nodes.slice();
     steps.forEach((s) => [s.from, s.to].forEach((n) => { if (!cols.includes(n)) cols.push(n); }));
@@ -78,8 +83,8 @@
     const x = (id) => cols.indexOf(id) * COLW + COLW / 2;
     const lab = (id) => (t.nodes[id] ? t.nodes[id].label : id);
     let out = '';
-    for (let b = 0; b < steps.length; b += BLOC) {
-      const part = steps.slice(b, b + BLOC);
+    for (const [b, fin] of bornes) {
+      const part = steps.slice(b, fin);
       const H = HEAD + part.length * ROW + 10;
       let h = `<svg class="seq" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" style="max-width:${Math.max(W, 560)}px">`;
       cols.forEach((id) => {
@@ -191,10 +196,31 @@
   @media screen { body { max-width: 210mm; margin: 0 auto; padding: 10mm; } .fiche { border-bottom: 2px dashed #cbd5e1; padding-bottom: 10mm; margin-bottom: 10mm; } }
   `;
 
+  const CSS_SCHEMA = `
+  @page { size: A4 landscape; margin: 10mm 12mm; }
+  .schema h1 { font-size: 13pt; margin: 2px 0 4px; }
+  .schema .topo { max-height: 72mm; }
+  .schema .seq { margin-top: 6px; }
+  @media screen { body { max-width: 297mm; } }
+  `;
   function documentHTML(titre, sections, opts) {
     const o = opts || {};
-    return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>${esc(titre)}</title><style>${CSS}</style></head><body>` +
+    const css = CSS + (o.paysage ? CSS_SCHEMA : '');
+    return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>${esc(titre)}</title><style>${css}</style></head><body>` +
       (o.couverture || '') + (o.sommaire || '') + sections.join('') + '</body></html>';
+  }
+  // Schéma seul : en-tête court, topologie, diagramme de séquence complet (paysage)
+  function schema(wf, steps, opts) {
+    const SIM = opts.SIM, couleur = opts.couleur || (() => '#64748b');
+    const groupes = groupesDe(wf, SIM);
+    const variantes = groupes.length ? '<div class="variantes">' + groupes.map((g) => {
+      const v = SIM.variantes[g];
+      return `${esc(v.libelle)} : <b>${esc((opts.choix && opts.choix[g]) || v.defaut)}</b>`;
+    }).join(' ; ') + '</div>' : '';
+    const sec = `<section class="fiche schema" id="${esc(wf.id)}">` +
+      `<div class="entete"><span class="gen">${esc(GENS[wf.gen] || wf.gen)}</span><span class="cat">${esc(wf.category || '')}</span><span class="pied">CoreNet Lab${opts.edition ? ' ' + esc(opts.edition) : ''} — © Hassami COMPAORE</span></div>` +
+      `<h1>${esc(wf.title)}</h1>${variantes}${topologie(wf, steps, SIM)}${sequence(wf, steps, SIM, couleur, 15, 7)}</section>`;
+    return documentHTML('CoreNet Lab — schéma — ' + wf.title, [sec], Object.assign({}, opts, { paysage: true }));
   }
   function html(wf, steps, opts) {
     return documentHTML('CoreNet Lab — ' + wf.title, [section(wf, steps, opts)], opts);
@@ -212,5 +238,5 @@
     return documentHTML(titre, wfs.map((w) => section(w, trace(w, SIM), opts)), Object.assign({}, opts, { couverture, sommaire }));
   }
 
-  global.CNLFiche = { trace, horodatage, section, documentHTML, html, recueil, GENS };
+  global.CNLFiche = { trace, horodatage, section, documentHTML, html, schema, recueil, GENS };
 })(typeof window !== 'undefined' ? window : globalThis);
