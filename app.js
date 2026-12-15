@@ -42,6 +42,7 @@
     { nom: 'SGsAP', c: '#38bdf8', p: ['SGSAP'] },
     { nom: 'SIP / HTTP2 (SBI)', c: '#22d3ee', p: ['SIP', 'HTTP2'] },
     { nom: 'DNS', c: '#c084fc', p: ['DNS'] },
+    { nom: 'RAN désagrégé et RIC (F1AP, E1AP, E2AP, A1, RMR)', c: '#f87171', p: ['F1AP', 'E1AP', 'E2AP', 'A1AP', 'RMR', 'REST'] },
     { nom: 'Plan usager', c: '#94a3b8', p: ['GTPU', 'VOICE', 'IUUP'] },
     { nom: 'Traitement interne', c: '#64748b', p: ['INTERNAL'] },
   ];
@@ -83,6 +84,7 @@
       { cat: 'Service Voix (IMS)', items: ['5g-vonr', '5g-epsfb'] },
       { cat: 'Messagerie (SMS)', items: ['5g-sms'] },
       { cat: 'Network slicing', items: ['5g-slice-reg', '5g-slice-pdu', '5g-slice-nssaa', '5g-slice-nsacf'] },
+      { cat: 'Open RAN', items: ['5g-oran-demarrage', '5g-oran-attach', '5g-oran-e2setup', '5g-oran-kpm', '5g-oran-rc', '5g-oran-boucle'] },
       { cat: 'Itinérance internationale', items: ['5g-itn-reg', '5g-itn-pdu', '5g-sor', '5g-itn-vonr', '5g-itn-sms'] },
       { cat: 'Interconnexion nationale', items: ['5g-icx-vonr'] },
     ],

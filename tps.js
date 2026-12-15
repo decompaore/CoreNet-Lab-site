@@ -6866,6 +6866,531 @@
     }
    }
   ]
+ },
+ {
+  "id": "tp-32-oran-e2",
+  "workflowId": "5g-oran-e2setup",
+  "level": "Avancé",
+  "title": "TP 32 — Le RIC ne voit plus la cellule après une intervention",
+  "mission": "Cette nuit, un technicien a remplacé la configuration du journal du DU du site Campus, puis l'a redémarré « très vite, pour ne pas couper les clients ». Ce matin, le tableau de bord de l'xApp de supervision est vide pour ce site et l'xApp de quotas ne reçoit plus d'acquittement. Les clients, eux, n'ont rien remarqué. Rejouez la reconnexion du DU au RIC, identifiez l'étape en échec, la cause et l'action à mener.",
+  "questions": [
+   {
+    "type": "step",
+    "q": "À quelle étape la reconnexion au RIC échoue-t-elle ?",
+    "points": 25
+   },
+   {
+    "q": "Quel constat explique le tableau de bord vide ?",
+    "options": [
+     "Le DU n'a pas pu ouvrir d'association SCTP vers le RIC",
+     "Le RIC a refusé l'E2 Setup du DU (E2 Setup Failure, Time To Wait 60 s) et le DU n'a pas réessayé : il n'a plus de lien E2",
+     "L'xApp de supervision s'est désabonnée",
+     "La cellule est hors service"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle est l'origine du problème ?",
+    "options": [
+     "Le DU déclare des fonctions RAN que le RIC ne connaît pas",
+     "La nouvelle configuration du journal a désactivé l'agent E2",
+     "Le DU a été tué puis relancé 4 s plus tard : le RIC n'avait pas encore libéré l'ancienne connexion du même nœud et a refusé la nouvelle",
+     "Le RIC a perdu sa base de nœuds pendant la nuit"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle action corrective proposez-vous ?",
+    "options": [
+     "Arrêter le DU, attendre au moins le délai indiqué (60 s) que le RIC libère le nœud, relancer le DU ; à l'avenir, arrêter proprement et respecter ce délai (procédure ou script)",
+     "Redémarrer tout le near-RT RIC",
+     "Changer l'identifiant gNB du DU pour qu'il soit vu comme un nouveau nœud",
+     "Réinstaller les xApps"
+    ],
+    "points": 25
+   }
+  ],
+  "hints": [
+   "Les clients n'ont rien remarqué : qu'est-ce qui fonctionne encore, et qu'est-ce qui ne fonctionne plus ?",
+   "Comparez les heures du journal système et du journal du DU avec le contenu de la réponse du RIC."
+  ],
+  "integre": true,
+  "steps": [
+   {
+    "id": "e1",
+    "from": "ODU",
+    "to": "ODU",
+    "msg": "DU : agent E2, association SCTP vers le RIC",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Au redémarrage du DU, l'agent E2 se connecte au RIC.",
+    "params": {
+     "Agent E2": {
+      "Adresse locale": "10.30.0.1 (réseau du RIC)",
+      "E2 Termination": "10.30.0.10 : 36421 (SCTP)",
+      "Modèles de service": "E2SM-KPM, E2SM-RC",
+      "Arrêt du DU (journal système)": "02:14:05 — srsdu terminé par SIGKILL",
+      "Démarrage du DU": "02:14:09",
+      "Association SCTP E2": "établie à 02:14:09"
+     }
+    }
+   },
+   {
+    "id": "e2",
+    "from": "ODU",
+    "to": "E2T",
+    "msg": "E2AP E2 SETUP REQUEST",
+    "iface": "E2 (E2AP)",
+    "proto": "E2AP",
+    "stack": "SCTP 36421 / E2AP (O-RAN.WG3.E2AP)",
+    "desc": "Le DU se présente et déclare ses fonctions RAN.",
+    "params": {
+     "E2AP": {
+      "Procedure Code": "1 (E2setup)",
+      "Transaction ID": "0",
+      "Global E2 Node ID": "gNB-DU : PLMN 001-01, gNB ID 411 (0x19B), gNB-DU ID 0",
+      "RAN Functions Added": {
+       "1": "2 — E2SM-KPM v3 (OID 1.3.6.1.4.1.53148.1.2.2.2) : mesures DRB.UEThpDl / Ul, RRU.PrbUsedDl / Ul… ; styles de rapport 1 à 5",
+       "2": "3 — E2SM-RC v1 (OID 1.3.6.1.4.1.53148.1.1.2.3) : Control Style 2 (Radio Resource Allocation), action 6 (Slice-level PRB quota)"
+      },
+      "E2 Node Component Configuration": "F1 : gNB-DU 0 (F1 Setup Request / Response)"
+     }
+    }
+   },
+   {
+    "id": "e3",
+    "from": "E2T",
+    "to": "ODU",
+    "msg": "E2AP E2 SETUP FAILURE",
+    "iface": "E2 (E2AP)",
+    "proto": "E2AP",
+    "stack": "SCTP 36421 / E2AP (O-RAN.WG3.E2AP)",
+    "desc": "Réponse du RIC à l'E2 Setup Request du DU.",
+    "params": {
+     "E2AP": {
+      "Transaction ID": "0",
+      "Cause": "misc : unspecified",
+      "Time To Wait": "v60s"
+     }
+    }
+   },
+   {
+    "id": "e4",
+    "from": "E2T",
+    "to": "E2T",
+    "msg": "E2 Manager : état des nœuds",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Interrogation de l'E2 Manager (GET /v1/nodeb/states) à 02:14:20.",
+    "params": {
+     "E2 Manager": {
+      "inventoryName": "gnbd_001_001_00019b_0",
+      "connectionStatus": "DISCONNECTED",
+      "Dernier changement d'état": "02:14:06 → CONNECTED_SETUP_FAILED, puis DISCONNECTED"
+     }
+    }
+   },
+   {
+    "id": "e5",
+    "from": "ODU",
+    "to": "ODU",
+    "msg": "DU : journal",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Extrait du journal du DU après le redémarrage.",
+    "params": {
+     "Journal du DU (/tmp/du.log)": {
+      "02:14:09": "E2AP: unsuccessfulOutcome.E2setupFailure",
+      "02:14:09 ": "E2 Setup procedure failed",
+      "02:14:10": "Cell pci=1 started (F1 Setup OK)",
+      "Après 02:14:10": "aucune nouvelle tentative E2"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "tp-33-oran-kpm",
+  "workflowId": "5g-oran-kpm",
+  "level": "Avancé",
+  "title": "TP 33 — L'xApp de supervision ne reçoit aucune mesure",
+  "mission": "Une nouvelle version de l'xApp de supervision a été déployée hier : elle ajoute le suivi de la consommation électrique de la cellule. Depuis, son tableau de bord reste vide. Le DU est bien connecté au RIC et l'ancienne version fonctionnait. Rejouez l'abonnement, identifiez l'étape en échec, la cause et la correction.",
+  "questions": [
+   {
+    "type": "step",
+    "q": "À quelle étape l'abonnement échoue-t-il ?",
+    "points": 25
+   },
+   {
+    "q": "Quel constat explique le tableau de bord vide ?",
+    "options": [
+     "Le DU n'est pas connecté au RIC",
+     "Le DU refuse l'abonnement : l'action demandée n'est pas prise en charge (action-not-supported) ; aucune RIC Indication n'est envoyée",
+     "Les RIC Indication arrivent mais l'xApp ne sait pas les décoder",
+     "Le Subscription Manager n'a pas transmis la demande au DU"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle est l'origine du problème ?",
+    "options": [
+     "La période de rapport de 1000 ms est trop courte",
+     "L'xApp demande la mesure PEE.AvgPower, que le DU n'a pas déclarée dans sa fonction RAN E2SM-KPM : toute l'action est refusée",
+     "La fonction RAN 2 n'existe pas sur ce DU",
+     "Le port HTTP de l'xApp est déjà pris"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle action corrective proposez-vous ?",
+    "options": [
+     "Augmenter la période de rapport à 10 s",
+     "Relancer le DU",
+     "Ne demander que des mesures déclarées par le nœud (retirer PEE.AvgPower ou la demander dans un abonnement séparé), et faire vérifier par l'xApp la liste des mesures avant de s'abonner",
+     "Changer de nœud E2"
+    ],
+    "points": 25
+   }
+  ],
+  "hints": [
+   "Que répond le DU à la demande d'abonnement, et que contenait cette demande ?",
+   "Comparez les mesures demandées avec celles que le nœud a déclarées."
+  ],
+  "integre": true,
+  "steps": [
+   {
+    "id": "e1",
+    "from": "XKPM",
+    "to": "E2T",
+    "msg": "Lecture des fonctions RAN du nœud (E2 Manager)",
+    "iface": "API REST du RIC",
+    "proto": "REST",
+    "stack": "HTTP / TCP — JSON",
+    "path": [
+     "XKPM",
+     "SUBMGR",
+     "E2T"
+    ],
+    "desc": "L'xApp vérifie que le nœud offre E2SM-KPM et quelles mesures il sait produire (déclarées à l'E2 Setup).",
+    "params": {
+     "HTTP": {
+      "Requête": "GET /v1/nodeb/gnbd_001_001_00019b_0",
+      "connectionStatus": "CONNECTED"
+     },
+     "Fonction RAN 2 (E2SM-KPM)": {
+      "Mesures déclarées": "DRB.UEThpDl, DRB.UEThpUl, RRU.PrbUsedDl, RRU.PrbUsedUl, DRB.RlcSduDelayDl, CQI…",
+      "Styles de rapport": "1 (nœud), 2 à 5 (UE)"
+     }
+    }
+   },
+   {
+    "id": "e2",
+    "from": "XKPM",
+    "to": "SUBMGR",
+    "msg": "POST /ric/v1/subscriptions",
+    "iface": "API REST du RIC",
+    "proto": "REST",
+    "stack": "HTTP / TCP — JSON",
+    "desc": "L'xApp demande un abonnement de style 1 (mesures du nœud), avec une période de 1 s.",
+    "params": {
+     "HTTP": {
+      "Méthode": "POST",
+      "Chemin": "/ric/v1/subscriptions",
+      "ClientEndpoint": "python_xapp_runner : HTTP 8092, RMR 4562"
+     },
+     "Abonnement": {
+      "Meid": "gnbd_001_001_00019b_0",
+      "RANFunctionID": "2",
+      "Mesures": "DRB.UEThpDl, RRU.PrbUsedDl",
+      "Style de rapport": "1",
+      "Période": "1000 ms"
+     }
+    }
+   },
+   {
+    "id": "e3",
+    "from": "SUBMGR",
+    "to": "ODU",
+    "msg": "E2AP RIC SUBSCRIPTION REQUEST",
+    "iface": "E2 (E2AP) / RMR",
+    "proto": "E2AP",
+    "stack": "SCTP 36421 / E2AP ⇄ RMR 12010 RIC_SUB_REQ (E2 Termination)",
+    "path": [
+     "SUBMGR",
+     "E2T",
+     "ODU"
+    ],
+    "desc": "Le Subscription Manager construit l'abonnement E2 ; l'E2 Termination l'envoie au DU.",
+    "params": {
+     "E2AP": {
+      "Procedure Code": "8 (RICsubscription)",
+      "RIC Request ID": "Requestor 1, Instance 1",
+      "RAN Function ID": "2 (E2SM-KPM)",
+      "RIC Event Trigger Definition": "format 1 : période de rapport 1000 ms"
+     },
+     "RIC Action": {
+      "Action ID": "1",
+      "Action Type": "report",
+      "Action Definition": "format 1 — mesures DRB.UEThpDl, RRU.PrbUsedDl, PEE.AvgPower ; granulPeriod 1000 ms"
+     }
+    }
+   },
+   {
+    "id": "e4",
+    "from": "ODU",
+    "to": "SUBMGR",
+    "msg": "E2AP RIC SUBSCRIPTION FAILURE",
+    "iface": "E2 (E2AP) / RMR",
+    "proto": "E2AP",
+    "stack": "SCTP 36421 / E2AP ⇄ RMR 12012 RIC_SUB_FAILURE (E2 Termination)",
+    "path": [
+     "ODU",
+     "E2T",
+     "SUBMGR"
+    ],
+    "desc": "Réponse du DU à la demande d'abonnement.",
+    "params": {
+     "E2AP": {
+      "Procedure Code": "8 (RICsubscription)",
+      "RIC Request ID": "Requestor 1, Instance 1",
+      "RAN Function ID": "2",
+      "Cause": "ricRequest : action-not-supported",
+      "RIC Actions Not Admitted": "1"
+     }
+    }
+   },
+   {
+    "id": "e5",
+    "from": "SUBMGR",
+    "to": "XKPM",
+    "msg": "Notification d'abonnement (échec)",
+    "iface": "API REST du RIC",
+    "proto": "REST",
+    "stack": "HTTP / TCP — JSON",
+    "desc": "Le Subscription Manager informe l'xApp.",
+    "params": {
+     "HTTP": {
+      "SubscriptionId": "7QxBm…",
+      "ErrorCause": "RICSubscriptionFailure",
+      "ErrorSource": "RAN"
+     }
+    }
+   },
+   {
+    "id": "e6",
+    "from": "XKPM",
+    "to": "XKPM",
+    "msg": "xApp KPM : en attente d'indications",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "L'xApp ne traite pas l'échec : elle attend des mesures qui n'arrivent pas.",
+    "params": {
+     "Sortie de l'xApp": {
+      "Ligne 1": "Subscribe to E2 node gnbd_001_001_00019b_0, RAN func 2",
+      "Suite": "aucune ligne « RIC Indication Received »"
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "tp-34-oran-rc",
+  "workflowId": "5g-oran-rc",
+  "level": "Avancé",
+  "title": "TP 34 — Un UE attaché sans aucune donnée",
+  "mission": "L'équipe RIC a mis en service ce matin une xApp qui « réduit la part des PRB des gros consommateurs ». Depuis, l'UE de test du site Campus affiche toujours le réseau, reste attaché et répond aux appels de signalisation, mais plus aucune donnée ne passe. Rejouez la séquence, identifiez l'étape en défaut, la cause et la correction.",
+  "questions": [
+   {
+    "type": "step",
+    "q": "À quelle étape se trouve l'origine du défaut ?",
+    "points": 25
+   },
+   {
+    "q": "Quel constat explique la coupure des données ?",
+    "options": [
+     "Le DU a refusé la commande de l'xApp",
+     "Le DU a accepté une commande qui ne laisse à l'UE aucun PRB : l'ordonnanceur ne lui donne plus rien (0 PRB, 0 kbit/s)",
+     "L'UE a perdu la cellule",
+     "Le tunnel N3 vers l'UPF a été supprimé"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle est l'origine du problème ?",
+    "options": [
+     "L'xApp envoie un quota maximal de 0 % au lieu d'une réduction : la signalisation passe par les ressources communes, mais les données de l'UE n'ont plus de PRB",
+     "Le DU ne prend pas en charge E2SM-RC",
+     "Le near-RT RIC est arrêté",
+     "La tranche SST 1 n'est pas autorisée pour l'UE"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle action corrective proposez-vous ?",
+    "options": [
+     "Redémarrer l'UE",
+     "Rétablir un quota de 100 % pour l'UE (nouvelle commande RC), corriger la règle de l'xApp et lui imposer un minimum non nul (garde-fou)",
+     "Supprimer la tranche SST 1",
+     "Redémarrer l'UPF"
+    ],
+    "points": 25
+   }
+  ],
+  "hints": [
+   "L'UE reste attaché : quelles ressources radio la signalisation utilise-t-elle, et lesquelles les données ?",
+   "Lisez le contenu de la commande, pas seulement son acquittement."
+  ],
+  "integre": true,
+  "steps": [
+   {
+    "id": "e1",
+    "from": "ODU",
+    "to": "XKPM",
+    "msg": "E2AP RIC INDICATION (avant la commande)",
+    "iface": "E2 (E2AP) / RMR",
+    "proto": "E2AP",
+    "stack": "SCTP 36421 / E2AP ⇄ RMR 12050 RIC_INDICATION (E2 Termination)",
+    "path": [
+     "ODU",
+     "E2T",
+     "XKPM"
+    ],
+    "desc": "L'xApp KPM est abonnée (voir « Surveillance E2SM-KPM ») : la cellule est chargée par l'UE.",
+    "params": {
+     "E2AP": {
+      "RIC Indication SN": "31",
+      "RIC Indication Type": "report"
+     },
+     "E2SM-KPM": {
+      "DRB.UEThpDl": "28 841 kbit/s",
+      "RRU.PrbUsedDl": "44 (sur 52)"
+     }
+    }
+   },
+   {
+    "id": "e2",
+    "from": "XRC",
+    "to": "XRC",
+    "msg": "xApp quota PRB : démarrage",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "L'xApp est lancée avec le nœud, l'UE et le quota voulus ; elle charge le modèle E2SM-RC (10 à 20 s de démarrage).",
+    "params": {
+     "Ligne de commande": {
+      "Commande": "python3 quota_prb_xapp.py --max_prb 20",
+      "--e2_node_id": "gnbd_001_001_00019b_0",
+      "--ran_func_id": "3",
+      "--ue_id": "0",
+      "Ports": "HTTP 8090, RMR 4560"
+     }
+    }
+   },
+   {
+    "id": "e3",
+    "from": "XRC",
+    "to": "ODU",
+    "msg": "E2AP RIC CONTROL REQUEST",
+    "iface": "E2 (E2AP) / RMR",
+    "proto": "E2AP",
+    "stack": "SCTP 36421 / E2AP ⇄ RMR 12040 RIC_CONTROL_REQ (E2 Termination)",
+    "path": [
+     "XRC",
+     "E2T",
+     "ODU"
+    ],
+    "desc": "Commande envoyée par l'xApp au DU.",
+    "params": {
+     "E2AP": {
+      "Procedure Code": "4 (RICcontrol)",
+      "RIC Request ID": "Requestor 2, Instance 1",
+      "RAN Function ID": "3 (E2SM-RC)",
+      "RIC Control Ack Request": "ack"
+     },
+     "E2SM-RC Control Header": {
+      "format": "1",
+      "UE ID": "gNB-DU UE ID : gNB-CU UE F1AP ID 0",
+      "RIC Style Type": "2 (Radio Resource Allocation Control)",
+      "Control Action ID": "6 (Slice-level PRB quota)"
+     },
+     "E2SM-RC Control Message": {
+      "RRM Policy Member": "PLMN 001-01, S-NSSAI SST 1",
+      "Min PRB Policy Ratio": "0 %",
+      "Max PRB Policy Ratio": "0 %",
+      "Dedicated PRB Policy Ratio": "100 %"
+     }
+    }
+   },
+   {
+    "id": "e4",
+    "from": "ODU",
+    "to": "XRC",
+    "msg": "E2AP RIC CONTROL ACKNOWLEDGE",
+    "iface": "E2 (E2AP) / RMR",
+    "proto": "E2AP",
+    "stack": "SCTP 36421 / E2AP ⇄ RMR 12041 RIC_CONTROL_ACK (E2 Termination)",
+    "path": [
+     "ODU",
+     "E2T",
+     "XRC"
+    ],
+    "desc": "Le DU acquitte la commande.",
+    "params": {
+     "E2AP": {
+      "RAN Function ID": "3",
+      "RIC Control Outcome": "succès"
+     }
+    }
+   },
+   {
+    "id": "e5",
+    "from": "ODU",
+    "to": "XKPM",
+    "msg": "E2AP RIC INDICATION",
+    "iface": "E2 (E2AP) / RMR",
+    "proto": "E2AP",
+    "stack": "SCTP 36421 / E2AP ⇄ RMR 12050 RIC_INDICATION (E2 Termination)",
+    "path": [
+     "ODU",
+     "E2T",
+     "XKPM"
+    ],
+    "desc": "Mesures de la seconde suivante.",
+    "params": {
+     "E2AP": {
+      "RIC Indication SN": "36",
+      "RIC Indication Type": "report"
+     },
+     "E2SM-KPM": {
+      "DRB.UEThpDl": "0 kbit/s",
+      "RRU.PrbUsedDl": "0 (sur 52)"
+     }
+    }
+   },
+   {
+    "id": "e6",
+    "from": "DN",
+    "to": "UE",
+    "msg": "Plan usager : ping et iperf",
+    "iface": "NR-Uu ↔ F1-U ↔ N3 ↔ N6",
+    "proto": "GTPU",
+    "stack": "IP / GTP-U / UDP",
+    "path": [
+     "DN",
+     "UPF",
+     "CUUP",
+     "ODU",
+     "UE"
+    ],
+    "desc": "Tests depuis l'UE.",
+    "params": {
+     "Résultats": {
+      "ping 192.168.100.1": "100 % de perte",
+      "iperf": "0 bit/s",
+      "État RRC de l'UE": "RRC_CONNECTED, cellule PCI 1, signal fort"
+     }
+    }
+   }
+  ]
  }
 ];
 
