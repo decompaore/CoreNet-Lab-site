@@ -433,25 +433,33 @@
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   }
 
-  // Impression dans un cadre caché de la page (pas de fenêtre surgissante, que les navigateurs bloquent) ;
-  // dans la boîte d'impression, « Enregistrer au format PDF » produit le PDF
+  // Impression : le document (fiche, schéma, rapport) est inséré dans la page, isolé dans un shadow DOM,
+  // et window.print() est appelé dans le clic lui-même. Les navigateurs (Safari surtout) refusent
+  // d'imprimer hors d'un geste de l'utilisateur ; les fenêtres surgissantes sont bloquées.
+  // Dans la boîte d'impression, « Enregistrer au format PDF » produit le PDF.
   function imprimer(html) {
-    const ancien = $('#cadre-impression');
-    if (ancien) ancien.remove();
-    const f = document.createElement('iframe');
-    f.id = 'cadre-impression';
-    f.setAttribute('aria-hidden', 'true');
-    f.tabIndex = -1;
-    f.style.cssText = 'position:fixed;left:-10000px;top:0;width:800px;height:600px;border:0;';
-    f.onload = () => {
-      const w = f.contentWindow;
-      setTimeout(() => {
-        try { w.focus(); w.print(); statut('Boîte d\'impression ouverte : choisissez « Enregistrer au format PDF » comme imprimante.'); }
-        catch (e) { statut('Impression impossible dans ce navigateur : utilisez « Rapport HTML », puis imprimez le fichier.'); }
-      }, 250);   // laisse le temps aux SVG de s'afficher
-    };
-    f.srcdoc = html;
-    document.body.appendChild(f);
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const css = Array.from(doc.querySelectorAll('style')).map((x) => x.textContent).join('\n');
+    const pages = (css.match(/@page\s*\{[^}]*\}/g) || []).join('\n');
+    const cssZone = css.replace(/@page\s*\{[^}]*\}/g, '').replace(/(^|[\s,}])(html|body)(?=[\s,{.:])/g, '$1:host');
+    doc.querySelectorAll('script').forEach((x) => x.remove());
+    let zone = $('#zone-impression');
+    if (zone) zone.remove();
+    zone = document.createElement('div');
+    zone.id = 'zone-impression';
+    zone.attachShadow({ mode: 'open' }).innerHTML = `<style>:host { display: block; background: #fff; color: #0f172a; }\n${cssZone}</style>${doc.body.innerHTML}`;
+    document.body.appendChild(zone);
+    let st = $('#style-impression');
+    if (!st) { st = document.createElement('style'); st.id = 'style-impression'; document.head.appendChild(st); }
+    st.textContent = `@media screen { #zone-impression { display: none; } }
+      @media print { ${pages} html, body { height: auto !important; overflow: visible !important; background: #fff !important; }
+        body > *:not(#zone-impression) { display: none !important; } #zone-impression { display: block !important; } }`;
+    const titre = document.title;
+    if (doc.title) document.title = doc.title;   // nom proposé pour le fichier PDF
+    const fin = () => { window.removeEventListener('afterprint', fin); zone.remove(); st.textContent = ''; document.title = titre; };
+    window.addEventListener('afterprint', fin);
+    statut('Boîte d\'impression : choisissez « Enregistrer au format PDF » (ou « PDF » en bas à gauche sur Safari), puis Enregistrer.');
+    try { window.print(); } catch (e) { fin(); statut('Impression impossible dans ce navigateur : utilisez « Rapport HTML », puis imprimez le fichier.'); }
   }
 
   function actionTP(act, btn) {

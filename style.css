@@ -136,7 +136,8 @@ select:focus, input:focus, textarea:focus, button:focus-visible { outline: 2px s
 .wf-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
 .wf-outils { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
 body.presentation #wf-pdf { display: none; }
-.menu-impr { position: relative; }
+.menu-impr { position: relative; flex: none; }
+#wf-pdf-btn { white-space: nowrap; }
 .menu-impr-liste { position: absolute; right: 0; top: calc(100% + 4px); z-index: 50; min-width: 290px; background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 4px; box-shadow: 0 8px 24px rgba(0,0,0,.3); }
 .menu-impr-liste button { display: block; width: 100%; text-align: left; background: none; border: 0; border-radius: 6px; padding: 7px 10px; color: inherit; cursor: pointer; font: inherit; }
 .menu-impr-liste button:hover, .menu-impr-liste button:focus { background: var(--hover); outline: none; }
