@@ -134,6 +134,8 @@ select:focus, input:focus, textarea:focus, button:focus-visible { outline: 2px s
 /* ================= 3. ZONE PRINCIPALE ================= */
 .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 10px 12px 0; gap: 10px; }
 .wf-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.wf-outils { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+body.presentation #wf-pdf { display: none; }
 .variant-bar { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); white-space: nowrap; }
 .segmented { display: flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
 .segmented button { background: var(--panel-2); border: 0; padding: 5px 12px; cursor: pointer; color: var(--muted); font-size: 12px; }

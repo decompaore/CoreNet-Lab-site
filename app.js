@@ -213,8 +213,10 @@
       $('#wf-title').textContent = tp.title;
       $('#wf-desc').textContent = 'Mission : ' + tp.mission;
       $('#variant-bar').hidden = true;
+      $('#wf-pdf').hidden = true;   // pas de fiche pendant un TP ou un examen
       return;
     }
+    $('#wf-pdf').hidden = !wf || !window.CNLFiche;
     $('#wf-category').textContent = wf ? wf.category : '';
     $('#wf-title').textContent = wf ? wf.title : 'Aucun workflow disponible';
     $('#wf-desc').textContent = wf ? wf.description : `Les workflows ${S.gen} sont prévus dans la feuille de route. La topologie de référence est affichée.`;
@@ -1056,6 +1058,14 @@
   function brancher() {
     $('#gen-tabs').addEventListener('click', (e) => { const b = e.target.closest('.gen-tab'); if (b && quitterTPSi()) choisirGeneration(b.dataset.gen); });
     $('#service-select').addEventListener('change', (e) => { if (quitterTPSi()) chargerWorkflow(e.target.value); else renderSelecteur(); });
+    $('#wf-pdf').addEventListener('click', () => {
+      if (!S.wf || S.tp || S.exam || !window.CNLFiche) return;
+      const choix = {};
+      groupesDe(S.wf).forEach((g) => { choix[g] = optionDe(g); });
+      const o = { SIM, couleur, choix, edition: 'v' + ED.numero, notes: false };
+      
+      imprimer(window.CNLFiche.html(S.wf, S.steps, o));
+    });
     $('#variant-bar').addEventListener('click', (e) => {
       const b = e.target.closest('[data-option]');
       if (!b || !S.wf) return;

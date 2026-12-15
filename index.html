@@ -7,7 +7,7 @@
   <title>CoreNet Lab — Simulateur Core Network 2G/3G/4G/5G</title>
   <meta name="author" content="Hassami COMPAORE">
   <meta name="description" content="Simulateur pédagogique de signalisation Core Network CS / PS (2G, 3G, 4G, 5G) — call flows 3GPP, TP de dépannage">
-  <link rel="stylesheet" href="style.css?v=d7e1c948af">
+  <link rel="stylesheet" href="style.css?v=9538c8fefb">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b1220'/%3E%3Ccircle cx='8' cy='16' r='4' fill='%2338bdf8'/%3E%3Ccircle cx='24' cy='8' r='3.5' fill='%23fbbf24'/%3E%3Ccircle cx='24' cy='24' r='3.5' fill='%234ade80'/%3E%3Cpath d='M11 14 L21 9 M11 18 L21 23' stroke='%23dbe4f3' stroke-width='2'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -66,7 +66,10 @@
           <h1 id="wf-title">Aucun workflow chargé</h1>
           <p id="wf-desc">Choisissez un service dans le sélecteur pour afficher son call flow.</p>
         </div>
-        <div class="variant-bar" id="variant-bar" hidden></div>
+        <div class="wf-outils">
+          <div class="variant-bar" id="variant-bar" hidden></div>
+          <button class="btn" id="wf-pdf" hidden title="Fiche imprimable du workflow affiché (topologie, diagramme de séquence, paramètres de chaque étape) : choisissez « Enregistrer au format PDF » dans la boîte d'impression">🖨 Fiche PDF</button>
+        </div>
       </section>
       <div class="pres-caption" id="pres-caption" hidden></div>
 
@@ -160,7 +163,7 @@
 
   
 
-  <script src="edition.js?v=d7c97ae181"></script>
+  <script src="edition.js?v=7764556eff"></script>
   <script src="workflows_2g3g.js?v=c82df1575c"></script>
   <script src="workflows_4g5g.js?v=e24f40721b"></script>
   <script src="workflows_itinerance.js?v=54c0d336c8"></script>
@@ -174,9 +177,10 @@
   <script src="tps.js?v=f1cfb0fa15"></script>
   <script src="perso.js?v=f8544c2acb"></script>
   <script src="examen.js?v=f24a2d5103"></script>
-  <script src="docs.js?v=956fa5b8fb"></script>
+  <script src="docs.js?v=6e3fbcc387"></script>
   <script src="cours.js?v=76501de05a"></script>
+  <script src="fiche.js?v=8827c1916e"></script>
   
-  <script src="app.js?v=9c859c865c"></script>
+  <script src="app.js?v=a6886f7794"></script>
 </body>
 </html>
