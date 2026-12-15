@@ -84,8 +84,11 @@
 
   /* ---------------- Document ---------------- */
   class Doc {
-    constructor(W, H) { this.W = W; this.H = H; this.pages = []; this.page(); }
+    constructor(W, H) { this.W = W; this.H = H; this.pages = []; this.liens = []; this.signets = []; this.page(); }
     page() { this.ops = []; this.pages.push(this.ops); return this; }
+    get num() { return this.pages.indexOf(this.ops); }   // page courante (à partir de 0)
+    // zone cliquable de la page courante qui mène à la page « cible »
+    lien(x, y, w, h, cible) { this.liens.push({ page: this.num, r: [x, this.H - y - h, x + w, this.H - y], cible }); }
     texte(x, y, s, o = {}) {
       const f = o.f || 'F1', t = o.t || 9;
       let xx = x;
@@ -119,12 +122,27 @@
       const f1 = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
       const f2 = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
       const f3 = add('<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>');
-      const kids = this.pages.map((ops) => {
-        const contenu = ops.join('\n');
-        const c = add(`<< /Length ${contenu.length} >>\nstream\n${contenu}\nendstream`);
-        return add(`<< /Type /Page /Parent ${pages} 0 R /MediaBox [0 0 ${this.W} ${this.H}] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R /F3 ${f3} 0 R >> >> /Contents ${c} 0 R >>`);
+      const ids = this.pages.map(() => ({ c: add(''), p: add('') }));
+      const dest = (k) => `[${ids[k].p} 0 R /XYZ 0 ${this.H} null]`;
+      ids.forEach(({ c, p }, k) => {
+        const contenu = this.pages[k].join('\n');
+        objs[c - 1] = `<< /Length ${contenu.length} >>\nstream\n${contenu}\nendstream`;
+        const annots = this.liens.filter((l) => l.page === k).map((l) => add(`<< /Type /Annot /Subtype /Link /Rect [${l.r.map(n2).join(' ')}] /Border [0 0 0] /Dest ${dest(l.cible)} >>`));
+        objs[p - 1] = `<< /Type /Page /Parent ${pages} 0 R /MediaBox [0 0 ${this.W} ${this.H}] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R /F3 ${f3} 0 R >> >> /Contents ${c} 0 R${annots.length ? ` /Annots [${annots.map((a) => a + ' 0 R').join(' ')}]` : ''} >>`;
       });
-      objs[cat - 1] = `<< /Type /Catalog /Pages ${pages} 0 R >>`;
+      const kids = ids.map((x) => x.p);
+      // signets (panneau latéral des lecteurs PDF)
+      let plan = '';
+      if (this.signets.length) {
+        const racine = add('');
+        const items = this.signets.map(() => add(''));
+        this.signets.forEach((sg, k) => {
+          objs[items[k] - 1] = `<< /Title ${litteral(sg.titre)} /Parent ${racine} 0 R${k ? ` /Prev ${items[k - 1]} 0 R` : ''}${k < items.length - 1 ? ` /Next ${items[k + 1]} 0 R` : ''} /Dest ${dest(sg.page)} >>`;
+        });
+        objs[racine - 1] = `<< /Type /Outlines /First ${items[0]} 0 R /Last ${items[items.length - 1]} 0 R /Count ${items.length} >>`;
+        plan = ` /Outlines ${racine} 0 R /PageMode /UseOutlines`;
+      }
+      objs[cat - 1] = `<< /Type /Catalog /Pages ${pages} 0 R${plan} >>`;
       objs[pages - 1] = `<< /Type /Pages /Kids [${kids.map((k) => k + ' 0 R').join(' ')}] /Count ${kids.length} >>`;
       const info = add(`<< /Title ${litteral(titre)} /Producer (CoreNet Lab) /Creator (CoreNet Lab) >>`);
       let out = '%PDF-1.4\n';
@@ -316,8 +334,8 @@
     sequence(d, wf, steps, opts.SIM, couleur, y + 4, () => { d.page(); return M; });
     return d.fichier('CoreNet Lab — schéma — ' + wf.title, pied(wf.title));
   }
-  function fiche(wf, steps, opts) {
-    const d = new Doc(595, 842);
+  // Fiche complète dessinée dans le document d, à partir de sa page courante (vide)
+  function ficheDans(d, wf, steps, opts) {
     const couleur = opts.couleur || (() => '#64748b');
     let y = entete(d, wf, opts, M - 6, true);
     // protocoles utilisés
@@ -337,10 +355,59 @@
     d.page();
     y = titreSection(d, M - 6, 'Détail des étapes');
     details(d, wf, steps, opts.SIM, couleur, opts.notes, y, () => { d.page(); return titreSection(d, M - 6, 'Détail des étapes (suite)'); });
+  }
+  function fiche(wf, steps, opts) {
+    const d = new Doc(595, 842);
+    ficheDans(d, wf, steps, opts);
     return d.fichier('CoreNet Lab — ' + wf.title, pied(wf.title));
+  }
+  // Recueil : couverture, sommaire cliquable (avec numéros de page), puis une fiche par workflow ;
+  // signets par workflow. opts.trace(wf) donne les étapes (variantes par défaut).
+  function recueil(titre, wfs, opts) {
+    const d = new Doc(595, 842);
+    const PAR_PAGE = 50;   // lignes du sommaire par page
+    const lignes = [];
+    let cat = null;
+    wfs.forEach((w) => { if (w.category !== cat) { cat = w.category; lignes.push({ cat }); } lignes.push({ w }); });
+    const nSom = Math.max(1, Math.ceil(lignes.length / PAR_PAGE));
+    const court = titre.replace(/^CoreNet Lab — /, '');
+    const debut = new Map(), titres = [court];   // titre de pied, par page
+    for (let k = 0; k < nSom; k++) { d.page(); titres.push(court + ' — sommaire'); }
+    wfs.forEach((w) => {
+      d.page();
+      debut.set(w, d.num);
+      d.signets.push({ titre: w.title, page: d.num });
+      ficheDans(d, w, opts.trace(w), opts);
+      while (titres.length < d.pages.length) titres.push(w.title);
+    });
+    // couverture
+    d.ops = d.pages[0];
+    d.rect(0, 0, d.W, 300, { fond: '#0f172a' });
+    d.texte(M + 20, 120, 'CoreNet Lab', { f: 'F2', t: 14, c: '#38bdf8' });
+    let y = 160;
+    couper(court, 'F2', 24, d.W - 2 * M - 40).forEach((l) => { d.texte(M + 20, y, l, { f: 'F2', t: 24, c: '#ffffff' }); y += 30; });
+    y = 340;
+    couper(`${wfs.length} call flows, rejoués message par message, avec la topologie, le diagramme de séquence et les paramètres décodés de chaque étape.`, 'F1', 11, d.W - 2 * M - 40)
+      .forEach((l) => { d.texte(M + 20, y, l, { t: 11, c: '#334155' }); y += 15; });
+    y += 10;
+    couper(`CoreNet Lab${opts.edition ? ' ' + opts.edition : ''} — © Hassami COMPAORE — Tous droits réservés. Les variantes suivent les choix par défaut ; les autres se rejouent dans l'application.`, 'F1', 9, d.W - 2 * M - 40)
+      .forEach((l) => { d.texte(M + 20, y, l, { t: 9, c: GRIS }); y += 12; });
+    d.signets.unshift({ titre: 'Sommaire', page: 1 });
+    // sommaire
+    lignes.forEach((l, k) => {
+      if (k % PAR_PAGE === 0) { d.ops = d.pages[1 + k / PAR_PAGE]; y = titreSection(d, M - 6, k ? 'Sommaire (suite)' : 'Sommaire') + 4; }
+      if (l.cat) { d.texte(M, y + 9, l.cat, { f: 'F2', t: 9, c: '#0369a1' }); y += 15; return; }
+      const p = String(debut.get(l.w) + 1);
+      const wp = largeur(p, 'F1', 9);
+      d.texte(M + 10, y + 9, tronquer(l.w.title, 'F1', 9, d.W - 2 * M - 40 - wp), { t: 9 });
+      d.texte(d.W - M, y + 9, p, { t: 9, c: GRIS, align: 'droite' });
+      d.lien(M + 10, y, d.W - 2 * M - 10, 13, debut.get(l.w));
+      y += 14;
+    });
+    return d.fichier(titre, (dd, i, n) => { if (i > 1) pied(titres[i - 1])(dd, i, n); });
   }
   // Nom de fichier : CoreNet-Lab-schema-5g-oran-attach.pdf
   const nomFichier = (wf, type) => `CoreNet-Lab-${type}-${String(wf.id).replace(/[^\w.-]+/g, '-')}.pdf`;
 
-  global.CNLPdf = { schema, fiche, nomFichier, _octets: octets, _largeur: largeur };
+  global.CNLPdf = { schema, fiche, recueil, nomFichier, _octets: octets, _largeur: largeur };
 })(typeof window !== 'undefined' ? window : globalThis);
