@@ -1086,7 +1086,7 @@
     document.addEventListener('click', (e) => { if (!e.target.closest('#wf-pdf')) menuImpr(false); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') menuImpr(false); });
     $('#wf-pdf-menu').addEventListener('click', (e) => {
-      const b = e.target.closest('[data-impr]');
+      const b = e.target.closest('[data-impr], [data-pdf]');
       if (!b) return;
       menuImpr(false);
       if (!S.wf || S.tp || S.exam || !window.CNLFiche) return;
@@ -1094,6 +1094,16 @@
       groupesDe(S.wf).forEach((g) => { choix[g] = optionDe(g); });
       const o = { SIM, couleur, choix, edition: 'v' + ED.numero, notes: false };
       
+      if (b.dataset.pdf) {
+        // PDF fabriqué par l'application (pdf.js) et téléchargé directement
+        if (!window.CNLPdf) return;
+        try {
+          const nom = window.CNLPdf.nomFichier(S.wf, b.dataset.pdf);
+          telecharger(window.CNLPdf[b.dataset.pdf](S.wf, S.steps, o), nom, 'application/pdf');
+          statut(`PDF téléchargé : ${nom} (dossier Téléchargements).`);
+        } catch (err) { statut('Fabrication du PDF impossible : utilisez « Imprimer… ».'); }
+        return;
+      }
       imprimer(b.dataset.impr === 'schema' ? window.CNLFiche.schema(S.wf, S.steps, o) : window.CNLFiche.html(S.wf, S.steps, o));
     });
     $('#variant-bar').addEventListener('click', (e) => {
