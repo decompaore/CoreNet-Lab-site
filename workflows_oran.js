@@ -253,4 +253,101 @@
       rest("SMO", "A1M", "A1-P : GET …/policies/cellule-chargee/status", { iface: "A1 (A1AP)", proto: "A1AP", stack: "HTTP / TCP — JSON", desc: "Le non-RT RIC vérifie que la politique est appliquée.", params: { HTTP: { "Réponse": "200 OK" }, "Status": { "instance_status": "IN EFFECT", "has_been_deleted": "false" } } }),
     ],
   });
+  /* =================================================================
+   * 7. ÉCONOMIE D'ÉNERGIE : VEILLE ET RÉVEIL D'UNE CELLULE DE CAPACITÉ (module M16)
+   * Une cellule de capacité (le DU du TP) est superposée à une cellule de couverture
+   * (gNB voisin). La nuit, une rApp du SMO l'endort par O1 ; le CU la désactive par
+   * F1AP et prévient le voisin par XnAP. Le réveil vient de la rApp (prévision) ou
+   * du voisin (Cell Activation Request). srsRAN n'a pas ces procédures : dans le TP
+   * réel, la veille arrête le CU et le DU (docs/tp-energie).
+   * Références : TS 38.300 § 15.4 (économie d'énergie), 38.473 (F1AP gNB-CU
+   * Configuration Update), 38.423 (XnAP NG-RAN Node Configuration Update, Cell
+   * Activation), 28.310 et 28.541 (gestion de l'économie d'énergie, O1), 3GPP TR
+   * 38.864 (modèle de puissance) ; O-RAN.WG1 (cas d'usage Network Energy Saving).
+   * ================================================================= */
+  const o1 = (from, to, msg, o = {}) => st(from, to, msg, Object.assign({ iface: "O1 (NETCONF / VES)", proto: "O1", stack: "NETCONF sur SSH (YANG 3GPP TS 28.541) — notifications VES (HTTP / JSON)" }, o));
+  const xn = (from, to, msg, o = {}) => st(from, to, msg, Object.assign({ iface: "Xn (XnAP)", proto: "XNAP", stack: "SCTP 38422 / XnAP (TS 38.423)" }, o));
+  const NCI_COUV = "0x0006A0001 (gNB 424, cellule 1)";
+  const CELLULE = "NR CGI 001-01 / " + NCI + ", PCI 1";
+
+  SIM.variantes = Object.assign(SIM.variantes || {}, {
+    "Réveil": { libelle: "Déclencheur du réveil de la cellule", options: ["Prévision de la rApp (O1)", "Demande de la cellule voisine (Xn)"], defaut: "Prévision de la rApp (O1)" },
+  });
+  const PAR_RAPP = { "Demande de la cellule voisine (Xn)": { omit: true } };
+  const PAR_VOISIN = { "Prévision de la rApp (O1)": { omit: true } };
+
+  SIM.topologies["5G-ORAN-ES"] = {
+    label: "Open RAN — économie d'énergie : cellule de capacité (O-DU, O-CU), cellule de couverture voisine, near-RT RIC, SMO et rApp énergie",
+    w: 1100, h: 440,
+    nodes: {
+      UE:    { label: "UE",                sub: "abonné de nuit",                   x: 60,   y: 330, info: "UE" },
+      ODU:   { label: "O-DU",              sub: "cellule de capacité (PCI 1)",     x: 260,  y: 210, info: "ODU" },
+      GNBCV: { label: "gNB couverture",    sub: "cellule voisine (PCI 7)",         x: 260,  y: 380, info: "GNBCV" },
+      CUCP:  { label: "O-CU-CP",           sub: "RRC, décision de veille",         x: 500,  y: 290, info: "OCUCP" },
+      AMF:   { label: "AMF",               sub: "Access & Mobility",               x: 740,  y: 380, info: "AMF" },
+      E2T:   { label: "E2 Termination",    sub: "near-RT RIC",                     x: 500,  y: 70,  info: "E2T" },
+      XKPM:  { label: "xApp KPM",          sub: "mesures de charge",               x: 740,  y: 70,  info: "XKPM" },
+      SMO:   { label: "SMO / non-RT RIC",  sub: "rApp économie d'énergie",         x: 980,  y: 210, info: "SMOES" },
+    },
+    links: [
+      { a: "UE", b: "ODU", iface: "NR-Uu" },
+      { a: "UE", b: "GNBCV", iface: "NR-Uu" },
+      { a: "ODU", b: "CUCP", iface: "F1-C (F1AP)" },
+      { a: "GNBCV", b: "CUCP", iface: "Xn (XnAP)" },
+      { a: "CUCP", b: "AMF", iface: "N2 (NGAP)" },
+      { a: "GNBCV", b: "AMF", iface: "N2 (NGAP)" },
+      { a: "ODU", b: "E2T", iface: "E2 (E2AP)" },
+      { a: "E2T", b: "XKPM", iface: "RMR (messagerie du RIC)" },
+      { a: "XKPM", b: "SMO", iface: "O1 (NETCONF / VES)" },
+      { a: "SMO", b: "CUCP", iface: "O1 (NETCONF / VES)" },
+    ],
+  };
+
+  Object.assign(SIM.nodeInfo, {
+    GNBCV: { title: "gNB de couverture — cellule voisine", text: "Cellule basse fréquence, à grande portée, qui reste toujours allumée : elle garantit la couverture quand la cellule de capacité dort. Elle est reliée au CU de la cellule de capacité par Xn : elle apprend qu'elle a été désactivée (Deactivation Indication) et peut demander son réveil (Cell Activation Request) si elle se charge.", specs: "TS 38.300 § 15.4, 38.423" },
+    SMOES: { title: "SMO / non-RT RIC — rApp d'économie d'énergie", text: "Application du non-RT RIC qui suit la charge des cellules (mesures remontées par O1 ou par les xApps), prévoit les heures creuses et décide d'endormir ou de réveiller une cellule de capacité. Elle agit par O1 sur l'attribut energySavingControl de la cellule (gestion centralisée de l'économie d'énergie, TS 28.310). Dans le TP réel, c'est veille.py.", specs: "TS 28.310, 28.541 ; O-RAN.WG1, WG2" },
+  });
+  Object.assign(SIM.ifaceInfo, {
+    "O1 (NETCONF / VES)": "SMO ↔ fonctions du RAN (O-CU, O-DU) : gestion et configuration. NETCONF / YANG pour écrire les attributs (modèle 3GPP TS 28.541, par exemple energySavingControl d'une cellule), notifications VES en JSON pour remonter les changements d'état et les mesures. Interface O-RAN (WG10).",
+  });
+
+  SIM.workflows.push({
+    id: "5g-oran-es-veille", gen: "5G", topo: "5G-ORAN-ES", category: "Open RAN",
+    title: "Économie d'énergie — mise en veille d'une cellule de capacité : rApp (O1), F1AP gNB-CU Configuration Update, XnAP Deactivation Indication",
+    description: "À 01:30, la cellule de capacité ne sert plus personne et la prévision de la rApp annonce une charge nulle jusqu'au matin. La rApp vérifie ses garde-fous (aucun UE en mode connecté, cellule de couverture disponible, veille assez longue) et demande par O1 l'économie d'énergie. Le CU désactive la cellule dans le DU (F1AP), prévient la cellule voisine (XnAP) et confirme au SMO. La cellule n'émet plus ni SSB ni SIB1 : l'amplificateur peut s'éteindre.",
+    nodes: ["UE", "ODU", "GNBCV", "CUCP", "E2T", "XKPM", "SMO"],
+    steps: [
+      e2x("ODU", "XKPM", "E2AP RIC INDICATION (charge de nuit)", "12050 RIC_INDICATION", { id: "es-kpm", path: ["ODU", "E2T", "XKPM"], desc: "Les mesures de la cellule de capacité sont nulles depuis 40 min.", params: { E2AP: { "RIC Indication Type": "report", "RIC Indication SN": "8 412" }, "E2SM-KPM": { "RRU.PrbUsedDl": "0 (sur 52)", "DRB.UEThpDl": "0 kbit/s", "RRC.ConnMean": "0", "Période": "01:29:00 – 01:30:00" } } }),
+      o1("XKPM", "SMO", "O1 VES : rapport de mesures (fichier PM)", { desc: "Les mesures remontent au SMO, qui garde l'historique (le TP AIOps, M14, y a appris la prévision de la charge).", params: { VES: { "domain": "measurement", "sourceName": "gnbd_001_001_00019b_0", "PrbUsedDl moyen (15 min)": "0 %", "RRC.ConnMean": "0" } } }),
+      self("SMO", "rApp énergie : décision de veille", "La prévision et les garde-fous autorisent la veille.", { id: "es-decision", params: { "rApp économie d'énergie": { "Charge prévue 01:30 – 06:00": "0 % (profil appris sur 28 nuits)", "Garde-fou 1 — UE connectés": "0 (RRC_CONNECTED) : OK", "Garde-fou 2 — couverture": "cellule PCI 7 en service, charge 6 % : OK", "Garde-fou 3 — durée": "4 h 30 prévues ≥ 30 min minimum : OK", "Réveil programmé": "05:45 (reprise prévue 06:00, temps de réveil mesuré 4 min, marge 11 min)" } } }),
+      o1("SMO", "CUCP", "O1 NETCONF <edit-config> energySavingControl = toBeEnergySaving", { id: "es-o1", desc: "La rApp écrit l'attribut de gestion de la cellule (gestion centralisée de l'économie d'énergie, TS 28.310).", params: { NETCONF: { "Opération": "edit-config (datastore running)", "Objet géré": "ManagedElement=site-campus, GNBCUCPFunction=1, NRCellCU=1", "CESManagementFunction.energySavingControl": "toBeEnergySaving", "Session": "SSH, port 830" } } }),
+      self("CUCP", "CU : vérifications avant désactivation", "Le CU contrôle à son tour qu'aucun UE n'est servi ; s'il en restait, il les transférerait d'abord vers la cellule de couverture (handover Xn).", { params: { "CU-CP": { "UE en RRC_CONNECTED sur PCI 1": "0", "UE en RRC_INACTIVE ancrés": "0", "Cellule de repli": "PCI 7 (gNB 424), même zone TAC 0x000001" } } }),
+      f1("CUCP", "ODU", "F1AP GNB-CU CONFIGURATION UPDATE (Cells to be Deactivated)", { id: "es-f1", desc: "Le CU demande au DU d'arrêter la cellule.", params: { F1AP: { "Procedure Code": "20 (gNBCUConfigurationUpdate)", "Transaction ID": "17", "Cells to be Deactivated List": { "NR CGI": "001-01 / " + NCI } } } }),
+      f1("ODU", "CUCP", "F1AP GNB-CU CONFIGURATION UPDATE ACKNOWLEDGE", { id: "es-f1ack", desc: "Le DU a arrêté la cellule.", params: { F1AP: { "Transaction ID": "17", "Cells Failed to be Activated List": "vide" } } }),
+      self("ODU", "DU : cellule désactivée, radio en sommeil", "Plus de SSB ni de SIB1 : la cellule disparaît pour les UE. Le DU peut couper l'amplificateur et garder le reste au chaud pour un réveil rapide.", { params: { "O-DU / O-RU": { "Cellule PCI 1": "désactivée (F1 et E2 restent établis)", "SSB, SIB1": "plus émis", "Amplificateur": "coupé", "Puissance (modèle EARTH, 3 secteurs)": "≈ 390 W → ≈ 225 W (veille)" } } }),
+      xn("CUCP", "GNBCV", "XnAP NG-RAN NODE CONFIGURATION UPDATE (Deactivation Indication)", { id: "es-xn", desc: "Le CU prévient la cellule voisine : elle ne doit plus proposer de transfert vers PCI 1, et peut demander son réveil.", params: { XnAP: { "Procedure Code": "9 (NGRANnodeConfigurationUpdate)", "Served Cells To Modify": { "Old NR CGI": "001-01 / " + NCI, "Deactivation Indication": "deactivated" } } } }),
+      xn("GNBCV", "CUCP", "XnAP NG-RAN NODE CONFIGURATION UPDATE ACKNOWLEDGE", { desc: "La voisine retire PCI 1 de ses candidats de transfert.", params: { XnAP: { "Résultat": "succès" } } }),
+      o1("CUCP", "SMO", "O1 VES : notifyAttributeValueChanges energySavingState = isEnergySaving", { id: "es-notif", desc: "Le CU confirme l'état au SMO ; la rApp commence à compter l'énergie économisée.", params: { VES: { "domain": "notification", "changeIdentifier": "NRCellCU=1", "energySavingState": "isEnergySaving", "eventTime": "01:30:14" } } }),
+    ],
+  });
+
+  SIM.workflows.push({
+    id: "5g-oran-es-reveil", gen: "5G", topo: "5G-ORAN-ES", category: "Open RAN",
+    title: "Économie d'énergie — réveil d'une cellule de capacité : par la rApp (O1) ou par la cellule voisine (XnAP Cell Activation)",
+    description: "Le matin, la cellule de capacité doit être en service avant que la demande ne reprenne. Le réveil vient soit de la rApp, qui l'a programmé d'après sa prévision (O1), soit de la cellule de couverture, qui se charge et demande l'activation par Xn. Le CU réactive la cellule dans le DU (F1AP) ; elle émet de nouveau SSB et SIB1, et les UE peuvent y être transférés. Choisissez le déclencheur avec le sélecteur de variante.",
+    nodes: ["UE", "ODU", "GNBCV", "CUCP", "E2T", "XKPM", "SMO"],
+    steps: [
+      self("SMO", "rApp énergie : réveil programmé", "05:45 : la prévision annonce la reprise à 06:00 ; la rApp réveille la cellule avec la marge prévue.", { id: "rv-decision", params: { "rApp économie d'énergie": { "Reprise prévue": "06:00", "Temps de réveil mesuré": "4 min (amplificateur, puis cellule)", "Heure de réveil": "05:45" } }, variants: PAR_RAPP }),
+      o1("SMO", "CUCP", "O1 NETCONF <edit-config> energySavingControl = toBeNotEnergySaving", { id: "rv-o1", desc: "La rApp demande la fin de l'économie d'énergie.", params: { NETCONF: { "Opération": "edit-config", "Objet géré": "NRCellCU=1", "CESManagementFunction.energySavingControl": "toBeNotEnergySaving" } }, variants: PAR_RAPP }),
+      self("GNBCV", "Cellule de couverture : surcharge", "05:20 : un événement imprévu charge la cellule de couverture au-delà de son seuil.", { id: "rv-surcharge", params: { "gNB 424, PCI 7": { "PRB occupés": "88 % (seuil d'activation 70 %)", "UE en RRC_CONNECTED": "41" } }, variants: PAR_VOISIN }),
+      xn("GNBCV", "CUCP", "XnAP CELL ACTIVATION REQUEST", { id: "rv-xnreq", desc: "La voisine demande le réveil de la cellule de capacité qu'elle sait désactivée.", params: { XnAP: { "Procedure Code": "11 (cellActivation)", "Served Cells To Activate": { "NR CGI": "001-01 / " + NCI } } }, variants: PAR_VOISIN }),
+      f1("CUCP", "ODU", "F1AP GNB-CU CONFIGURATION UPDATE (Cells to be Activated)", { id: "rv-f1", desc: "Le CU demande au DU de remettre la cellule en service.", params: { F1AP: { "Procedure Code": "20 (gNBCUConfigurationUpdate)", "Transaction ID": "18", "Cells to be Activated List": { "NR CGI": "001-01 / " + NCI, "NR PCI": "1" } } } }),
+      self("ODU", "DU : réveil de la radio", "L'amplificateur est rallumé et stabilisé avant que la cellule ne réémette.", { id: "rv-radio", params: { "O-DU / O-RU": { "Amplificateur": "rallumé, stable après 3 min 40 s", "SSB, SIB1": "émis de nouveau", "Puissance (modèle EARTH)": "≈ 225 W → ≈ 390 W à vide" } } }),
+      f1("ODU", "CUCP", "F1AP GNB-CU CONFIGURATION UPDATE ACKNOWLEDGE", { id: "rv-f1ack", desc: "Le DU confirme : la cellule est en service.", params: { F1AP: { "Transaction ID": "18", "Cells Failed to be Activated List": "vide" } } }),
+      f1("ODU", "CUCP", "F1AP GNB-DU CONFIGURATION UPDATE (Cells Status)", { id: "rv-statut", desc: "Le DU annonce l'état de la cellule.", params: { F1AP: { "Procedure Code": "7 (gNBDUConfigurationUpdate)", "Cells Status List": { "NR CGI": "001-01 / " + NCI, "Service Status": "in-service" } } } }),
+      xn("CUCP", "GNBCV", "XnAP CELL ACTIVATION RESPONSE", { desc: "La voisine apprend que la cellule est active ; elle peut y transférer des UE.", params: { XnAP: { "Activated Served Cells": "001-01 / " + NCI } }, variants: { "Prévision de la rApp (O1)": { msg: "XnAP NG-RAN NODE CONFIGURATION UPDATE (cellule réactivée)", params: { XnAP: { "Served Cells To Modify": { "Old NR CGI": "001-01 / " + NCI, "Deactivation Indication": "absent (cellule active)" } } } } } }),
+      o1("CUCP", "SMO", "O1 VES : notifyAttributeValueChanges energySavingState = isNotEnergySaving", { id: "rv-notif", desc: "Le SMO enregistre la fin de la veille et sa durée.", params: { VES: { "domain": "notification", "changeIdentifier": "NRCellCU=1", "energySavingState": "isNotEnergySaving", "Durée de la veille": "4 h 15 min" } } }),
+      e2x("ODU", "XKPM", "E2AP RIC INDICATION (reprise)", "12050 RIC_INDICATION", { id: "rv-kpm", path: ["ODU", "E2T", "XKPM"], desc: "Les mesures reprennent : la cellule sert de nouveau du trafic.", params: { "E2SM-KPM": { "RRU.PrbUsedDl": "9 (sur 52)", "DRB.UEThpDl": "4 210 kbit/s", "RRC.ConnMean": "3" } } }),
+    ],
+  });
 })();

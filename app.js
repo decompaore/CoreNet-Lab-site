@@ -42,7 +42,7 @@
     { nom: 'SGsAP', c: '#38bdf8', p: ['SGSAP'] },
     { nom: 'SIP / HTTP2 (SBI)', c: '#22d3ee', p: ['SIP', 'HTTP2'] },
     { nom: 'DNS', c: '#c084fc', p: ['DNS'] },
-    { nom: 'RAN désagrégé et RIC (F1AP, E1AP, E2AP, A1, RMR)', c: '#f87171', p: ['F1AP', 'E1AP', 'E2AP', 'A1AP', 'RMR', 'REST'] },
+    { nom: 'RAN désagrégé et RIC (F1AP, E1AP, E2AP, A1, O1, RMR)', c: '#f87171', p: ['F1AP', 'E1AP', 'E2AP', 'A1AP', 'O1', 'RMR', 'REST'] },
     { nom: 'Plan usager', c: '#94a3b8', p: ['GTPU', 'VOICE', 'IUUP'] },
     { nom: 'Traitement interne', c: '#64748b', p: ['INTERNAL'] },
   ];

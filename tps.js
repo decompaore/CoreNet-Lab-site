@@ -7391,6 +7391,198 @@
     }
    }
   ]
+ },
+ {
+  "id": "tp-35-oran-reveil",
+  "workflowId": "5g-oran-es-reveil",
+  "level": "Avancé",
+  "title": "TP 35 — Chaque matin, la cellule de capacité se réveille trop tard",
+  "mission": "Depuis lundi, les abonnés du site Campus se plaignent chaque matin entre 6 h et 6 h 30 : le débit s'effondre. La nuit, la cellule de capacité est mise en veille par la rApp d'économie d'énergie, comme depuis des mois. Vendredi, l'équipe énergie a branché l'automate du site sur l'alimentation des radios « pour gagner encore quelques watts la nuit ». À 6 h 30, le technicien de permanence relance la cellule à la main et tout rentre dans l'ordre. Rejouez le réveil de ce matin, identifiez l'étape en défaut, la cause et la correction.",
+  "questions": [
+   {
+    "type": "step",
+    "q": "À quelle étape le réveil échoue-t-il ?",
+    "points": 25
+   },
+   {
+    "q": "Quel constat explique les plaintes de 6 h à 6 h 30 ?",
+    "options": [
+     "La rApp n'a pas envoyé la demande de réveil",
+     "Le DU n'a pas pu réactiver la cellule (Cells Failed to be Activated, cell-not-available) : elle est restée éteinte et la cellule de couverture a porté seule la reprise du trafic, saturée",
+     "La cellule voisine a refusé de transférer ses UE",
+     "Le CU a perdu le lien F1 avec le DU"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle est l'origine du problème ?",
+    "options": [
+     "Depuis que l'automate coupe l'alimentation de l'O-RU, le réveil prend près de 5 min (démarrage et calibration) ; la rApp réveille toujours 1 min avant la reprise, ne vérifie pas le résultat et ne réessaie pas",
+     "L'automate a déréglé la fréquence de la cellule",
+     "La rApp a endormi la cellule alors que des UE y étaient connectés",
+     "Le modèle de prévision de la rApp a mal appris la reprise de 6 h"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle action corrective proposez-vous ?",
+    "options": [
+     "Supprimer la mise en veille de nuit",
+     "Augmenter le seuil d'activation de la cellule de couverture",
+     "Mesurer le temps de réveil réel de chaque profondeur de sommeil et programmer le réveil avec ce temps plus une marge ; faire vérifier par la rApp l'état de la cellule (energySavingState, Cells Status) et réessayer ; coordonner l'automate du site avec la rApp",
+     "Remplacer l'O-RU"
+    ],
+    "points": 25
+   }
+  ],
+  "hints": [
+   "La demande de réveil a-t-elle été envoyée à temps ? Qu'a répondu le DU ?",
+   "Comparez l'heure du réveil, le temps de réveil retenu par la rApp et le temps réel de démarrage de la radio."
+  ],
+  "integre": true,
+  "steps": [
+   {
+    "id": "e1",
+    "from": "SMO",
+    "to": "SMO",
+    "msg": "rApp énergie : réveil programmé",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "05:45 : la prévision annonce la reprise à 06:00 ; la rApp réveille la cellule avec la marge prévue.",
+    "params": {
+     "rApp économie d'énergie": {
+      "Reprise prévue": "06:00",
+      "Temps de réveil mesuré": "4 min (amplificateur, puis cellule)",
+      "Heure de réveil": "05:59",
+      "Temps de réveil retenu": "1 min (mesuré en mars, amplificateur seul)"
+     }
+    }
+   },
+   {
+    "id": "e2",
+    "from": "SMO",
+    "to": "CUCP",
+    "msg": "O1 NETCONF <edit-config> energySavingControl = toBeNotEnergySaving",
+    "iface": "O1 (NETCONF / VES)",
+    "proto": "O1",
+    "stack": "NETCONF sur SSH (YANG 3GPP TS 28.541) — notifications VES (HTTP / JSON)",
+    "desc": "La rApp demande la fin de l'économie d'énergie.",
+    "params": {
+     "NETCONF": {
+      "Opération": "edit-config",
+      "Objet géré": "NRCellCU=1",
+      "CESManagementFunction.energySavingControl": "toBeNotEnergySaving"
+     }
+    }
+   },
+   {
+    "id": "e3",
+    "from": "CUCP",
+    "to": "ODU",
+    "msg": "F1AP GNB-CU CONFIGURATION UPDATE (Cells to be Activated)",
+    "iface": "F1-C (F1AP)",
+    "proto": "F1AP",
+    "stack": "SCTP 38472 / F1AP (TS 38.473)",
+    "desc": "Le CU demande au DU de remettre la cellule en service.",
+    "params": {
+     "F1AP": {
+      "Procedure Code": "20 (gNBCUConfigurationUpdate)",
+      "Transaction ID": "18",
+      "Cells to be Activated List": {
+       "NR CGI": "001-01 / 0x00066C000 (gNB 411 = 0x19B sur 22 bits, cellule 0)",
+       "NR PCI": "1"
+      }
+     }
+    }
+   },
+   {
+    "id": "e4",
+    "from": "ODU",
+    "to": "ODU",
+    "msg": "DU : réveil de la radio",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Le DU tente de rallumer la radio.",
+    "params": {
+     "O-DU / O-RU": {
+      "Amplificateur": "rallumé, stable après 3 min 40 s",
+      "SSB, SIB1": "non émis à 05:59:10",
+      "Puissance (modèle EARTH)": "≈ 225 W → ≈ 390 W à vide",
+      "Alimentation de l'O-RU": "coupée par l'automate du site à 01:35 (sommeil profond), rétablie à 05:59:02",
+      "Démarrage de l'O-RU": "chargement du logiciel et calibration : prêt à 06:03:50"
+     }
+    }
+   },
+   {
+    "id": "e5",
+    "from": "ODU",
+    "to": "CUCP",
+    "msg": "F1AP GNB-CU CONFIGURATION UPDATE ACKNOWLEDGE",
+    "iface": "F1-C (F1AP)",
+    "proto": "F1AP",
+    "stack": "SCTP 38472 / F1AP (TS 38.473)",
+    "desc": "Réponse du DU à la demande de réactivation.",
+    "params": {
+     "F1AP": {
+      "Transaction ID": "18",
+      "Cells Failed to be Activated List": {
+       "NR CGI": "001-01 / 0x00066C000",
+       "Cause": "radioNetwork : cell-not-available"
+      }
+     }
+    }
+   },
+   {
+    "id": "e6",
+    "from": "CUCP",
+    "to": "SMO",
+    "msg": "O1 VES : notifyAttributeValueChanges energySavingState = isEnergySaving",
+    "iface": "O1 (NETCONF / VES)",
+    "proto": "O1",
+    "stack": "NETCONF sur SSH (YANG 3GPP TS 28.541) — notifications VES (HTTP / JSON)",
+    "desc": "Le CU remonte l'état de la cellule au SMO.",
+    "params": {
+     "VES": {
+      "domain": "notification",
+      "changeIdentifier": "NRCellCU=1",
+      "energySavingState": "isEnergySaving",
+      "eventTime": "05:59:12"
+     }
+    }
+   },
+   {
+    "id": "e7",
+    "from": "SMO",
+    "to": "SMO",
+    "msg": "rApp énergie : journal",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Journal de la rApp ce matin.",
+    "params": {
+     "Journal de la rApp": {
+      "05:59:00": "réveil programmé de NRCellCU=1 (reprise prévue 06:00)",
+      "05:59:12": "état reçu : isEnergySaving (ignoré : seul le succès de l'écriture NETCONF est vérifié)",
+      "Nouvelle tentative": "aucune"
+     }
+    }
+   },
+   {
+    "id": "e8",
+    "from": "GNBCV",
+    "to": "GNBCV",
+    "msg": "Cellule de couverture : charge",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Compteurs de la cellule voisine entre 6 h et 6 h 30.",
+    "params": {
+     "gNB 424, PCI 7": {
+      "PRB occupés": "97 à 100 %",
+      "UE en RRC_CONNECTED": "58",
+      "Cell Activation Request vers PCI 1": "refusée (cellule non disponible)"
+     }
+    }
+   }
+  ]
  }
 ];
 
