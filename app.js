@@ -86,6 +86,7 @@
       { cat: 'Network slicing', items: ['5g-slice-reg', '5g-slice-pdu', '5g-slice-nssaa', '5g-slice-nsacf'] },
       { cat: 'Open RAN', items: ['5g-oran-demarrage', '5g-oran-attach', '5g-oran-e2setup', '5g-oran-kpm', '5g-oran-rc', '5g-oran-boucle', '5g-oran-es-veille', '5g-oran-es-reveil'] },
       { cat: 'Sécurité 5G', items: ['5g-sec-oauth', '5g-sec-intrus'] },
+      { cat: 'Edge et réseau privé', items: ['5g-mec-ulcl', '5g-mec-coupure'] },
       { cat: 'Itinérance internationale', items: ['5g-itn-reg', '5g-itn-pdu', '5g-sor', '5g-itn-vonr', '5g-itn-sms'] },
       { cat: 'Interconnexion nationale', items: ['5g-icx-vonr'] },
     ],

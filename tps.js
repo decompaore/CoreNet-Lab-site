@@ -7929,6 +7929,491 @@
     }
    }
   ]
+ },
+ {
+  "id": "tp-37-edge-filtre",
+  "workflowId": "5g-mec-ulcl",
+  "level": "Avancé",
+  "title": "TP 37 — Depuis la maintenance de samedi, les robots de la ligne 3 s'arrêtent en défaut de communication",
+  "mission": "L'usine pilote ses robots depuis une application de contrôle installée sur le site : une consigne toutes les 10 ms, et un robot s'arrête en sécurité s'il attend une réponse plus de 10 ms (chien de garde). Grâce à l'ULCL posé l'an dernier, la boucle tenait en 4 ms. Samedi, l'équipe informatique de l'usine a redéployé l'application sur un nouveau serveur du site ; le réseau 5G n'a pas été touché. Depuis lundi, les robots de la ligne 3 s'arrêtent sans cesse. Rejouez la mise en place de la sortie locale telle qu'elle est configurée aujourd'hui, trouvez où le trafic part et pourquoi.",
+  "questions": [
+   {
+    "type": "step",
+    "q": "À quelle étape le défaut se manifeste-t-il ?",
+    "points": 25
+   },
+   {
+    "q": "Quel constat explique les arrêts des robots ?",
+    "options": [
+     "La radio du site est saturée : les consignes attendent leur créneau",
+     "Les consignes ne sortent plus localement : le classificateur du site les envoie au cœur central par N9 (PDR 2), d'où un aller-retour de 47 ms",
+     "L'UPF du site est en panne : les sessions sont ancrées au cœur",
+     "Le PCF a refusé la demande d'influence de trafic de l'AF"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle est l'origine du problème ?",
+    "options": [
+     "La demande d'influence de trafic filtre toujours l'ancienne adresse de l'application (172.22.0.71) : depuis son redéploiement sur 172.22.0.61, plus aucune consigne ne correspond au PDR 1",
+     "Le lien entre l'usine et le cœur central s'est dégradé samedi",
+     "Le certificat de la plateforme MEC a expiré : la NEF refuse ses demandes",
+     "La DNAI de l'usine a été renommée par l'opérateur"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle action corrective proposez-vous ?",
+    "options": [
+     "Porter le chien de garde des robots à 60 ms",
+     "Retirer l'ULCL et ancrer toute la session sur l'UPF du site",
+     "Mettre à jour la souscription d'influence (nouvelle adresse, ou un nom plutôt qu'une adresse), l'inscrire dans la procédure de redéploiement et superviser la part du trafic sortant localement (compteurs du PDR 1)",
+     "Redémarrer le SMF pour qu'il recalcule les règles"
+    ],
+    "points": 25
+   }
+  ],
+  "hints": [
+   "Par où passent les consignes ? Quelle règle du classificateur leur est appliquée ?",
+   "Comparez l'adresse filtrée dans la demande de l'AF avec l'adresse actuelle de l'application."
+  ],
+  "integre": true,
+  "steps": [
+   {
+    "id": "e1",
+    "from": "UE",
+    "to": "APP_C",
+    "msg": "Boucle de commande — par le cœur central",
+    "iface": "NR-Uu ↔ N3 ↔ N6",
+    "proto": "GTPU",
+    "stack": "IP / GTP-U / UDP 2152",
+    "path": [
+     "UE",
+     "GNB",
+     "UPF_E",
+     "WAN",
+     "UPF_C",
+     "APP_C"
+    ],
+    "desc": "Avant : la seule ancre de la session est l'UPF central. Chaque consigne fait l'aller-retour jusqu'au cœur.",
+    "params": {
+     "Session": {
+      "SUPI": "imsi-001011234567895",
+      "DNN": "internet",
+      "Adresse de l'UE": "192.168.100.2",
+      "Ancre (PSA)": "UPF central 172.22.0.8"
+     },
+     "Mesure (TP réel, lien de 20 ms)": {
+      "aller-retour médian": "23,5 ms",
+      "99e centile": "30 ms",
+      "consignes hors budget (10 ms)": "100 %"
+     }
+    }
+   },
+   {
+    "id": "e2",
+    "from": "AF",
+    "to": "NEF",
+    "msg": "Nnef_TrafficInfluence_Create",
+    "iface": "N33 (Nnef)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TCP — SBI (JSON)",
+    "desc": "La plateforme MEC demande que le trafic des automates vers son application sorte au point d'accès local de l'usine (DNAI). Elle s'abonne aussi aux changements de chemin.",
+    "params": {
+     "HTTP2": {
+      ":method": "POST",
+      ":path": "/3gpp-traffic-influence/v1/mec-usine/subscriptions",
+      "authorization": "Bearer eyJ… (jeton OAuth 2.0 de l'AF)"
+     },
+     "TrafficInfluSub (TS 29.522)": {
+      "afAppId": "controle-robots",
+      "dnn": "internet",
+      "snssai": "SST 1",
+      "anyUeInd": "true (tous les automates de l'usine)",
+      "trafficFilters": "flowId 1 : permit out ip from 172.22.0.71 to any",
+      "trafficRoutes": "dnai usine-nord — routeInfo 172.22.0.61",
+      "subscribedEvents": "UP_PATH_CHANGE",
+      "notificationDestination": "https://mec.usine/notifications"
+     }
+    }
+   },
+   {
+    "id": "e3",
+    "from": "NEF",
+    "to": "UDR",
+    "msg": "Nudr_DM_Create (application-data/influenceData)",
+    "iface": "N37 (Nudr)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TCP — SBI (JSON)",
+    "desc": "La NEF a authentifié l'AF et vérifié qu'elle a le droit d'agir sur ce DNN et cette tranche. Elle range la demande dans l'UDR (anyUeInd : la demande vaut pour tous les abonnés concernés).",
+    "params": {
+     "HTTP2": {
+      ":method": "PUT",
+      ":path": "/nudr-dr/v1/application-data/influenceData/controle-robots-1"
+     },
+     "TrafficInfluData (TS 29.519)": {
+      "dnn": "internet",
+      "snssai": "SST 1",
+      "trafficFilters": "permit out ip from 172.22.0.61 to any",
+      "trafficRoutes": "dnai usine-nord",
+      "upPathChgNotifUri": "NEF → AF"
+     }
+    }
+   },
+   {
+    "id": "e4",
+    "from": "NEF",
+    "to": "AF",
+    "msg": "201 Created",
+    "iface": "N33 (Nnef)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TCP — SBI (JSON)",
+    "desc": "La demande est enregistrée.",
+    "params": {
+     "HTTP2": {
+      ":status": "201",
+      "location": "/3gpp-traffic-influence/v1/mec-usine/subscriptions/1"
+     }
+    }
+   },
+   {
+    "id": "e5",
+    "from": "UDR",
+    "to": "PCF",
+    "msg": "Nudr_DM_Notify (influenceData)",
+    "iface": "N36 (Nudr)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TCP — SBI (JSON)",
+    "desc": "Le PCF s'était abonné aux données d'influence de ce DNN : l'UDR le prévient.",
+    "params": {
+     "DataChangeNotify": {
+      "resUri": "/application-data/influenceData/controle-robots-1",
+      "trafficRoutes": "dnai usine-nord"
+     }
+    }
+   },
+   {
+    "id": "e6",
+    "from": "PCF",
+    "to": "PCF",
+    "msg": "PCF : règle de routage du trafic",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Le PCF traduit la demande en règle PCC : un filtre de flux et une décision de routage vers la DNAI du site, pour chaque session concernée.",
+    "params": {
+     "Règle PCC": {
+      "pccRuleId": "edge-controle-robots",
+      "flowInfos": "permit out ip from 172.22.0.71 to any",
+      "precedence": "50"
+     },
+     "trafficControlDecs": {
+      "routeToLocs": "dnai usine-nord (routeInfo 172.22.0.61)",
+      "upPathChgEvent": "notifier l'AF (early et late)"
+     }
+    }
+   },
+   {
+    "id": "e7",
+    "from": "PCF",
+    "to": "SMF",
+    "msg": "Npcf_SMPolicyControl_UpdateNotify",
+    "iface": "N7 (Npcf)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TCP — SBI (JSON)",
+    "desc": "Le PCF pousse la nouvelle règle à la session de l'automate.",
+    "params": {
+     "HTTP2": {
+      ":method": "POST",
+      ":path": "/nsmf-policy/v1/sm-policies/1/update"
+     },
+     "SmPolicyDecision": {
+      "pccRules": "edge-controle-robots",
+      "traffContDecs": "routeToLocs [usine-nord]"
+     }
+    }
+   },
+   {
+    "id": "e8",
+    "from": "SMF",
+    "to": "SMF",
+    "msg": "SMF : choix d'un ULCL et d'une ancre locale",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Pour sortir à la DNAI demandée, le SMF choisit un UPF qui la sert. Il l'insère dans la session comme classificateur montant (ULCL) et seconde ancre (PSA2) ; l'UPF central reste l'ancre principale.",
+    "params": {
+     "SMF": {
+      "DNAI demandée": "usine-nord",
+      "UPF qui la sert": "upf-site 172.22.0.60",
+      "Rôles": "ULCL + PSA2 (même UPF)",
+      "Ancre principale (PSA1)": "UPF central 172.22.0.8 — inchangée : l'adresse de l'UE ne change pas"
+     }
+    }
+   },
+   {
+    "id": "e9",
+    "from": "SMF",
+    "to": "UPF_E",
+    "msg": "PFCP SESSION ESTABLISHMENT REQUEST (ULCL + PSA2)",
+    "iface": "N4 (PFCP)",
+    "proto": "PFCP",
+    "stack": "UDP 8805 / PFCP (TS 29.244)",
+    "desc": "Règles du classificateur : en montant, ce qui va vers l'application sort localement (N6) ; tout le reste part vers l'UPF central par N9. En descendant, les deux flux sont renvoyés vers le gNodeB.",
+    "params": {
+     "PFCP": {
+      "Create PDR 1 (montant, local)": "source N3, SDF filter « permit out ip from 172.22.0.71 to any » (sens montant : vers 172.22.0.71), précédence 50 → FAR 1",
+      "FAR 1": "forward → N6 local (réseau de l'usine)",
+      "Create PDR 2 (montant, reste)": "source N3, sans filtre, précédence 255 → FAR 2",
+      "FAR 2": "forward → N9, GTP-U vers 172.22.0.8",
+      "Create PDR 3 / 4 (descendant)": "source N6 local / N9 → FAR 3 (vers le gNodeB, une fois connu)",
+      "F-TEID N3 (ULCL)": "172.22.0.60 / 0x00000c41"
+     }
+    }
+   },
+   {
+    "id": "e10",
+    "from": "UPF_E",
+    "to": "SMF",
+    "msg": "PFCP SESSION ESTABLISHMENT RESPONSE",
+    "iface": "N4 (PFCP)",
+    "proto": "PFCP",
+    "stack": "UDP 8805 / PFCP (TS 29.244)",
+    "desc": "Le classificateur est prêt.",
+    "params": {
+     "PFCP": {
+      "Cause": "Request accepted",
+      "F-TEID N3": "172.22.0.60 / 0x00000c41",
+      "F-TEID N9": "172.22.0.60 / 0x00000c42"
+     }
+    }
+   },
+   {
+    "id": "e11",
+    "from": "SMF",
+    "to": "UPF_C",
+    "msg": "PFCP SESSION MODIFICATION REQUEST",
+    "iface": "N4 (PFCP)",
+    "proto": "PFCP",
+    "stack": "UDP 8805 / PFCP (TS 29.244)",
+    "desc": "L'ancre centrale renvoie désormais le trafic descendant vers le classificateur du site (N9) au lieu du gNodeB.",
+    "params": {
+     "PFCP": {
+      "Update FAR (descendant)": "Outer header creation : GTP-U 172.22.0.60 / 0x00000c42 (N9)",
+      "Update PDR (montant)": "source N9 (depuis l'ULCL)"
+     }
+    }
+   },
+   {
+    "id": "e12",
+    "from": "UPF_C",
+    "to": "SMF",
+    "msg": "PFCP SESSION MODIFICATION RESPONSE",
+    "iface": "N4 (PFCP)",
+    "proto": "PFCP",
+    "stack": "UDP 8805 / PFCP (TS 29.244)",
+    "desc": "Ancre centrale à jour.",
+    "params": {
+     "PFCP": {
+      "Cause": "Request accepted"
+     }
+    }
+   },
+   {
+    "id": "e13",
+    "from": "SMF",
+    "to": "AMF",
+    "msg": "Namf_Communication_N1N2MessageTransfer (N2 SM : nouveau tunnel montant)",
+    "iface": "N11 (Nsmf)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TCP — SBI (JSON)",
+    "desc": "Le gNodeB doit maintenant envoyer le trafic montant au classificateur du site. L'UE n'est pas prévenu : sa session et son adresse ne changent pas.",
+    "params": {
+     "N1N2MessageTransferReqData": {
+      "n2InfoContainer": "PDU Session Resource Modify Request Transfer",
+      "UL NG-U UP TNL Information": "172.22.0.60 / 0x00000c41"
+     }
+    }
+   },
+   {
+    "id": "e14",
+    "from": "AMF",
+    "to": "GNB",
+    "msg": "NGAP PDU SESSION RESOURCE MODIFY REQUEST",
+    "iface": "N2 (NGAP)",
+    "proto": "NGAP",
+    "stack": "SCTP / NGAP (TS 38.413)",
+    "desc": "Nouveau point d'arrivée du tunnel montant.",
+    "params": {
+     "NGAP": {
+      "PDU Session ID": "1",
+      "UL NG-U UP TNL Information": "GTP-U 172.22.0.60 / 0x00000c41"
+     }
+    }
+   },
+   {
+    "id": "e15",
+    "from": "GNB",
+    "to": "AMF",
+    "msg": "NGAP PDU SESSION RESOURCE MODIFY RESPONSE",
+    "iface": "N2 (NGAP)",
+    "proto": "NGAP",
+    "stack": "SCTP / NGAP (TS 38.413)",
+    "desc": "Le gNodeB a basculé.",
+    "params": {
+     "NGAP": {
+      "PDU Session ID": "1",
+      "DL NG-U UP TNL Information": "GTP-U 172.22.0.23 / 0x00000001 (inchangé)"
+     }
+    }
+   },
+   {
+    "id": "e16",
+    "from": "AMF",
+    "to": "SMF",
+    "msg": "Nsmf_PDUSession_UpdateSMContext",
+    "iface": "N11 (Nsmf)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TCP — SBI (JSON)",
+    "desc": "Retour du gNodeB transmis au SMF.",
+    "params": {
+     "SmContextUpdateData": {
+      "n2SmInfoType": "PDU_RES_MOD_RSP"
+     }
+    }
+   },
+   {
+    "id": "e17",
+    "from": "SMF",
+    "to": "UPF_E",
+    "msg": "PFCP SESSION MODIFICATION REQUEST (tunnel descendant)",
+    "iface": "N4 (PFCP)",
+    "proto": "PFCP",
+    "stack": "UDP 8805 / PFCP (TS 29.244)",
+    "desc": "Le classificateur connaît le gNodeB : la session est complète.",
+    "params": {
+     "PFCP": {
+      "Update FAR 3 (descendant)": "Outer header creation : GTP-U 172.22.0.23 / 0x00000001"
+     }
+    }
+   },
+   {
+    "id": "e18",
+    "from": "SMF",
+    "to": "NEF",
+    "msg": "Nsmf_EventExposure_Notify (UP_PATH_CH)",
+    "iface": "N29 (Nsmf)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TCP — SBI (JSON)",
+    "desc": "Le chemin a changé : le SMF prévient la NEF, qui transmet à l'AF. L'application sait que les automates de l'usine sortent désormais chez elle (et peut, par exemple, transférer leur contexte).",
+    "params": {
+     "EventNotification": {
+      "event": "UP_PATH_CH",
+      "dnaiChgType": "PERMANENT",
+      "sourceDnai": "(aucune : ancre centrale)",
+      "targetDnai": "usine-nord",
+      "ueIpv4Addr": "192.168.100.2"
+     }
+    }
+   },
+   {
+    "id": "e19",
+    "from": "NEF",
+    "to": "AF",
+    "msg": "Nnef_TrafficInfluence_Notify (UP_PATH_CHANGE)",
+    "iface": "N33 (Nnef)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TCP — SBI (JSON)",
+    "desc": "Notification relayée à la plateforme MEC.",
+    "params": {
+     "EventNotification": {
+      "afTransId": "1",
+      "dnaiChgType": "PERMANENT",
+      "targetDnai": "usine-nord",
+      "ueIpv4Addr": "192.168.100.2"
+     }
+    }
+   },
+   {
+    "id": "e20",
+    "from": "UE",
+    "to": "APP_E",
+    "msg": "Boucle de commande — détour par le cœur central",
+    "iface": "NR-Uu ↔ N3 ↔ N9 ↔ N6 ↔ lien du site",
+    "proto": "GTPU",
+    "stack": "IP / GTP-U / UDP 2152",
+    "path": [
+     "UE",
+     "GNB",
+     "UPF_E",
+     "WAN",
+     "UPF_C",
+     "WAN",
+     "APP_E"
+    ],
+    "desc": "Trajet des consignes de la ligne 3 vers l'application de contrôle, relevé lundi.",
+    "params": {
+     "Classificateur du site": {
+      "Destination": "172.22.0.61",
+      "PDR appliqué": "2 (sans filtre) → N9 vers 172.22.0.8"
+     },
+     "Mesure (sonde de la ligne 3)": {
+      "aller-retour médian": "47 ms",
+      "99e centile": "58 ms",
+      "consignes hors budget (10 ms)": "100 %"
+     }
+    }
+   },
+   {
+    "id": "e21",
+    "from": "UPF_E",
+    "to": "UPF_E",
+    "msg": "UPF du site : compteurs des règles de la session",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Relevé fait par l'exploitant sur l'UPF du site (compteurs d'usage par PDR).",
+    "params": {
+     "PDR 1 (filtre de l'application, sortie locale)": {
+      "paquets depuis lundi": "0"
+     },
+     "PDR 2 (sans filtre, vers N9)": {
+      "paquets depuis lundi": "31 412 880"
+     },
+     "Avant samedi (même relevé)": {
+      "PDR 1": "≈ 99 % des paquets",
+      "PDR 2": "≈ 1 %"
+     }
+    }
+   },
+   {
+    "id": "e22",
+    "from": "AF",
+    "to": "AF",
+    "msg": "Plateforme MEC : inventaire de l'application de contrôle",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Historique de déploiement de l'application, côté usine.",
+    "params": {
+     "controle-robots": {
+      "jusqu'à samedi": "serveur srv-ligne-a — 172.22.0.71",
+      "depuis samedi 14 h": "serveur srv-ligne-b — 172.22.0.61",
+      "souscription d'influence de trafic (NEF)": "créée l'an dernier, jamais modifiée"
+     }
+    }
+   },
+   {
+    "id": "e23",
+    "from": "AF",
+    "to": "AF",
+    "msg": "Supervision : alertes en cours",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "État des alertes de la supervision edge.",
+    "params": {
+     "BoucleUsineHorsBudget": "active depuis lundi 06:02",
+     "UPFSiteAbsent, LienSiteCoupe": "inactives",
+     "Lien site ↔ cœur central": "22 ms aller-retour, normal"
+    }
+   }
+  ]
  }
 ];
 
