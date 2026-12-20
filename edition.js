@@ -10,7 +10,7 @@
   const auteur = { nom: 'Hassami COMPAORE', email: 'decompaore@gmail.com', tel: '+226 79 00 03 04' };
   auteur.signature = `${auteur.nom} · ${auteur.email} · Tél. / WhatsApp : ${auteur.tel}`;
   // Numéro de version (étiquette git vX.Y.Z)
-  const numero = '0.15.0';
+  const numero = '0.16.0';
   // Parcours : 'master' (module Interconnexion Master / Ingénieur inclus) ou 'licence'.
   // outils/paquets.js écrit 'licence' dans le paquet élève Licence.
   global.CNLEdition = { role: 'eleve', parcours: 'licence', numero, auteur };

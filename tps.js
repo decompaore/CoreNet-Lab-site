@@ -7583,6 +7583,352 @@
     }
    }
   ]
+ },
+ {
+  "id": "tp-36-sba-jeton",
+  "workflowId": "5g-sec-oauth",
+  "level": "Avancé",
+  "title": "TP 36 — Plus aucun abonné ne s'enregistre depuis le changement de disque de la NRF",
+  "mission": "Mardi, l'équipe sécurité a posé la micro-segmentation du cœur : la matrice des flux a été apprise pendant deux minutes, relue, puis appliquée ; tout fonctionnait. Hier à 22 h, le serveur dédié de la NRF a été arrêté pour changer un disque, puis redémarré. Depuis ce matin, aucun abonné ne parvient à s'enregistrer (Registration Reject, cause #111) ; ceux qui étaient déjà enregistrés gardent leur service. Les journaux de la NRF ne montrent aucune erreur et l'audit de sécurité est entièrement « PROTÉGÉ ». Rejouez l'authentification d'un abonné, identifiez l'étape en défaut, la cause et la correction.",
+  "questions": [
+   {
+    "type": "step",
+    "q": "À quelle étape l'authentification échoue-t-elle ?",
+    "points": 25
+   },
+   {
+    "q": "Quel constat explique les refus ?",
+    "options": [
+     "La NRF refuse de délivrer un jeton à l'AUSF",
+     "Le certificat de l'AUSF a expiré : la session TLS avec l'UDM est refusée",
+     "L'UDM rejette le jeton de l'AUSF parce qu'il est déjà expiré à sa réception (401 invalid_token) : la NRF l'a daté d'une heure trop tôt",
+     "La portée du jeton ne comprend pas nudm-ueau"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle est l'origine du problème ?",
+    "options": [
+     "Redémarrée, la NRF a pris l'heure de son horloge matérielle réglée en heure locale (1 h d'écart) ; NTP ne l'a pas corrigée : la segmentation bloque UDP 123, absent de la matrice apprise en 2 min, et l'alerte de refus a été mise en silence",
+     "Le changement de disque a effacé la clé de signature des jetons",
+     "L'UDM n'a plus la clé publique de la NRF",
+     "Un intrus a remplacé la NRF"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle action corrective proposez-vous ?",
+    "options": [
+     "Allonger la durée de vie des jetons à 24 h",
+     "Désactiver la vérification des jetons dans l'UDM jusqu'à nouvel ordre",
+     "Retirer la micro-segmentation",
+     "Ajouter à la matrice, après relecture, les flux rares mais nécessaires (NTP, DNS, sauvegardes, certificats) ; régler l'horloge matérielle en UTC ; superviser le décalage d'horloge des fonctions ; traiter les alertes de refus au lieu de les taire"
+    ],
+    "points": 25
+   }
+  ],
+  "hints": [
+   "Quelle fonction refuse, et avec quel code d'erreur ? Que dit l'en-tête www-authenticate ?",
+   "Comparez l'heure d'émission du jeton, son échéance et l'heure de l'UDM. Pourquoi l'horloge de la NRF n'a-t-elle pas été corrigée ?"
+  ],
+  "integre": true,
+  "steps": [
+   {
+    "id": "e1",
+    "from": "AMF",
+    "to": "AUSF",
+    "msg": "Nausf_UEAuthentication_Authenticate (SUCI)",
+    "iface": "N12 (Nausf)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TLS 1.3 mutuel / TCP — SBI (JSON)",
+    "desc": "Un abonné s'enregistre : l'AMF demande son authentification à l'AUSF. Ce flux est lui-même protégé de la même façon (TLS mutuel, jeton de l'AMF pour nausf-auth).",
+    "params": {
+     "HTTP2": {
+      ":method": "POST",
+      ":path": "/nausf-auth/v1/ue-authentications",
+      "authorization": "Bearer eyJ… (jeton de l'AMF, portée nausf-auth)"
+     },
+     "AuthenticationInfo": {
+      "supiOrSuci": "suci-0-001-01-0000-1-1-7f31759e…c6a0a61b",
+      "servingNetworkName": "5G:mnc001.mcc001.3gppnetwork.org"
+     }
+    }
+   },
+   {
+    "id": "e2",
+    "from": "AUSF",
+    "to": "NRF",
+    "msg": "TLS 1.3 ClientHello → ServerHello, Certificate, CertificateRequest",
+    "iface": "Nnrf",
+    "proto": "TLS",
+    "stack": "TLS 1.3 (RFC 8446) / TCP 7777",
+    "desc": "L'AUSF ouvre une session TLS avec la NRF. La NRF présente son certificat et exige celui du client (TLS mutuel, TS 33.501 §13.1).",
+    "params": {
+     "TLS": {
+      "Version": "TLS 1.3",
+      "Suite": "TLS_AES_128_GCM_SHA256",
+      "Groupe": "secp256r1 (P-256)",
+      "Certificat de la NRF": "CN nrf.5gc.mnc001.mcc001.3gppnetwork.org, SAN IP 172.22.0.12, DNS nrf",
+      "Émetteur": "AC CoreNet Lab (PKI de l'opérateur)",
+      "CertificateRequest": "oui — certificat client exigé (verify_client)"
+     }
+    }
+   },
+   {
+    "id": "e3",
+    "from": "AUSF",
+    "to": "NRF",
+    "msg": "Certificate, CertificateVerify, Finished (certificat de l'AUSF)",
+    "iface": "Nnrf",
+    "proto": "TLS",
+    "stack": "TLS 1.3 (RFC 8446) / TCP 7777",
+    "desc": "L'AUSF prouve son identité avec son propre certificat, signé par la même autorité. Sans lui, la NRF coupe la poignée de main (alerte certificate_required).",
+    "params": {
+     "TLS": {
+      "Certificat de l'AUSF": "CN ausf.5gc.mnc001.mcc001.3gppnetwork.org, SAN IP 172.22.0.11, DNS ausf",
+      "extendedKeyUsage": "serverAuth, clientAuth",
+      "Validité": "365 jours",
+      "Vérification par la NRF": "chaîne jusqu'à l'AC de l'opérateur ✔"
+     }
+    }
+   },
+   {
+    "id": "e4",
+    "from": "NRF",
+    "to": "NRF",
+    "msg": "NRF : identité du client établie",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "La NRF retient l'identité prouvée par TLS : elle s'en servira pour vérifier la demande de jeton (le client ne peut pas demander un jeton au nom d'une autre fonction).",
+    "params": {
+     "NRF": {
+      "Pair TLS": "ausf.5gc.mnc001.mcc001.3gppnetwork.org",
+      "Instance correspondante": "5c2e0c1c-fac3-41f1-b492-8dc067405aba (type AUSF)"
+     }
+    }
+   },
+   {
+    "id": "e5",
+    "from": "AUSF",
+    "to": "NRF",
+    "msg": "Nnrf_AccessToken_Get (POST /oauth2/token)",
+    "iface": "Nnrf",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TLS 1.3 mutuel / TCP — SBI (JSON)",
+    "desc": "Demande de jeton OAuth 2.0 en « client credentials » : la NRF joue le rôle de serveur d'autorisation (TS 29.510 §5.4). Le corps est un formulaire, pas du JSON.",
+    "params": {
+     "HTTP2": {
+      ":method": "POST",
+      ":path": "/oauth2/token",
+      "content-type": "application/x-www-form-urlencoded"
+     },
+     "AccessTokenReq": {
+      "grant_type": "client_credentials",
+      "nfInstanceId": "5c2e0c1c-fac3-41f1-b492-8dc067405aba",
+      "nfType": "AUSF",
+      "targetNfType": "UDM",
+      "scope": "nudm-ueau",
+      "requesterPlmn": "001-01"
+     }
+    }
+   },
+   {
+    "id": "e6",
+    "from": "NRF",
+    "to": "NRF",
+    "msg": "NRF : contrôle de la demande et signature du jeton",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "La NRF vérifie que l'instance qui demande est bien celle du certificat, que le type AUSF est autorisé par le profil de l'UDM pour ce service, puis signe le jeton avec sa clé privée.",
+    "params": {
+     "Contrôles": {
+      "nfInstanceId = identité TLS": "✔",
+      "Profil de l'UDM — allowedNfTypes de nudm-ueau": "AUSF ✔",
+      "Service demandé": "nudm-ueau"
+     },
+     "Jeton (JWT, RFC 7519)": {
+      "typ / alg": "JWT / ES256 (signé par la NRF)",
+      "iss": "5bfb5e7a-fac3-41f1-b75d-fddc88ce8e17 (NRF)",
+      "sub": "5c2e0c1c-fac3-41f1-b492-8dc067405aba (AUSF)",
+      "aud": "UDM",
+      "scope": "nudm-ueau",
+      "iat": "08:59:40 (horloge de la NRF)",
+      "exp": "09:59:40"
+     }
+    }
+   },
+   {
+    "id": "e7",
+    "from": "NRF",
+    "to": "AUSF",
+    "msg": "200 OK (AccessTokenRsp)",
+    "iface": "Nnrf",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TLS 1.3 mutuel / TCP — SBI (JSON)",
+    "desc": "La NRF renvoie le jeton. L'AUSF le garde en cache jusqu'à son échéance et le réutilise pour tous ses appels nudm-ueau.",
+    "params": {
+     "HTTP2": {
+      ":status": "200",
+      "cache-control": "no-store"
+     },
+     "AccessTokenRsp": {
+      "access_token": "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOi…",
+      "token_type": "Bearer",
+      "expires_in": "3600",
+      "scope": "nudm-ueau"
+     }
+    }
+   },
+   {
+    "id": "e8",
+    "from": "AUSF",
+    "to": "UDM",
+    "msg": "TLS 1.3 mutuel avec l'UDM",
+    "iface": "N13 (Nudm)",
+    "proto": "TLS",
+    "stack": "TLS 1.3 (RFC 8446) / TCP 7777",
+    "desc": "Nouvelle session TLS mutuelle, cette fois avec l'UDM. Chiffrement et authentification des deux bouts : un intrus sur le réseau ne lit plus RAND, AUTN, XRES* ni KAUSF (contre 8 champs secrets en clair mesurés dans le TP avant TLS).",
+    "params": {
+     "TLS": {
+      "Certificat de l'UDM": "CN udm.5gc.mnc001.mcc001.3gppnetwork.org, SAN IP 172.22.0.13",
+      "Certificat de l'AUSF": "présenté et vérifié",
+      "Reprise de session": "ticket TLS 1.3 (évite une poignée de main complète à chaque appel)"
+     }
+    }
+   },
+   {
+    "id": "e9",
+    "from": "AUSF",
+    "to": "UDM",
+    "msg": "Nudm_UEAuthentication_Get + Authorization: Bearer",
+    "iface": "N13 (Nudm)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TLS 1.3 mutuel / TCP — SBI (JSON)",
+    "desc": "L'AUSF présente le jeton dans l'en-tête Authorization (TS 29.500 §6.7.3).",
+    "params": {
+     "HTTP2": {
+      ":method": "POST",
+      ":path": "/nudm-ueau/v1/suci-0-001-01-0000-1-1-7f31759e…c6a0a61b/security-information/generate-auth-data",
+      "authorization": "Bearer eyJhbGciOiJFUzI1NiIs…"
+     },
+     "AuthenticationInfoRequest": {
+      "servingNetworkName": "5G:mnc001.mcc001.3gppnetwork.org",
+      "ausfInstanceId": "5c2e0c1c-fac3-41f1-b492-8dc067405aba"
+     }
+    }
+   },
+   {
+    "id": "e10",
+    "from": "UDM",
+    "to": "UDM",
+    "msg": "UDM : vérification du jeton",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "L'UDM vérifie le jeton sans rappeler la NRF : signature avec la clé publique de la NRF, émetteur, audience, portée, échéance.",
+    "params": {
+     "Vérification du jeton": {
+      "Signature (clé publique de la NRF)": "✔",
+      "iss = NRF": "✔",
+      "aud = UDM": "✔",
+      "scope ∋ nudm-ueau": "✔",
+      "exp > maintenant (10:02:12)": "✘ — exp 09:59:40"
+     }
+    }
+   },
+   {
+    "id": "e11",
+    "from": "UDM",
+    "to": "UDM",
+    "msg": "UDM : SIDF déchiffre le SUCI → SUPI",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Le jeton est valide : la fonction SIDF déchiffre le SUCI avec la clé privée du réseau nominal (profil A, id 1), puis l'ARPF calcule le vecteur.",
+    "params": {
+     "SIDF": {
+      "Entrée": "suci-0-001-01-0000-1-1-7f31759e…c6a0a61b",
+      "Clé du réseau nominal": "X25519, id 1 (régénérée : celle du dépôt public docker_open5gs est connue de tous)",
+      "Sortie": "imsi-001011234567895"
+     }
+    }
+   },
+   {
+    "id": "e12",
+    "from": "UDM",
+    "to": "AUSF",
+    "msg": "401 Unauthorized",
+    "iface": "N13 (Nudm)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TLS 1.3 mutuel / TCP — SBI (JSON)",
+    "desc": "Réponse de l'UDM à la demande de vecteur d'authentification.",
+    "params": {
+     "HTTP2": {
+      ":status": "401",
+      "www-authenticate": "Bearer error=\"invalid_token\", error_description=\"token expired\""
+     },
+     "ProblemDetails": {
+      "status": "401",
+      "cause": "INVALID_TOKEN"
+     }
+    }
+   },
+   {
+    "id": "e13",
+    "from": "AUSF",
+    "to": "AMF",
+    "msg": "500 Internal Server Error",
+    "iface": "N12 (Nausf)",
+    "proto": "HTTP2",
+    "stack": "HTTP/2 / TLS 1.3 mutuel / TCP — SBI (JSON)",
+    "desc": "L'AUSF n'obtient pas de vecteur ; l'AMF rejette l'enregistrement.",
+    "params": {
+     "HTTP2": {
+      ":status": "500"
+     },
+     "ProblemDetails": {
+      "cause": "UPSTREAM_SERVER_ERROR"
+     },
+     "NAS (vers l'UE)": "Registration Reject, cause #111 protocol error"
+    }
+   },
+   {
+    "id": "e14",
+    "from": "NRF",
+    "to": "NRF",
+    "msg": "Serveur de la NRF : état du système",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Relevé fait par l'exploitant sur le serveur de la NRF.",
+    "params": {
+     "timedatectl": {
+      "Heure locale": "08:59:41",
+      "RTC in local TZ": "yes",
+      "System clock synchronized": "no",
+      "NTP service": "active"
+     },
+     "chronyc sources": {
+      "ntp1.coeur (172.22.0.40)": "? — injoignable depuis mardi 16:12",
+      "Dernière synchronisation réussie": "mardi 15:58"
+     }
+    }
+   },
+   {
+    "id": "e15",
+    "from": "SUPERV",
+    "to": "SUPERV",
+    "msg": "Supervision : refus de la segmentation",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Compteurs de la table sba_zt et état des alertes.",
+    "params": {
+     "Refus par flux (depuis mardi)": {
+      "nrf (172.22.0.12) → ntp1 (172.22.0.40) udp/123": "412 paquets",
+      "udm (172.22.0.13) → ntp1 (172.22.0.40) udp/123": "398 paquets",
+      "intrus": "aucun"
+     },
+     "Alerte IntrusionSBA": "mise en silence mardi 16:30 par l'astreinte (« la NRF n'est pas un intrus : faux positif »)"
+    }
+   }
+  ]
  }
 ];
 
