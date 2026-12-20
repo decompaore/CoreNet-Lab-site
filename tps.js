@@ -4725,6 +4725,11 @@
       "Résultat": "échec : connexion TLS refusée par le SEPP visité",
       "Détail TLS": "certificat du SEPP nominal signé par une nouvelle autorité (AC 2026) inconnue du partenaire",
       "Nouvelle tentative": "toutes les 5 min"
+     },
+     "TP réel (M18, Open5GS v2.8)": {
+      "Négociation capturée": "POST /n32c-handshake/v1/exchange-capability, port 7778",
+      "Mécanisme retenu": "TLS (Open5GS ne propose pas PRINS)",
+      "N32 en TLS mutuel": "TLS 1.3, TLS_AES_256_GCM_SHA384, SNI = nom 3GPP du SEPP"
      }
     }
    },
@@ -8411,6 +8416,208 @@
      "BoucleUsineHorsBudget": "active depuis lundi 06:02",
      "UPFSiteAbsent, LienSiteCoupe": "inactives",
      "Lien site ↔ cœur central": "22 ms aller-retour, normal"
+    }
+   }
+  ]
+ },
+ {
+  "id": "tp-38-itn-certificat",
+  "workflowId": "5g-itn-n32",
+  "level": "Avancé",
+  "title": "TP 38 — Depuis lundi matin, nos abonnés qui arrivent chez notre partenaire 999-70 n'ont plus de service",
+  "mission": "Vous êtes à la supervision de l'itinérance de l'opérateur 001-01. Depuis lundi 07 h, le service client reçoit des appels d'abonnés qui atterrissent dans le pays de notre partenaire 999-70 : leur téléphone affiche « pas de service » ou « réseau non disponible ». Curieusement, les abonnés arrivés là-bas la semaine dernière continuent de naviguer. Le partenaire affirme n'avoir rien changé ; chez nous, seule une opération de sécurité a eu lieu vendredi. Rejouez l'ouverture de N32 et l'enregistrement d'un abonné tels qu'ils se passent aujourd'hui, et trouvez ce qui bloque.",
+  "questions": [
+   {
+    "type": "step",
+    "q": "À quelle étape le défaut se manifeste-t-il ?",
+    "points": 25
+   },
+   {
+    "q": "Quel constat explique les refus des nouveaux arrivants ?",
+    "options": [
+     "La radio du partenaire est saturée à l'aéroport",
+     "N32 ne s'établit plus : le SEPP du partenaire refuse le certificat de notre SEPP, si bien qu'aucune requête (authentification, profil) ne peut plus atteindre notre réseau",
+     "Notre UDM a perdu les clés de nos abonnés : l'authentification échoue",
+     "Le partenaire a retiré notre PLMN de sa liste d'accès (cause 11)"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle est l'origine du problème ?",
+    "options": [
+     "Le partenaire a changé son autorité de certification sans nous prévenir",
+     "Nous avons renouvelé le certificat de notre SEPP sous une nouvelle autorité (CA Nominal 2027) que le partenaire ne connaît pas ; il est présenté depuis le redémarrage de lundi matin",
+     "Le certificat de notre SEPP a expiré pendant le week-end",
+     "L'IPX bloque le port N32-f depuis lundi"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle action corrective proposez-vous ?",
+    "options": [
+     "Passer N32 en HTTP clair le temps de régler l'affaire",
+     "Demander au partenaire de désactiver la vérification des certificats",
+     "Remettre tout de suite l'ancien certificat sur notre SEPP, puis faire ajouter la nouvelle autorité chez chaque partenaire avant de basculer (période de recouvrement), avec une procédure de changement partagée et une supervision de N32 par partenaire",
+     "Redémarrer le SEPP du partenaire"
+    ],
+    "points": 25
+   }
+  ],
+  "hints": [
+   "Les abonnés déjà sur place naviguent, les nouveaux sont refusés : qu'est-ce qui sert à l'enregistrement mais pas aux données ?",
+   "Comparez l'émetteur du certificat présenté par notre SEPP et les autorités en lesquelles le SEPP du partenaire a confiance."
+  ],
+  "integre": true,
+  "steps": [
+   {
+    "id": "e1",
+    "from": "VSEPP",
+    "to": "HSEPP",
+    "msg": "TLS 1.3 ClientHello (SNI sepp.5gc.mnc001.mcc001.3gppnetwork.org, ALPN h2)",
+    "iface": "N32-c (IPX)",
+    "proto": "TLS",
+    "stack": "TCP 7778 / TLS 1.3",
+    "path": [
+     "VSEPP",
+     "IPX",
+     "HSEPP"
+    ],
+    "desc": "Le SEPP visité ouvre N32-c vers le SEPP nominal. Le nom demandé (SNI) est le nom 3GPP du SEPP : c'est lui que le certificat doit porter.",
+    "params": {
+     "TLS": {
+      "Version": "1.3",
+      "SNI": "sepp.5gc.mnc001.mcc001.3gppnetwork.org",
+      "ALPN": "h2, http/1.1"
+     }
+    }
+   },
+   {
+    "id": "e2",
+    "from": "HSEPP",
+    "to": "VSEPP",
+    "msg": "ServerHello, Certificate, CertificateRequest",
+    "iface": "N32-c (IPX)",
+    "proto": "TLS",
+    "stack": "TLS 1.3",
+    "path": [
+     "HSEPP",
+     "IPX",
+     "VSEPP"
+    ],
+    "desc": "Le SEPP nominal présente son certificat et demande celui du SEPP visité (TLS mutuel : verify_client).",
+    "params": {
+     "Certificat du SEPP nominal": {
+      "Sujet": "O = CoreNet Nominal 001-01, CN = sepp.5gc.mnc001.mcc001.3gppnetwork.org",
+      "subjectAltName": "DNS:sepp.5gc.mnc001.mcc001.3gppnetwork.org",
+      "Émetteur": "CA Nominal 2027",
+      "Suite retenue": "TLS_AES_256_GCM_SHA384",
+      "Validité": "du vendredi au 31/12/2027"
+     }
+    }
+   },
+   {
+    "id": "e3",
+    "from": "VSEPP",
+    "to": "VSEPP",
+    "msg": "SEPP visité : vérification du certificat du SEPP nominal",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Contrôle du certificat présenté pendant la poignée de main TLS (extrait du journal du SEPP visité, transmis par le partenaire).",
+    "params": {
+     "Contrôles": {
+      "Nom = SNI demandé (sepp.5gc.mnc001.mcc001.3gppnetwork.org)": "✔",
+      "Validité": "jusqu'en 2027 ✔",
+      "Chaîne jusqu'à une autorité de confiance": "✘"
+     },
+     "Autorités de confiance du SEPP visité": "CA IPX CoreNet",
+     "Journal v_sepp": "SSL peer certificate or SSH remote key was not OK (60): server certificate verification failed. CAfile: ca-ipx.crt",
+     "Puis": "« Retry establishment with Peer SEPP » toutes les 11 s depuis lundi 06:58"
+    }
+   },
+   {
+    "id": "e4",
+    "from": "UE",
+    "to": "VAMF",
+    "msg": "REGISTRATION REQUEST (SUCI)",
+    "iface": "NR-Uu / N2",
+    "proto": "NAS-5GMM",
+    "stack": "RRC / NGAP / 5GMM (TS 24.501)",
+    "path": [
+     "UE",
+     "GNB",
+     "VAMF"
+    ],
+    "desc": "Un abonné arrive à l'aéroport et allume son téléphone.",
+    "params": {
+     "NAS-5GMM": {
+      "5GS mobile identity": "suci-0-001-01-0000-0-0-…",
+      "PLMN nominal": "001-01"
+     }
+    }
+   },
+   {
+    "id": "e5",
+    "from": "VAMF",
+    "to": "VAMF",
+    "msg": "AMF visitée : réseau nominal injoignable",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "L'AMF du partenaire n'obtient pas l'authentification.",
+    "params": {
+     "Journal v_amf": "HTTP response error [500]"
+    }
+   },
+   {
+    "id": "e6",
+    "from": "VAMF",
+    "to": "UE",
+    "msg": "REGISTRATION REJECT — cause #9 (UE identity cannot be derived by the network)",
+    "iface": "N2 / NR-Uu",
+    "proto": "NAS-5GMM",
+    "stack": "RRC / NGAP / 5GMM (TS 24.501)",
+    "path": [
+     "VAMF",
+     "GNB",
+     "UE"
+    ],
+    "desc": "Refus transmis à l'abonné.",
+    "params": {
+     "NAS-5GMM": {
+      "5GMM cause": "#9"
+     },
+     "Statistiques du partenaire depuis lundi 07 h": {
+      "refus cause 9, abonnés 001-01": "1 874",
+      "refus, abonnés des autres pays": "0"
+     }
+    }
+   },
+   {
+    "id": "e7",
+    "from": "SONDE",
+    "to": "SONDE",
+    "msg": "Supervision : état de l'itinérance avec 999-70",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Tableau de bord de la supervision de l'itinérance.",
+    "params": {
+     "Sessions des abonnés déjà sur place (Home Routed)": "trafic normal, 0 perte",
+     "itin_sepp_joignable (SEPP du partenaire)": "1",
+     "itin_n32_etabli": "0 depuis lundi 06:58",
+     "Alertes": "N32NonEtabli, N32CertificatRefuse (critiques), RefusItinerance cause 9"
+    }
+   },
+   {
+    "id": "e8",
+    "from": "HSEPP",
+    "to": "HSEPP",
+    "msg": "SEPP nominal : journal des changements",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Registre des opérations de notre côté.",
+    "params": {
+     "Vendredi 18 h": "renouvellement des certificats des fonctions exposées : nouvelle autorité interne « CA Nominal 2027 »",
+     "Lundi 06:55": "redémarrage du SEPP (correctif de sécurité) : il présente désormais le nouveau certificat",
+     "Partenaires prévenus": "non (procédure en cours de rédaction)"
     }
    }
   ]
