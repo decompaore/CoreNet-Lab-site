@@ -8621,6 +8621,516 @@
     }
    }
   ]
+ },
+ {
+  "id": "tp-39-sms-garde",
+  "workflowId": "5g-srv-sms-ims",
+  "level": "Avancé",
+  "title": "TP 39 — Depuis la mise à jour de samedi, les SMS d'alerte n'arrivent plus aux abonnés des zones rurales",
+  "mission": "Vous êtes à l'exploitation du banc de services d'un opérateur. Une coopérative agricole envoie par SMS des alertes météo à ses membres, depuis le numéro 22670000001. Depuis samedi, les membres des villages signalent qu'ils ne reçoivent plus rien ; en ville, tout arrive. La coopérative précise que sa plateforme d'envoi « reçoit beaucoup de SMS du réseau » depuis samedi, que personne ne lit. Côté réseau, la seule opération du week-end est une mise à jour du SMSC adapté. Rejouez l'envoi d'une alerte à un membre (22670000002) dont le téléphone perd la couverture quelques dizaines de secondes, comme souvent au village, et trouvez ce qui se passe.",
+  "questions": [
+   {
+    "type": "step",
+    "q": "À quelle étape le défaut se manifeste-t-il ?",
+    "points": 25
+   },
+   {
+    "q": "Quel constat explique que les membres des villages ne reçoivent plus les alertes ?",
+    "options": [
+     "Les alertes n'atteignent plus le SMSC : l'iFC du S-CSCF ne les lui confie plus",
+     "Le SMSC stocke bien les alertes, mais les efface 24 s après leur arrivée : un membre hors couverture plus de 24 s ne les reçoit jamais, et les avis de non-remise partent vers la plateforme, où personne ne les lit",
+     "PyHSS ne trouve plus le S-CSCF des abonnés des villages (LIR en échec)",
+     "Les téléphones des villages n'annoncent plus la capacité SMS sur IP (+g.3gpp.smsip)"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle est l'origine du problème ?",
+    "options": [
+     "Le relais radio des villages a été changé samedi : la couverture s'est dégradée",
+     "Le SMSC d'origine de docker_open5gs a été remis en service par erreur",
+     "La garde a été écrite « 24 » en pensant à des heures, alors que le SMSC la lit en secondes : elle est passée de 86 400 s à 24 s",
+     "La base du SMSC est pleine : les nouveaux SMS chassent les anciens"
+    ],
+    "points": 25
+   },
+   {
+    "q": "Quelle action corrective proposez-vous ?",
+    "options": [
+     "Remettre SMS_GARDE à 86400 s (ou davantage pour des abonnés souvent hors couverture), écrire l'unité dans le nom ou le commentaire du réglage, vérifier le journal de démarrage à chaque mise à jour, superviser le taux d'expiration, et renvoyer les alertes encore utiles",
+     "Allonger l'intervalle entre les essais à 300 s dès le premier essai",
+     "Demander aux membres de rester sous couverture au moment des alertes",
+     "Désactiver les avis de non-remise, qui encombrent la plateforme"
+    ],
+    "points": 25
+   }
+  ],
+  "hints": [
+   "En ville tout arrive : qu'est-ce qui distingue un membre du village au moment où son alerte est traitée ?",
+   "Comparez l'heure d'arrivée et la date limite (valid) d'un SMS dans la base, puis la valeur de garde lue par le SMSC au démarrage."
+  ],
+  "integre": true,
+  "steps": [
+   {
+    "id": "e1",
+    "from": "UE_A",
+    "to": "PCSCF",
+    "msg": "SIP MESSAGE [RP-DATA (SMS-SUBMIT)]",
+    "iface": "Gm (SIP) sur PDU Session ims",
+    "proto": "SIP",
+    "stack": "SIP / UDP",
+    "path": [
+     "UE_A",
+     "GNB",
+     "UPF",
+     "PCSCF"
+    ],
+    "desc": "L'usager de A envoie un SMS. Le téléphone le place dans une requête SIP MESSAGE adressée au numéro du centre de messages ; le corps est binaire : couche RP (TS 24.011), qui contient la TPDU (TS 23.040).",
+    "params": {
+     "SIP": {
+      "Request-Line": "MESSAGE sip:22670000999@ims.mnc001.mcc001.3gppnetwork.org SIP/2.0",
+      "Content-Type": "application/vnd.3gpp.sms",
+      "Corps (51 octets)": "00 b5 00 07 91 22 76 00 00 99 f9 27 11 23 0b 91 …"
+     },
+     "RP": {
+      "RP-Message Type": "RP-DATA (UE → réseau)",
+      "RP-Message Reference": "181",
+      "RP-Destination Address": "22670000999 (centre de messages)"
+     },
+     "TPDU": {
+      "TP-MTI": "SMS-SUBMIT",
+      "TP-MR": "35",
+      "TP-DA": "22670000002",
+      "TP-DCS": "0x00 (alphabet GSM 7 bits)",
+      "TP-UD": "« Alerte meteo : fortes pluies cette nuit, mettez les recoltes a l'abri. Cooperative » (79 caractères)"
+     },
+     "État de B": "désenregistré depuis 1,2 s (REGISTER Expires: 0)"
+    },
+    "dt": 0
+   },
+   {
+    "id": "e2",
+    "from": "PCSCF",
+    "to": "SCSCF",
+    "msg": "SIP MESSAGE",
+    "iface": "Mw",
+    "proto": "SIP",
+    "stack": "SIP / UDP",
+    "desc": "Le P-CSCF relaie la requête vers le S-CSCF de A, comme toute requête de l'abonné.",
+    "params": {
+     "SIP": {
+      "Request-Line": "MESSAGE sip:22670000999@ims.mnc001.mcc001.3gppnetwork.org SIP/2.0",
+      "P-Asserted-Identity": "<sip:22670000001@ims.mnc001.mcc001.3gppnetwork.org>"
+     }
+    },
+    "dt": 2
+   },
+   {
+    "id": "e3",
+    "from": "SCSCF",
+    "to": "SCSCF",
+    "msg": "S-CSCF : iFC du profil de A → SMSC",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Le S-CSCF évalue les critères de filtrage initiaux (iFC) du profil de A, téléchargé du HSS à l'enregistrement : un MESSAGE dont le type est application/vnd.3gpp.sms part vers le serveur d'application SMS.",
+    "params": {
+     "iFC (profil IMS de A)": {
+      "Méthode": "MESSAGE",
+      "Content-Type": "application/vnd.3gpp.sms",
+      "Serveur d'application": "sip:smsc.ims.mnc001.mcc001.3gppnetwork.org (enregistrement DNS SRV, port 7090)",
+      "Si le SMSC ne répond pas": "SESSION_CONTINUED"
+     }
+    },
+    "dt": 1
+   },
+   {
+    "id": "e4",
+    "from": "SCSCF",
+    "to": "SMSC",
+    "msg": "SIP MESSAGE",
+    "iface": "ISC",
+    "proto": "SIP",
+    "stack": "SIP / UDP",
+    "desc": "Le SMS arrive au centre de messages.",
+    "params": {
+     "SIP": {
+      "Request-Line": "MESSAGE sip:22670000999@ims.mnc001.mcc001.3gppnetwork.org SIP/2.0",
+      "Destination": "172.22.0.33:7090"
+     }
+    },
+    "dt": 2
+   },
+   {
+    "id": "e5",
+    "from": "SMSC",
+    "to": "UE_A",
+    "msg": "SIP 202 Accepted",
+    "iface": "ISC / Mw / Gm",
+    "proto": "SIP",
+    "stack": "SIP / UDP",
+    "path": [
+     "SMSC",
+     "SCSCF",
+     "PCSCF",
+     "UPF",
+     "GNB",
+     "UE_A"
+    ],
+    "desc": "Le SMSC accepte la requête SIP. 202 signifie « reçu, traitement à suivre » : ce n'est pas encore l'accusé du SMS (il viendra par un RP-ACK). Mesuré : 6 ms entre l'envoi du MESSAGE et la réception du 202.",
+    "params": {
+     "SIP": {
+      "Status-Line": "SIP/2.0 202 Accepted",
+      "CSeq": "1 MESSAGE"
+     }
+    },
+    "dt": 1
+   },
+   {
+    "id": "e6",
+    "from": "SMSC",
+    "to": "SMSC",
+    "msg": "SMSC : SMS stocké, premier essai immédiat",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Le SMSC adapté inscrit le SMS dans sa base avec sa date limite de garde, puis lance tout de suite le premier essai de remise (le SMSC d'origine attendait le passage suivant de son minuteur de 30 s).",
+    "params": {
+     "Journal smsc_local": {
+      "1": "CoreNet : SMS 10 de 22670000001 pour 22670000002 stocké (garde 24 s)",
+      "2": "CoreNet : essai 1 pour le SMS 10 vers 22670000002, suivant dans 10 s"
+     },
+     "Table messages (MySQL)": {
+      "valid": "date_add(now(), interval 24 second)",
+      "Essais": "0"
+     }
+    },
+    "dt": 1
+   },
+   {
+    "id": "e7",
+    "from": "SMSC",
+    "to": "UE_A",
+    "msg": "SIP MESSAGE [RP-ACK]",
+    "iface": "Ma / Mw / Gm",
+    "proto": "SIP",
+    "stack": "SIP / UDP",
+    "path": [
+     "SMSC",
+     "ICSCF",
+     "SCSCF",
+     "PCSCF",
+     "UPF",
+     "GNB",
+     "UE_A"
+    ],
+    "desc": "Accusé de la couche RP : le SMSC a pris le SMS en charge. Le téléphone de A affiche « Message envoyé ». Cela ne dit rien de la remise à B. Mesuré : 26 ms après l'envoi (dont 16 ms dans l'I-CSCF, qui cherche le S-CSCF de A au HSS).",
+    "params": {
+     "SIP": {
+      "Request-Line": "MESSAGE sip:22670000001@ims.mnc001.mcc001.3gppnetwork.org SIP/2.0",
+      "From": "<sip:22670000999@ims.mnc001.mcc001.3gppnetwork.org>",
+      "Content-Type": "application/vnd.3gpp.sms",
+      "Corps (13 octets)": "03 95 41 09 01 00 62 21 32 71 02 82 00"
+     },
+     "RP": {
+      "RP-Message Type": "RP-ACK (réseau → UE)",
+      "RP-Message Reference": "149 (celle du RP-DATA de A)",
+      "RP-User Data": "SMS-SUBMIT-REPORT, horodatage du centre 2026-12-23 17:20:28"
+     }
+    },
+    "dt": 1
+   },
+   {
+    "id": "e8",
+    "from": "UE_A",
+    "to": "SMSC",
+    "msg": "SIP 200 OK",
+    "iface": "Gm / Mw / Ma",
+    "proto": "SIP",
+    "stack": "SIP / UDP",
+    "path": [
+     "UE_A",
+     "GNB",
+     "UPF",
+     "PCSCF",
+     "SCSCF",
+     "ICSCF",
+     "SMSC"
+    ],
+    "desc": "Le terminal de A accepte le MESSAGE qui porte l'accusé.",
+    "params": {
+     "SIP": {
+      "Status-Line": "SIP/2.0 200 OK",
+      "CSeq": "10 MESSAGE"
+     }
+    },
+    "dt": 3
+   },
+   {
+    "id": "e9",
+    "from": "SMSC",
+    "to": "ICSCF",
+    "msg": "SIP SUBSCRIBE (Event: reg) pour B",
+    "iface": "Ma (SIP)",
+    "proto": "SIP",
+    "stack": "SIP / UDP",
+    "desc": "Le SMSC ne connaît pas encore de contact pour B : il s'abonne à son état d'enregistrement (RFC 3680). Le S-CSCF de B lui répondra par un NOTIFY qui liste ses contacts et leurs capacités.",
+    "params": {
+     "SIP": {
+      "Request-Line": "SUBSCRIBE sip:22670000002@ims.mnc001.mcc001.3gppnetwork.org SIP/2.0",
+      "Event": "reg",
+      "P-Asserted-Identity": "sip:22670000002@ims.mnc001.mcc001.3gppnetwork.org",
+      "Expires": "3600",
+      "CSeq": "10 SUBSCRIBE"
+     }
+    },
+    "dt": 1
+   },
+   {
+    "id": "e10",
+    "from": "ICSCF",
+    "to": "SCSCF",
+    "msg": "SIP SUBSCRIBE",
+    "iface": "Mw",
+    "proto": "SIP",
+    "stack": "SIP / UDP",
+    "desc": "L'I-CSCF a trouvé le S-CSCF qui sert B (requête Cx LIR au HSS, comme pour le MESSAGE plus bas) et lui transmet l'abonnement.",
+    "params": {
+     "SIP": {
+      "Request-Line": "SUBSCRIBE sip:22670000002@ims.mnc001.mcc001.3gppnetwork.org SIP/2.0",
+      "Event": "reg"
+     }
+    },
+    "dt": 19
+   },
+   {
+    "id": "e11",
+    "from": "SCSCF",
+    "to": "SMSC",
+    "msg": "SIP 200 Subscription to REG saved",
+    "iface": "Mw / Ma",
+    "proto": "SIP",
+    "stack": "SIP / UDP",
+    "path": [
+     "SCSCF",
+     "ICSCF",
+     "SMSC"
+    ],
+    "desc": "Le S-CSCF enregistre l'abonnement.",
+    "params": {
+     "SIP": {
+      "Status-Line": "SIP/2.0 200 Subscription to REG saved",
+      "CSeq": "10 SUBSCRIBE"
+     }
+    },
+    "dt": 1
+   },
+   {
+    "id": "e12",
+    "from": "SCSCF",
+    "to": "SMSC",
+    "msg": "SIP NOTIFY (reg : B non enregistré)",
+    "iface": "ISC",
+    "proto": "SIP",
+    "stack": "SIP / UDP",
+    "desc": "Premier NOTIFY : B n'est pas enregistré. Aucun contact : le SMS reste en base. Le SMSC d'origine s'arrêtait là, et le S-CSCF n'envoyait plus rien au retour de B.",
+    "params": {
+     "SIP": {
+      "Request-Line": "NOTIFY sip:smsc.ims.mnc001.mcc001.3gppnetwork.org SIP/2.0",
+      "Event": "reg",
+      "Subscription-State": "active;expires=3600"
+     },
+     "Corps (461 octets)": {
+      "reginfo": "version 4, state full",
+      "registration sip:22670000002@ims.mnc001.mcc001.3gppnetwork.org": "terminated, sans contact",
+      "registration tel:22670000002": "terminated"
+     },
+     "Journal smsc_local": "CoreNet : NOTIFY reg pour 22670000002 (active;expires=3600), résultat -1"
+    },
+    "dt": 3
+   },
+   {
+    "id": "e13",
+    "from": "SMSC",
+    "to": "SCSCF",
+    "msg": "SIP 202 Accepted (NOTIFY)",
+    "iface": "ISC",
+    "proto": "SIP",
+    "stack": "SIP / UDP",
+    "desc": "Le SMSC accuse réception du NOTIFY.",
+    "params": {
+     "SIP": {
+      "Status-Line": "SIP/2.0 202 Accepted",
+      "CSeq": "13 NOTIFY"
+     }
+    },
+    "dt": 1
+   },
+   {
+    "id": "e14",
+    "from": "SMSC",
+    "to": "SMSC",
+    "msg": "SMSC : aucun contact, essais espacés",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Le SMS reste en base. Le SMSC adapté réessaie à intervalles doublés, plafonnés à SMS_ATTENTE_MAX, et reprend à chaque essai un nouvel abonnement à l'état de B : le premier NOTIFY de chaque abonnement donne l'état courant.",
+    "params": {
+     "Journal smsc_local": {
+      "1": "CoreNet : 22670000002 : aucun contact connu, abonnement à son état d'enregistrement",
+      "2": "CoreNet : essai 2 dans 20 s, essai 3 dans 40 s…"
+     },
+     "Réglages": {
+      "SMS_INTERVALLE": "10 s",
+      "SMS_ATTENTE_MAX": "300 s"
+     },
+     "SMSC d'origine, dans ce cas": "« Dropping SMS … after 2 retries » vers 90 s, sans avis à A"
+    },
+    "dt": 2
+   },
+   {
+    "id": "e15",
+    "from": "SMSC",
+    "to": "SCSCF",
+    "msg": "SIP SUBSCRIBE (reg) — essai suivant",
+    "iface": "Ma / Mw",
+    "proto": "SIP",
+    "stack": "SIP / UDP",
+    "path": [
+     "SMSC",
+     "ICSCF",
+     "SCSCF"
+    ],
+    "desc": "18 s plus tard, nouvel essai : nouvel abonnement (CSeq 12), même réponse tant que B est absent (NOTIFY sans contact). Le suivant part 20 s après (CSeq 13).",
+    "params": {
+     "SIP": {
+      "Request-Line": "SUBSCRIBE sip:22670000002@ims.mnc001.mcc001.3gppnetwork.org SIP/2.0",
+      "Event": "reg",
+      "CSeq": "12 SUBSCRIBE"
+     },
+     "NOTIFY reçu": "reginfo version 5 : terminated, sans contact (résultat -1)"
+    },
+    "dt": 18250
+   },
+   {
+    "id": "e16",
+    "from": "SMSC",
+    "to": "SMSC",
+    "msg": "SMSC : SMS 10 expiré, effacé de la base",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Passage du minuteur du SMSC (extrait du journal smsc_local, transmis par l'exploitation).",
+    "params": {
+     "Journal smsc_local": {
+      "1": "CoreNet : SMS 10 pour 22670000002 expiré (garde 24 s), avis à 22670000001",
+      "2": "CoreNet : SMS 10 supprimé"
+     },
+     "Table messages": {
+      "inserted": "17:21:31",
+      "valid": "17:21:55",
+      "Essais": "2"
+     }
+    },
+    "dt": 5750
+   },
+   {
+    "id": "e17",
+    "from": "SMSC",
+    "to": "UE_A",
+    "msg": "SIP MESSAGE [RP-DATA (SMS-DELIVER) : avis de non-remise]",
+    "iface": "Ma / Mw / Gm",
+    "proto": "SIP",
+    "stack": "SIP / UDP",
+    "path": [
+     "SMSC",
+     "ICSCF",
+     "SCSCF",
+     "PCSCF",
+     "UPF",
+     "GNB",
+     "UE_A"
+    ],
+    "desc": "Le SMSC prévient l'expéditeur, ici la plateforme de la coopérative.",
+    "params": {
+     "TPDU": {
+      "TP-MTI": "SMS-DELIVER",
+      "TP-OA": "22670000999 (centre de messages)",
+      "TP-DCS": "0x08 (UCS-2)",
+      "TP-UD": "« Votre SMS pour 22670000002 n'a pas été remis : délai de garde dépassé. »"
+     },
+     "Plateforme de la coopérative": "avis reçus et classés « réponses des abonnés », non lus"
+    },
+    "dt": 1
+   },
+   {
+    "id": "e18",
+    "from": "UE_B",
+    "to": "SCSCF",
+    "msg": "SIP REGISTER (B de retour, +g.3gpp.smsip)",
+    "iface": "Gm / Mw",
+    "proto": "SIP",
+    "stack": "SIP / UDP",
+    "path": [
+     "UE_B",
+     "GNB",
+     "UPF",
+     "PCSCF",
+     "ICSCF",
+     "SCSCF"
+    ],
+    "desc": "Le membre retrouve la couverture 35 s après l'envoi, et se réenregistre.",
+    "params": {
+     "SIP": {
+      "Contact": "<sip:001011234567896@192.168.101.2:5060>;expires=600;+g.3gpp.smsip",
+      "Résultat": "401 puis 200 OK"
+     },
+     "SMS en attente pour 22670000002": "aucun"
+    },
+    "dt": 10850
+   },
+   {
+    "id": "e19",
+    "from": "SMSC",
+    "to": "SMSC",
+    "msg": "SMSC : statistiques depuis samedi",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Requête de l'exploitation sur la base et le journal du SMSC.",
+    "params": {
+     "SMS de la coopérative depuis samedi": {
+      "remis au premier essai (abonnés joignables)": "3 112, en 0,1 à 0,3 s",
+      "remis après une absence": "9 (absences de moins de 24 s)",
+      "expirés": "2 486"
+     },
+     "Semaine précédente": {
+      "expirés": "4",
+      "remis après une absence": "2 301 (jusqu'à 19 h après l'envoi)"
+     },
+     "Base du SMSC": "0 SMS en attente, 2 % d'espace utilisé"
+    },
+    "dt": 50
+   },
+   {
+    "id": "e20",
+    "from": "SMSC",
+    "to": "SMSC",
+    "msg": "SMSC : journal de démarrage et registre des changements",
+    "iface": "Traitement interne",
+    "proto": "INTERNAL",
+    "desc": "Ce que l'équipe a changé samedi, et ce que le SMSC a lu au démarrage.",
+    "params": {
+     "Journal de démarrage (samedi 09:12)": {
+      "1": "CoreNet : base smsc conservée (312 SMS en attente)",
+      "2": "CoreNet : garde 24 s, intervalle 10 s (plafond 300 s), avis 1"
+     },
+     "Registre des changements, samedi 09:10": "mise à jour du fichier de déploiement du SMSC : réglages regroupés et commentés par l'équipe",
+     "Extrait du fichier (smsc-local.yaml)": {
+      "SMS_GARDE": "\"24\"   # garde : 24 h",
+      "SMS_INTERVALLE": "\"10\"",
+      "SMS_ATTENTE_MAX": "\"300\""
+     },
+     "Contrôle après la mise à jour": "SMS de test vers un téléphone du bureau : reçu en 0,2 s ✔"
+    },
+    "dt": 50
+   }
+  ]
  }
 ];
 
