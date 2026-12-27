@@ -253,9 +253,9 @@
     HSGSN: { title: "SGSN nominal (ancien SGSN)", text: "SGSN du pays d'origine qui servait l'abonné avant son départ ; effacé par le HLR (Cancel Location) lors de l'Update GPRS Location venant du réseau visité.", specs: "TS 23.060" },
     SIGI: { title: "Transit SS7 international (STP / passerelle SCCP)", text: "Réseau sémaphore international entre opérateurs. Il achemine les messages MAP et CAP par Global Title (traduction SCCP) : vers le HLR par le Mobile Global Title (E.214) construit à partir de l'IMSI, vers les autres nœuds par leur numéro E.164. Sans règle de traduction ou accord, le message revient (SCCP UDTS).", specs: "ITU-T Q.713 / Q.714, E.214" },
     INTL: { title: "Opérateur de transit international (voix)", text: "Opérateur qui achemine les appels ISUP entre pays. L'appel entrant vers un abonné en itinérance l'emprunte : le GMSC nominal route vers le MSRN étranger, d'où le « trombone » et la taxation de la partie internationale à l'appelé.", specs: "ITU-T Q.764, Q.767" },
-    GRX: { title: "GRX / IPX — réseau IP inter-opérateurs", text: "Réseau IP privé qui relie les opérateurs mobiles pour l'itinérance data (Gp, S8) : routage, DNS racine GRX (résolution des APN …mncXXX.mccYYY.gprs) et qualité de service. L'IPX en est l'évolution (Diameter, SIP, SBI).", specs: "GSMA IR.34, IR.67" },
-    IPX: { title: "IPX — IP Packet eXchange", text: "Réseau inter-opérateurs pour la 4G et la 5G : il transporte le Diameter (S6a, S9) entre DEA, le GTP du plan contrôle et du plan usager (S8, N9) et le N32 entre SEPP. Les fournisseurs IPX garantissent la qualité de service et peuvent relayer et filtrer la signalisation.", specs: "GSMA IR.34, IR.88" },
-    DEA: { title: "DEA — Diameter Edge Agent", text: "Agent Diameter en bordure du réseau : seul point d'entrée et de sortie du Diameter d'itinérance. Il route selon le Destination-Realm, masque la topologie interne et filtre les messages (pare-feu de signalisation). Un realm sans route donne 3002 DIAMETER_UNABLE_TO_DELIVER.", specs: "GSMA IR.88, RFC 6733" },
+    GRX: { title: "GRX / IPX : réseau IP inter-opérateurs", text: "Réseau IP privé qui relie les opérateurs mobiles pour l'itinérance data (Gp, S8) : routage, DNS racine GRX (résolution des APN …mncXXX.mccYYY.gprs) et qualité de service. L'IPX en est l'évolution (Diameter, SIP, SBI).", specs: "GSMA IR.34, IR.67" },
+    IPX: { title: "IPX : IP Packet eXchange", text: "Réseau inter-opérateurs pour la 4G et la 5G : il transporte le Diameter (S6a, S9) entre DEA, le GTP du plan contrôle et du plan usager (S8, N9) et le N32 entre SEPP. Les fournisseurs IPX garantissent la qualité de service et peuvent relayer et filtrer la signalisation.", specs: "GSMA IR.34, IR.88" },
+    DEA: { title: "DEA : Diameter Edge Agent", text: "Agent Diameter en bordure du réseau : seul point d'entrée et de sortie du Diameter d'itinérance. Il route selon le Destination-Realm, masque la topologie interne et filtre les messages (pare-feu de signalisation). Un realm sans route donne 3002 DIAMETER_UNABLE_TO_DELIVER.", specs: "GSMA IR.88, RFC 6733" },
     VMME: { title: "MME visitée", text: "MME du pays visité. Elle obtient les vecteurs EPS et le profil auprès du HSS nominal (S6a à travers les DEA et l'IPX), puis choisit le P-GW : nominal (Home Routed, S8) ou visité (Local Breakout) selon le profil (VPLMN-Dynamic-Address-Allowed) et l'accord d'itinérance.", specs: "TS 23.401, 29.272, GSMA IR.88" },
     VSGW: { title: "S-GW visité", text: "Serving Gateway du pays visité : il termine S1-U et rejoint le P-GW nominal par S8 (GTP sur l'IPX) en Home Routed, ou le P-GW visité par S5 en Local Breakout. Il produit les tickets de taxation data du réseau visité (TAP).", specs: "TS 23.401, 29.274" },
     VPGW: { title: "P-GW visité (Local Breakout)", text: "Passerelle du pays visité utilisée en Local Breakout : l'adresse IP et la sortie Internet sont locales (latence réduite), la politique vient du PCRF visité, qui peut consulter le PCRF nominal (S9).", specs: "TS 23.401, GSMA IR.88" },
@@ -265,8 +265,8 @@
     VUPF: { title: "UPF visité (V-UPF)", text: "UPF du pays visité : en Home Routed, il relaie le trafic vers l'UPF nominal par N9 à travers l'IPX ; en Local Breakout, il est l'ancre de la session et donne accès à Internet localement (N6).", specs: "TS 23.501, 29.244" },
     VNRF: { title: "NRF visité (vNRF)", text: "Annuaire des fonctions du réseau visité. Pour trouver une fonction du réseau nominal (AUSF, UDM, H-SMF), il interroge le NRF nominal à travers les SEPP.", specs: "TS 29.510" },
     VPCF: { title: "PCF visité (V-PCF)", text: "En Local Breakout, il fournit au SMF visité la politique de la session, dans le cadre de l'accord d'itinérance.", specs: "TS 29.512" },
-    SEPP: { title: "SEPP — Security Edge Protection Proxy", text: "Passerelle de sécurité en bordure du cœur 5G. Les deux SEPP négocient la sécurité (N32-c, TLS ou PRINS), puis relaient les requêtes SBI entre réseaux (N32-f), en masquant la topologie et en filtrant les messages. Sans N32 établi, aucune signalisation d'itinérance 5G ne passe.", specs: "TS 29.573, 33.501 §13" },
-    GSMSCF: { title: "gsmSCF — CAMEL Service Control Function", text: "Plate-forme de services intelligents du réseau nominal (prépayé, VPN, numéros courts). Grâce à CAMEL, le MSC visité l'interroge (CAP InitialDP) dès que le profil de l'abonné contient un O-CSI : contrôle du crédit et taxation en temps réel depuis le pays d'origine.", specs: "TS 23.078, 29.078" },
+    SEPP: { title: "SEPP : Security Edge Protection Proxy", text: "Passerelle de sécurité en bordure du cœur 5G. Les deux SEPP négocient la sécurité (N32-c, TLS ou PRINS), puis relaient les requêtes SBI entre réseaux (N32-f), en masquant la topologie et en filtrant les messages. Sans N32 établi, aucune signalisation d'itinérance 5G ne passe.", specs: "TS 29.573, 33.501 §13" },
+    GSMSCF: { title: "gsmSCF : CAMEL Service Control Function", text: "Plate-forme de services intelligents du réseau nominal (prépayé, VPN, numéros courts). Grâce à CAMEL, le MSC visité l'interroge (CAP InitialDP) dès que le profil de l'abonné contient un O-CSI : contrôle du crédit et taxation en temps réel depuis le pays d'origine.", specs: "TS 23.078, 29.078" },
     HSMSC: { title: "SMSC nominal (SMS-GMSC / SMS-IWMSC)", text: "Centre de messages de l'opérateur nominal. Il reçoit les SMS envoyés par l'abonné à l'étranger (MO-ForwardSM international) et livre les SMS qui lui sont destinés : SRI-for-SM au HLR, puis MT-ForwardSM au MSC visité.", specs: "TS 23.040, 29.002" },
   });
 
@@ -287,7 +287,7 @@
    * ================================================================= */
   SIM.workflows.push({
     id: "2g-itn-lu", gen: "2G", topo: "2G-ITN", category: "Itinérance internationale",
-    title: "Location Update en itinérance internationale — MAP par Global Title (E.214), accord d'itinérance",
+    title: "Location Update en itinérance internationale : MAP par Global Title (E.214), accord d'itinérance",
     description: "L'abonné allume son téléphone à l'étranger. Le VLR visité ne connaît pas son TMSI (attribué par un autre opérateur) : il demande l'IMSI, en déduit le Mobile Global Title (E.214) du HLR nominal et l'interroge à travers le transit SS7 international. Le HLR vérifie l'accord d'itinérance, efface l'ancien VLR du pays d'origine et envoie le profil au VLR visité.",
     nodes: ["MS", "BTS", "BSC", "VMSC", "SIGI", "HLR", "HVLR"],
     steps: [
@@ -318,7 +318,7 @@
    * ================================================================= */
   SIM.workflows.push({
     id: "2g-itn-mtc", gen: "2G", topo: "2G-ITN", category: "Itinérance internationale",
-    title: "Appel entrant vers un abonné en itinérance — PRN international, MSRN étranger, « trombone »",
+    title: "Appel entrant vers un abonné en itinérance : PRN international, MSRN étranger, « trombone »",
     description: "Un correspondant du pays d'origine appelle l'abonné parti à l'étranger. Le GMSC nominal interroge le HLR, qui obtient un MSRN auprès du VLR visité : un numéro du pays visité. L'appel repart donc à l'international vers le MSC visité. C'est le « trombone » : l'appelant paie un appel national, l'abonné en itinérance paie la partie internationale.",
     nodes: ["MS", "BTS", "BSC", "VMSC", "SIGI", "INTL", "HLR", "GMSC", "PSTN"],
     steps: [
@@ -347,7 +347,7 @@
    * ================================================================= */
   SIM.workflows.push({
     id: "2g-itn-sms", gen: "2G", topo: "2G-ITN", category: "Itinérance internationale",
-    title: "SMS en itinérance — envoi (MO-ForwardSM) puis réception (SRI-for-SM, MT-ForwardSM)",
+    title: "SMS en itinérance : envoi (MO-ForwardSM) puis réception (SRI-for-SM, MT-ForwardSM)",
     description: "À l'étranger, l'abonné envoie un SMS : le MSC visité le transmet au centre de messages de l'opérateur nominal (adresse du SC lue dans la SIM) par MAP international. Puis il reçoit un SMS : le centre de messages demande au HLR où se trouve l'abonné (SRI-for-SM), qui donne le MSC visité ; le SMS lui est livré par MAP à travers le transit international.",
     nodes: ["MS", "BTS", "BSC", "VMSC", "SIGI", "HLR", "SMSC"],
     steps: [
@@ -373,7 +373,7 @@
    * ================================================================= */
   SIM.workflows.push({
     id: "2g-itn-gprs", gen: "2G", topo: "2G-ITN", category: "Itinérance internationale",
-    title: "GPRS en itinérance — Attach (Gr international) et contexte PDP vers le GGSN nominal (Gp, GRX)",
+    title: "GPRS en itinérance : Attach (Gr international) et contexte PDP vers le GGSN nominal (Gp, GRX)",
     description: "À l'étranger, le mobile s'attache au SGSN visité, qui met à jour le HLR nominal par MAP international. Le profil interdit d'utiliser un GGSN du réseau visité : le SGSN résout l'APN dans le DNS du GRX et ouvre le contexte PDP sur le GGSN du pays d'origine (interface Gp). Le trafic fait l'aller-retour par le pays d'origine.",
     nodes: ["MS", "BTS", "BSC", "VSGSN", "SIGI", "GRX", "HLR", "HSGSN", "HGGSN", "PDN"],
     steps: [
@@ -401,7 +401,7 @@
    * ================================================================= */
   SIM.workflows.push({
     id: "3g-itn-camel", gen: "3G", topo: "3G-ITN", category: "Itinérance internationale",
-    title: "Appel sortant en itinérance avec CAMEL (prépayé) — CAP InitialDP, ApplyCharging, EventReport",
+    title: "Appel sortant en itinérance avec CAMEL (prépayé) : CAP InitialDP, ApplyCharging, EventReport",
     description: "Un abonné prépayé appelle son pays d'origine depuis l'étranger. Son profil contient un O-CSI : le MSC visité suspend l'appel et interroge le gsmSCF du réseau nominal (CAP InitialDP). Le gsmSCF vérifie le crédit, autorise une durée maximale et demande à être prévenu de la réponse et de la fin de l'appel ; il débite le compte à la fin.",
     nodes: ["UE", "NODEB", "RNC", "VMSC", "SIGI", "GSMSCF", "INTL", "GMSC", "PSTN"],
     steps: [
@@ -433,7 +433,7 @@
    * ================================================================= */
   SIM.workflows.push({
     id: "3g-itn-data", gen: "3G", topo: "3G-ITN", category: "Itinérance internationale",
-    title: "Données UMTS en itinérance — AKA avec les vecteurs du réseau nominal, contexte PDP par Gp",
+    title: "Données UMTS en itinérance : AKA avec les vecteurs du réseau nominal, contexte PDP par Gp",
     description: "L'abonné 3G active les données à l'étranger. Le SGSN visité obtient des quintuplets AKA du HLR / AuC nominal (authentification mutuelle : la USIM vérifie aussi le réseau nominal), met à jour le HLR, puis ouvre le contexte PDP sur le GGSN nominal à travers le GRX, avec la QoS du profil et la taxation des deux opérateurs.",
     nodes: ["UE", "NODEB", "RNC", "VSGSN", "SIGI", "GRX", "HLR", "HSGSN", "HGGSN", "PDN"],
     steps: [
@@ -464,7 +464,7 @@
   const CH_S8 = ["VSGW", "IPX", "HPGW"];
   SIM.workflows.push({
     id: "4g-itn-attach", gen: "4G", topo: "4G-ITN", category: "Itinérance internationale",
-    title: "EPS Attach en itinérance — S6a par les DEA et l'IPX, S8 (Home Routed) ou Local Breakout",
+    title: "EPS Attach en itinérance : S6a par les DEA et l'IPX, S8 (Home Routed) ou Local Breakout",
     description: "À l'étranger, la MME visitée obtient les vecteurs et le profil auprès du HSS nominal : le Diameter S6a passe par le DEA visité, l'IPX et le DEA nominal, routé par realm. En Home Routed, la session est ancrée au P-GW nominal (S8 sur l'IPX) ; avec la variante Local Breakout, elle est ancrée au P-GW visité, et le PCRF visité consulte le PCRF nominal (S9).",
     nodes: ["UE", "ENB", "VMME", "VSGW", "DEA_V", "IPX", "DEA_H", "HSS"],
     steps: [
@@ -511,7 +511,7 @@
     path: from === "UE" ? CH_GM_R : CH_GM_R.slice().reverse() }, o));
   SIM.workflows.push({
     id: "4g-itn-volte", gen: "4G", topo: "4G-ITN", category: "Itinérance internationale",
-    title: "VoLTE en itinérance (S8HR) — appel sortant vers le pays d'origine, bearer QCI 1 sur S8",
+    title: "VoLTE en itinérance (S8HR) : appel sortant vers le pays d'origine, bearer QCI 1 sur S8",
     description: "Modèle S8 Home Routing (GSMA IR.65) : l'APN ims est ancré au P-GW nominal, et le P-CSCF comme tout l'IMS sont ceux du pays d'origine. Le réseau visité ne voit que des bearers : il doit accepter le bearer voix QCI 1 demandé à travers S8. L'IMS nominal reçoit la localisation du réseau visité (P-Access-Network-Info).",
     nodes: ["UE", "ENB", "VMME", "VSGW", "IPX", "HPGW", "HPCRF", "PCSCF", "SCSCF", "MGCF", "PSTN"],
     steps: [
@@ -541,7 +541,7 @@
    * ================================================================= */
   SIM.workflows.push({
     id: "5g-itn-reg", gen: "5G", topo: "5G-ITN", category: "Itinérance internationale",
-    title: "Enregistrement 5G en itinérance — SEPP et N32, AUSF et UDM nominaux, confirmation 5G-AKA",
+    title: "Enregistrement 5G en itinérance : SEPP et N32, AUSF et UDM nominaux, confirmation 5G-AKA",
     description: "À l'étranger, le UE s'enregistre auprès de l'AMF visitée avec son SUCI. Les deux SEPP ont négocié la sécurité N32 ; toute requête vers le réseau nominal les traverse. L'AMF découvre l'AUSF nominale par les NRF des deux réseaux ; l'authentification est confirmée par le réseau nominal lui-même (l'AUSF vérifie RES*), puis l'AMF s'enregistre à l'UDM nominal et lit le profil.",
     nodes: ["UE", "GNB", "VAMF", "VNRF", "VSEPP", "IPX", "HSEPP", "HNRF", "HAUSF", "HUDM"],
     steps: [
@@ -571,7 +571,7 @@
    * ================================================================= */
   SIM.workflows.push({
     id: "5g-itn-pdu", gen: "5G", topo: "5G-ITN", category: "Itinérance internationale",
-    title: "PDU Session en itinérance — V-SMF / H-SMF (N16), N9 sur l'IPX (Home Routed) ou Local Breakout",
+    title: "PDU Session en itinérance : V-SMF / H-SMF (N16), N9 sur l'IPX (Home Routed) ou Local Breakout",
     description: "En Home Routed, la session a deux SMF : le SMF visité contrôle l'UPF visité, le SMF nominal contrôle l'UPF nominal qui ancre la session ; ils dialoguent par N16 à travers les SEPP, et le trafic passe de l'UPF visité à l'UPF nominal par N9 sur l'IPX. Avec la variante Local Breakout, le SMF et l'UPF visités gèrent seuls la session, qui sort localement ; les données de session viennent de l'UDM nominal.",
     nodes: ["UE", "GNB", "VAMF", "VSMF", "VUPF"],
     steps: [

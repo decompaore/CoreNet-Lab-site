@@ -54,7 +54,7 @@
    * ================================================================= */
   SIM.workflows.push({
     id: "5g-iwk-ho-5g4g", gen: "5G", topo: "5G", category: "Interfonctionnement 4G / 5G",
-    title: "Handover 5GS → EPS en connexion — avec N26 (sans coupure) ou sans N26 (redirection et Attach « handover »)",
+    title: "Handover 5GS → EPS en connexion : avec N26 (sans coupure) ou sans N26 (redirection et Attach « handover »)",
     description: "Le UE télécharge en 5G et sort de la couverture NR. Avec N26, l'AMF prépare le handover chez la MME (Forward Relocation) : la PDU Session devient une connexion PDN, ancrée au même SMF+PGW-C et au même UPF+PGW-U, avec la même adresse IP, et les données en transit sont réacheminées. Sans N26, le gNodeB ne peut que relâcher le UE vers le LTE : le UE fait un Attach avec une demande de connexion PDN de type « handover », la MME trouve le SMF+PGW-C dans le HSS+UDM et l'adresse IP est conservée, mais au prix d'une coupure et de paquets perdus.",
     nodes: ["UE", "GNB", "ENB", "AMF", "MME", "SGW", "UDM", "SMF", "UPF", "DN"],
     steps: [
@@ -161,7 +161,7 @@
    * ================================================================= */
   SIM.workflows.push({
     id: "5g-iwk-idle-4g5g", gen: "5G", topo: "5G", category: "Interfonctionnement 4G / 5G",
-    title: "Mobilité au repos EPS → 5GS — Registration avec Context Request sur N26, ou sans N26 (« existing PDU Session »)",
+    title: "Mobilité au repos EPS → 5GS : Registration avec Context Request sur N26, ou sans N26 (« existing PDU Session »)",
     description: "Le UE au repos en LTE resélectionne une cellule NR. Avec N26, il fait une Mobility Registration Update avec un 5G-GUTI mappé : l'AMF récupère son contexte chez la MME (Context Request / Response) et chaque connexion PDN devient une PDU Session, sans nouvelle authentification. Sans N26, l'AMF ne peut rien récupérer : elle authentifie le UE comme à un enregistrement initial, puis le UE redemande chaque session avec l'indication « existing PDU Session » ; le SMF+PGW-C, trouvé dans l'UDM, conserve l'adresse IP et libère le côté EPS.",
     nodes: ["UE", "GNB", "ENB", "AMF", "MME", "SGW", "AUSF", "UDM", "SMF", "UPF"],
     steps: [
@@ -230,7 +230,7 @@
    * ================================================================= */
   SIM.workflows.push({
     id: "5g-iwk-ho-4g5g", gen: "5G", topo: "5G", category: "Interfonctionnement 4G / 5G",
-    title: "Handover EPS → 5GS en connexion par N26 — Forward Relocation, création du contexte SM, bascule S5-U → N3",
+    title: "Handover EPS → 5GS en connexion par N26 : Forward Relocation, création du contexte SM, bascule S5-U → N3",
     description: "Le UE en communication de données en LTE entre dans la couverture NR. L'eNodeB demande un handover vers un gNodeB ; la MME transmet le contexte à l'AMF par N26 (Forward Relocation Request). L'AMF fait créer le contexte SM par le SMF+PGW-C qui ancre déjà la connexion PDN, prépare le gNodeB, puis le UE bascule. Le plan usager passe du tunnel S5-U (S-GW) au tunnel N3 (gNodeB), sans changer d'adresse IP. Ce handover n'existe qu'avec N26.",
     nodes: ["UE", "ENB", "GNB", "MME", "AMF", "SGW", "UDM", "SMF", "UPF", "DN"],
     steps: [

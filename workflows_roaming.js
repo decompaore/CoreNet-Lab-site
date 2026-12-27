@@ -110,7 +110,7 @@
    * ================================================================= */
   SIM.workflows.push({
     id: "5g-itn-n32", gen: "5G", topo: "5G-ITN-TP", category: "Itinérance internationale",
-    title: "Itinérance 5G — sécurité de N32 : TLS mutuel entre SEPP, ce que lit un observateur de l'IPX, faux SEPP refusé",
+    title: "Itinérance 5G : sécurité de N32 (TLS mutuel entre SEPP, ce que lit un observateur de l'IPX, faux SEPP refusé)",
     description: "Avant tout itinérant, les deux SEPP ouvrent N32 : connexion TLS (chacun vérifie le certificat de l'autre, signé par l'autorité de l'interconnexion et portant le nom 3GPP du SEPP), puis négociation N32-c. Ensuite, chaque requête du réseau visité vers le réseau nominal (authentification, profil, session) passe par N32-f. Variantes : N32 en HTTP clair, où l'IPX lit le SUPI et la clé K_SEAF, et un SEPP au certificat signé par une autre autorité, refusé.",
     nodes: ["UE", "GNB", "VAMF", "VSEPP", "IPX", "HSEPP", "HAUSF", "HUDM", "SONDE"],
     steps: [
@@ -159,7 +159,7 @@
    * ================================================================= */
   SIM.workflows.push({
     id: "5g-itn-trombone", gen: "5G", topo: "5G-ITN-TP", category: "Itinérance internationale",
-    title: "Itinérance 5G — Home Routed ou Local Breakout mesurés : le « trombone » vers un service du pays visité",
+    title: "Itinérance 5G : Home Routed ou Local Breakout mesurés, le « trombone » vers un service du pays visité",
     description: "L'abonné en itinérance joint deux services : l'un dans son pays d'origine, l'autre dans le pays où il se trouve. En Home Routed (par défaut), sa session est ancrée chez l'opérateur nominal : tout son trafic traverse l'interconnexion, deux fois pour le service local. En Local Breakout (lboRoamingAllowed dans le profil, décision du réseau nominal), la session sort dans le pays visité. Mesures du TP réel avec 100 ms d'aller-retour entre les opérateurs, puis le piège du profil gardé en cache par l'AMF visitée.",
     nodes: ["UE", "GNB", "VAMF", "VSMF", "VUPF", "VAPP", "VSEPP", "IPX", "HSEPP", "HUDM", "HSMF", "HUPF", "HAPP", "SONDE"],
     steps: [
@@ -200,7 +200,7 @@
    * ================================================================= */
   SIM.workflows.push({
     id: "5g-itn-panne", gen: "5G", topo: "5G-ITN-TP", category: "Itinérance internationale",
-    title: "Itinérance 5G — pannes de l'interconnexion : lien IPX coupé, SEPP arrêté, accord d'itinérance retiré",
+    title: "Itinérance 5G : pannes de l'interconnexion (lien IPX coupé, SEPP arrêté, accord d'itinérance retiré)",
     description: "Trois pannes qui se ressemblent vues de l'abonné (« pas de réseau » ou « plus de données ») mais n'ont ni la même cause, ni les mêmes effets, ni les mêmes remèdes. Le lien IPX coupé emporte N32 et N9 : en Home Routed, l'abonné perd tout. Le SEPP arrêté n'emporte que N32 : les sessions ouvertes continuent, les nouveaux enregistrements échouent. L'accord retiré est une décision du réseau visité : refus immédiat, sans aucun échange avec le réseau nominal.",
     nodes: ["UE", "GNB", "VAMF", "VUPF", "VAPP", "VSEPP", "IPX", "HSEPP", "HAUSF", "HUPF", "HAPP", "SONDE"],
     steps: [

@@ -22,10 +22,10 @@
   const SIM = global.SIM || { workflows: [] };
 
   /* ---------------- Rubriques ---------------- */
-  const P1 = 'Cours 1 — Bac Pro / CAP';
-  const P2 = 'Cours 2 — BTS / BUT';
-  const P3 = 'Cours 3 — Licence';
-  const P4 = 'Cours 4 — Master / Ingénieur';
+  const P1 = 'Cours 1 : Bac Pro / CAP';
+  const P2 = 'Cours 2 : BTS / BUT';
+  const P3 = 'Cours 3 : Licence';
+  const P4 = 'Cours 4 : Master / Ingénieur';
   const RUBRIQUES = [P1, P2, P3, P4];
   const apres = DOCS.groupes.indexOf('Aide-mémoire');
   DOCS.groupes.splice(apres >= 0 ? apres + 1 : DOCS.groupes.length, 0, ...RUBRIQUES);
@@ -111,7 +111,7 @@
 
   chapitres.push({
     id: 'cours-p1-reseau', groupe: P1, titre: '1. Qu\'est-ce qu\'un réseau mobile ?',
-    intro: entete({ niveau: 'Palier 1 — Bac Pro / CAP', duree: '2 h', objectifs: [
+    intro: entete({ niveau: 'Palier 1 : Bac Pro / CAP', duree: '2 h', objectifs: [
       'citer les trois grandes parties d\'un réseau mobile et le rôle de chacune ;',
       'expliquer pourquoi le réseau doit toujours savoir où se trouve un abonné ;',
       'dire ce que contient une carte SIM et à quoi elle sert ;',
@@ -175,7 +175,7 @@
 
   chapitres.push({
     id: 'cours-p1-generations', groupe: P1, titre: '2. De la 1G à la 5G',
-    intro: entete({ niveau: 'Palier 1 — Bac Pro / CAP', duree: '2 h', prerequis: 'chapitre 1', objectifs: [
+    intro: entete({ niveau: 'Palier 1 : Bac Pro / CAP', duree: '2 h', prerequis: 'chapitre 1', objectifs: [
       'situer chaque génération dans le temps et citer son service phare ;',
       'expliquer la différence entre « commutation de circuits » et « commutation de paquets » ;',
       'comprendre pourquoi la voix est passée sur IP en 4G ;',
@@ -242,7 +242,7 @@
 
   chapitres.push({
     id: 'cours-p1-trajets', groupe: P1, titre: '3. Le trajet d\'un appel, d\'un SMS, d\'une connexion',
-    intro: entete({ niveau: 'Palier 1 — Bac Pro / CAP', duree: '2 h', prerequis: 'chapitres 1 et 2', objectifs: [
+    intro: entete({ niveau: 'Palier 1 : Bac Pro / CAP', duree: '2 h', prerequis: 'chapitres 1 et 2', objectifs: [
       'décrire, dans l\'ordre, les grandes étapes d\'un appel entre deux mobiles ;',
       'expliquer pourquoi un SMS peut être reçu plus tard, téléphone éteint ;',
       'décrire ce qui se passe quand on allume les données mobiles ;',
@@ -302,7 +302,7 @@
    * ================================================================= */
   chapitres.push({
     id: 'cours-p1-vocabulaire', groupe: P1, titre: '4. Le vocabulaire de base',
-    intro: entete({ niveau: 'Palier 1 — Bac Pro / CAP', duree: '2 h', prerequis: 'chapitres 1 à 3', objectifs: [
+    intro: entete({ niveau: 'Palier 1 : Bac Pro / CAP', duree: '2 h', prerequis: 'chapitres 1 à 3', objectifs: [
       'distinguer IMSI, MSISDN, IMEI et identité temporaire ;',
       'lire un IMSI : pays, opérateur, abonné ;',
       'expliquer itinérance, interconnexion, handover et couverture ;',
@@ -375,7 +375,7 @@
 
   chapitres.push({
     id: 'cours-p2-coeur-cs', groupe: P2, titre: '5. Le cœur 2G en mode circuit',
-    intro: entete({ niveau: 'Palier 2 — BTS / BUT', duree: '4 h', prerequis: 'palier 1', objectifs: [
+    intro: entete({ niveau: 'Palier 2 : BTS / BUT', duree: '4 h', prerequis: 'palier 1', objectifs: [
       'nommer les équipements du BSS et du NSS GSM et décrire leur rôle ;',
       'associer chaque interface (Um, Abis, A, B à G) aux équipements qu\'elle relie ;',
       'dérouler un appel sortant et un appel entrant, y compris le rôle du MSRN ;',
@@ -454,9 +454,9 @@
 
   /* ---------------- Chapitre 6 : SS7 ---------------- */
   const FIG_SS7 = fig(700, 250, 'La pile SS7 comparée au modèle OSI', DEFS +
-    boite(20, 200, 300, 34, 'MTP 1 — physique', 'intervalle de temps à 64 kbit/s d\'un E1') +
-    boite(20, 162, 300, 34, 'MTP 2 — liaison', 'trames, contrôle d\'erreur, alignement') +
-    boite(20, 124, 300, 34, 'MTP 3 — réseau', 'codes de point, routage, gestion des liens') +
+    boite(20, 200, 300, 34, 'MTP 1 : physique', 'intervalle de temps à 64 kbit/s d\'un E1') +
+    boite(20, 162, 300, 34, 'MTP 2 : liaison', 'trames, contrôle d\'erreur, alignement') +
+    boite(20, 124, 300, 34, 'MTP 3 : réseau', 'codes de point, routage, gestion des liens') +
     boite(20, 86, 150, 34, 'SCCP', 'Global Title, SSN') + boite(170, 86, 150, 72, 'ISUP', 'appels (circuits)') +
     boite(20, 48, 150, 34, 'TCAP', 'transactions') +
     boite(20, 10, 75, 34, 'MAP', 'mobilité') + boite(95, 10, 75, 34, 'CAP', 'IN / CAMEL') +
@@ -465,7 +465,7 @@
 
   chapitres.push({
     id: 'cours-p2-ss7', groupe: P2, titre: '6. La signalisation SS7',
-    intro: entete({ niveau: 'Palier 2 — BTS / BUT', duree: '4 h', prerequis: 'chapitre 5', objectifs: [
+    intro: entete({ niveau: 'Palier 2 : BTS / BUT', duree: '4 h', prerequis: 'chapitre 5', objectifs: [
       'décrire la pile SS7 couche par couche ;',
       'distinguer code de point (MTP3) et Global Title (SCCP) ;',
       'citer les messages ISUP d\'un appel et les opérations MAP principales ;',
@@ -528,7 +528,7 @@
   /* ---------------- Chapitre 7 : mobilité ---------------- */
   chapitres.push({
     id: 'cours-p2-mobilite', groupe: P2, titre: '7. La gestion de la mobilité',
-    intro: entete({ niveau: 'Palier 2 — BTS / BUT', duree: '4 h', prerequis: 'chapitres 5 et 6', objectifs: [
+    intro: entete({ niveau: 'Palier 2 : BTS / BUT', duree: '4 h', prerequis: 'chapitres 5 et 6', objectifs: [
       'expliquer les notions de zone de localisation (LA), de routage (RA) et de suivi (TA) ;',
       'dérouler une mise à jour de localisation intra-VLR et inter-VLR ;',
       'expliquer le paging et l\'IMSI attach / detach ;',
@@ -588,7 +588,7 @@
 
   chapitres.push({
     id: 'cours-p2-securite', groupe: P2, titre: '8. La sécurité en 2G et en 3G',
-    intro: entete({ niveau: 'Palier 2 — BTS / BUT', duree: '4 h', prerequis: 'chapitres 5 à 7', objectifs: [
+    intro: entete({ niveau: 'Palier 2 : BTS / BUT', duree: '4 h', prerequis: 'chapitres 5 à 7', objectifs: [
       'expliquer le défi-réponse GSM (A3, A8, A5) et le contenu d\'un triplet ;',
       'citer les faiblesses de la sécurité GSM ;',
       'expliquer l\'authentification mutuelle UMTS (AKA) et le contenu d\'un quintuplet ;',
@@ -651,7 +651,7 @@
 
   chapitres.push({
     id: 'cours-p2-paquets', groupe: P2, titre: '9. GPRS et le domaine paquet 3G',
-    intro: entete({ niveau: 'Palier 2 — BTS / BUT', duree: '4 h', prerequis: 'chapitres 5 à 8', objectifs: [
+    intro: entete({ niveau: 'Palier 2 : BTS / BUT', duree: '4 h', prerequis: 'chapitres 5 à 8', objectifs: [
       'décrire le rôle du SGSN et du GGSN et les interfaces Gb, Gn, Gi, Gr ;',
       'distinguer l\'attachement GPRS et l\'activation d\'un contexte PDP ;',
       'expliquer le rôle de l\'APN, du DNS et du tunnel GTP ;',
@@ -713,7 +713,7 @@
 
   chapitres.push({
     id: 'cours-p2-r4', groupe: P2, titre: '10. La 3G et le cœur Release 4',
-    intro: entete({ niveau: 'Palier 2 — BTS / BUT', duree: '4 h', prerequis: 'chapitres 5 à 9', objectifs: [
+    intro: entete({ niveau: 'Palier 2 : BTS / BUT', duree: '4 h', prerequis: 'chapitres 5 à 9', objectifs: [
       'décrire l\'UTRAN (NodeB, RNC) et les interfaces Iu-CS, Iu-PS ;',
       'expliquer la séparation contrôle / transport du cœur R4 (MSC Server, MGW) ;',
       'citer le rôle des interfaces Mc, Nc et Nb et des protocoles H.248 et BICC ;',
@@ -770,7 +770,7 @@
 
   chapitres.push({
     id: 'cours-p3-epc', groupe: P3, titre: '11. L\'EPC, le cœur de la 4G',
-    intro: entete({ niveau: 'Palier 3 — Licence', duree: '4 h', prerequis: 'palier 2', objectifs: [
+    intro: entete({ niveau: 'Palier 3 : Licence', duree: '4 h', prerequis: 'palier 2', objectifs: [
       'décrire le rôle de la MME, du S-GW, du P-GW, du HSS et du PCRF ;',
       'associer chaque interface (S1, S5 / S8, S6a, S11, Gx, SGi) à ses protocoles ;',
       'dérouler l\'attachement EPS et expliquer les états EMM / ECM ;',
@@ -849,7 +849,7 @@
 
   chapitres.push({
     id: 'cours-p3-qos', groupe: P3, titre: '12. Bearers et qualité de service',
-    intro: entete({ niveau: 'Palier 3 — Licence', duree: '3 h', prerequis: 'chapitre 11', objectifs: [
+    intro: entete({ niveau: 'Palier 3 : Licence', duree: '3 h', prerequis: 'chapitre 11', objectifs: [
       'définir EPS bearer, E-RAB, bearer par défaut et bearer dédié ;',
       'lire les paramètres de QoS : QCI, ARP, GBR, MBR, AMBR ;',
       'expliquer le rôle du TFT ;',
@@ -903,7 +903,7 @@
   /* ---------------- Chapitre 13 : Diameter et GTPv2 ---------------- */
   chapitres.push({
     id: 'cours-p3-protocoles', groupe: P3, titre: '13. Les protocoles du cœur 4G : Diameter et GTPv2',
-    intro: entete({ niveau: 'Palier 3 — Licence', duree: '4 h', prerequis: 'chapitres 11 et 12', objectifs: [
+    intro: entete({ niveau: 'Palier 3 : Licence', duree: '4 h', prerequis: 'chapitres 11 et 12', objectifs: [
       'décrire le fonctionnement de Diameter : pairs, AVP, applications, codes de résultat ;',
       'citer les commandes S6a, Gx, Rx, Cx et Gy ;',
       'décrire GTPv2-C : TEID, numéro de séquence, messages et causes principales ;',
@@ -969,7 +969,7 @@
   /* ---------------- Chapitre 14 : la voix en 4G ---------------- */
   chapitres.push({
     id: 'cours-p3-voix4g', groupe: P3, titre: '14. La voix en 4G : CSFB, VoLTE, SRVCC',
-    intro: entete({ niveau: 'Palier 3 — Licence', duree: '4 h', prerequis: 'chapitres 11 à 13', objectifs: [
+    intro: entete({ niveau: 'Palier 3 : Licence', duree: '4 h', prerequis: 'chapitres 11 à 13', objectifs: [
       'expliquer pourquoi la 4G n\'a pas de voix « native » et les solutions retenues ;',
       'dérouler un CSFB (attachement combiné, SGs, repli) ;',
       'décrire les prérequis de la VoLTE (APN IMS, P-CSCF, bearers) ;',
@@ -1026,7 +1026,7 @@
 
   chapitres.push({
     id: 'cours-p3-ngn', groupe: P3, titre: '15. Le NGN : réseaux de nouvelle génération',
-    intro: entete({ niveau: 'Palier 3 — Licence', duree: '4 h', prerequis: 'chapitre 10', objectifs: [
+    intro: entete({ niveau: 'Palier 3 : Licence', duree: '4 h', prerequis: 'chapitre 10', objectifs: [
       'définir le NGN et ses couches ;',
       'décrire le rôle du softswitch, de la MGW et de la passerelle de signalisation ;',
       'décrire les mécanismes de base de SIP et de SDP ;',
@@ -1090,7 +1090,7 @@
 
   chapitres.push({
     id: 'cours-p3-ims1', groupe: P3, titre: '16. L\'IMS (1) : architecture et enregistrement',
-    intro: entete({ niveau: 'Palier 3 — Licence', duree: '4 h', prerequis: 'chapitres 14 et 15', objectifs: [
+    intro: entete({ niveau: 'Palier 3 : Licence', duree: '4 h', prerequis: 'chapitres 14 et 15', objectifs: [
       'décrire le rôle des trois CSCF, du HSS et des serveurs d\'application ;',
       'distinguer IMPI et IMPU ;',
       'dérouler un enregistrement IMS avec authentification IMS-AKA ;',
@@ -1140,7 +1140,7 @@
   /* ---------------- Chapitre 17 : IMS (2) ---------------- */
   chapitres.push({
     id: 'cours-p3-ims2', groupe: P3, titre: '17. L\'IMS (2) : sessions, services et interfonctionnement',
-    intro: entete({ niveau: 'Palier 3 — Licence', duree: '4 h', prerequis: 'chapitre 16', objectifs: [
+    intro: entete({ niveau: 'Palier 3 : Licence', duree: '4 h', prerequis: 'chapitre 16', objectifs: [
       'dérouler un appel IMS avec préconditions ;',
       'expliquer le fonctionnement des iFC et le déclenchement des AS ;',
       'citer les services MMTel ;',
@@ -1205,7 +1205,7 @@
 
   chapitres.push({
     id: 'cours-p3-itinerance', groupe: P3, titre: '18. Itinérance et interconnexion',
-    intro: entete({ niveau: 'Palier 3 — Licence', duree: '3 h', prerequis: 'chapitres 6, 11 et 16', objectifs: [
+    intro: entete({ niveau: 'Palier 3 : Licence', duree: '3 h', prerequis: 'chapitres 6, 11 et 16', objectifs: [
       'expliquer les principes de l\'itinérance (accords, réseau visité, réseau nominal) ;',
       'décrire le rôle du GRX / IPX et des passerelles de signalisation (STP, DEA, SEPP) ;',
       'comparer Home Routed et Local Breakout ;',
@@ -1264,7 +1264,7 @@
 
   chapitres.push({
     id: 'cours-p4-sba', groupe: P4, titre: '19. Le 5GC en architecture orientée services',
-    intro: entete({ niveau: 'Palier 4 — Master / Ingénieur', duree: '4 h', prerequis: 'palier 3', objectifs: [
+    intro: entete({ niveau: 'Palier 4 : Master / Ingénieur', duree: '4 h', prerequis: 'palier 3', objectifs: [
       'expliquer la rupture qu\'introduit la SBA par rapport à l\'EPC ;',
       'décrire le rôle de chaque fonction réseau (NF) du 5GC ;',
       'décrire le fonctionnement de l\'interface SBI (HTTP/2, REST, OpenAPI, abonnement / notification) ;',
@@ -1340,7 +1340,7 @@
 
   chapitres.push({
     id: 'cours-p4-securite', groupe: P4, titre: '20. Enregistrement et sécurité 5G',
-    intro: entete({ niveau: 'Palier 4 — Master / Ingénieur', duree: '4 h', prerequis: 'chapitres 8 et 19', objectifs: [
+    intro: entete({ niveau: 'Palier 4 : Master / Ingénieur', duree: '4 h', prerequis: 'chapitres 8 et 19', objectifs: [
       'distinguer SUPI, SUCI, 5G-GUTI et expliquer la protection de l\'identité ;',
       'dérouler l\'enregistrement initial et le 5G-AKA, en situant le contrôle du réseau nominal ;',
       'décrire la hiérarchie des clés et les nouveautés de sécurité de la 5G ;',
@@ -1405,7 +1405,7 @@
 
   chapitres.push({
     id: 'cours-p4-sessions', groupe: P4, titre: '21. Sessions et qualité de service 5G',
-    intro: entete({ niveau: 'Palier 4 — Master / Ingénieur', duree: '4 h', prerequis: 'chapitres 12 et 19', objectifs: [
+    intro: entete({ niveau: 'Palier 4 : Master / Ingénieur', duree: '4 h', prerequis: 'chapitres 12 et 19', objectifs: [
       'décrire la PDU Session, ses types et ses modes de continuité (SSC) ;',
       'expliquer le modèle de QoS 5G (QoS Flow, QFI, 5QI) et le comparer au bearer 4G ;',
       'décrire les règles PFCP (PDR, FAR, QER, URR) ;',
@@ -1464,7 +1464,7 @@
   /* ---------------- Chapitre 22 : politiques et taxation ---------------- */
   chapitres.push({
     id: 'cours-p4-politiques', groupe: P4, titre: '22. Politiques, exposition et taxation',
-    intro: entete({ niveau: 'Palier 4 — Master / Ingénieur', duree: '3 h', prerequis: 'chapitre 21', objectifs: [
+    intro: entete({ niveau: 'Palier 4 : Master / Ingénieur', duree: '3 h', prerequis: 'chapitre 21', objectifs: [
       'distinguer les trois familles de politiques du PCF ;',
       'expliquer l\'URSP et son rôle dans le choix de la tranche et du DNN ;',
       'décrire l\'exposition par la NEF et l\'influence d\'une application sur le routage ;',
@@ -1515,7 +1515,7 @@
 
   chapitres.push({
     id: 'cours-p4-interfonctionnement', groupe: P4, titre: '23. Interfonctionnement 4G / 5G et voix',
-    intro: entete({ niveau: 'Palier 4 — Master / Ingénieur', duree: '4 h', prerequis: 'chapitres 14, 20 et 21', objectifs: [
+    intro: entete({ niveau: 'Palier 4 : Master / Ingénieur', duree: '4 h', prerequis: 'chapitres 14, 20 et 21', objectifs: [
       'comparer les options de déploiement NSA et SA ;',
       'expliquer l\'interfonctionnement avec et sans N26 ;',
       'décrire l\'EPS Fallback et la VoNR ;',
@@ -1564,7 +1564,7 @@
   /* ---------------- Chapitre 24 : network slicing ---------------- */
   chapitres.push({
     id: 'cours-p4-slicing', groupe: P4, titre: '24. Le network slicing',
-    intro: entete({ niveau: 'Palier 4 — Master / Ingénieur', duree: '4 h', prerequis: 'chapitres 19 à 22', objectifs: [
+    intro: entete({ niveau: 'Palier 4 : Master / Ingénieur', duree: '4 h', prerequis: 'chapitres 19 à 22', objectifs: [
       'définir une tranche et décoder un S-NSSAI ;',
       'distinguer NSSAI demandé, configuré, autorisé et rejeté ;',
       'expliquer le rôle de la NSSF, de la NSSAAF et de la NSACF ;',
@@ -1612,7 +1612,7 @@
   /* ---------------- Chapitre 25 : itinérance 5G avancée ---------------- */
   chapitres.push({
     id: 'cours-p4-itinerance5g', groupe: P4, titre: '25. Itinérance 5G avancée',
-    intro: entete({ niveau: 'Palier 4 — Master / Ingénieur', duree: '4 h', prerequis: 'chapitres 18 à 24', objectifs: [
+    intro: entete({ niveau: 'Palier 4 : Master / Ingénieur', duree: '4 h', prerequis: 'chapitres 18 à 24', objectifs: [
       'décrire le rôle des SEPP et les modes de protection N32 (TLS, PRINS) ;',
       'comparer Home Routed et Local Breakout en 5G (V-SMF, H-SMF, N9, N16) ;',
       'expliquer le Steering of Roaming par l\'UDM ;',
@@ -1658,7 +1658,7 @@
   /* ---------------- Chapitre 26 : edge, 5G-Advanced, 6G ---------------- */
   chapitres.push({
     id: 'cours-p4-perspectives', groupe: P4, titre: '26. Edge computing, 5G-Advanced et 6G',
-    intro: entete({ niveau: 'Palier 4 — Master / Ingénieur', duree: '3 h', prerequis: 'chapitres 19 à 25', objectifs: [
+    intro: entete({ niveau: 'Palier 4 : Master / Ingénieur', duree: '3 h', prerequis: 'chapitres 19 à 25', objectifs: [
       'expliquer le principe de l\'edge computing (MEC) et son intégration au 5GC ;',
       'décrire l\'architecture Open RAN (O-CU, O-DU, O-RU, RIC) et ses interfaces ;',
       'citer les grands thèmes de la 5G-Advanced ;',

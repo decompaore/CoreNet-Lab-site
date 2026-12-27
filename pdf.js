@@ -157,7 +157,7 @@
   }
 
   /* ---------------- Éléments communs ---------------- */
-  const GENS = { '2G': '2G — GSM / GPRS', '3G': '3G — UMTS R4', '4G': '4G — EPC / IMS', '5G': '5G — 5GC SBA', ICX: 'Interconnexion (Master / Ingénieur)' };
+  const GENS = { '2G': '2G : GSM / GPRS', '3G': '3G : UMTS R4', '4G': '4G : EPC / IMS', '5G': '5G : 5GC SBA', ICX: 'Interconnexion (Master / Ingénieur)' };
   const GRIS = '#475569', BLEU = '#0284c7';
   const M = 30;   // marge (pt)
 
@@ -198,7 +198,7 @@
   function pied(titre) {
     return (d, i, n) => {
       d.ligne(M, d.H - 22, d.W - M, d.H - 22, { c: '#e2e8f0', e: 0.5 });
-      d.texte(M, d.H - 12, tronquer('CoreNet Lab — ' + titre, 'F1', 7, d.W - 2 * M - 60), { t: 7, c: '#94a3b8' });
+      d.texte(M, d.H - 12, tronquer('CoreNet Lab : ' + titre, 'F1', 7, d.W - 2 * M - 60), { t: 7, c: '#94a3b8' });
       d.texte(d.W - M, d.H - 12, `page ${i} / ${n}`, { t: 7, c: '#94a3b8', align: 'droite' });
     };
   }
@@ -332,7 +332,7 @@
     let y = entete(d, wf, opts, M - 6, false);
     y = topologie(d, wf, steps, opts.SIM, y, 190);
     sequence(d, wf, steps, opts.SIM, couleur, y + 4, () => { d.page(); return M; });
-    return d.fichier('CoreNet Lab — schéma — ' + wf.title, pied(wf.title));
+    return d.fichier('CoreNet Lab : schéma, ' + wf.title, pied(wf.title));
   }
   // Fiche complète dessinée dans le document d, à partir de sa page courante (vide)
   function ficheDans(d, wf, steps, opts) {
@@ -359,7 +359,7 @@
   function fiche(wf, steps, opts) {
     const d = new Doc(595, 842);
     ficheDans(d, wf, steps, opts);
-    return d.fichier('CoreNet Lab — ' + wf.title, pied(wf.title));
+    return d.fichier('CoreNet Lab : ' + wf.title, pied(wf.title));
   }
   // Recueil : couverture, sommaire cliquable (avec numéros de page), puis une fiche par workflow ;
   // signets par workflow. opts.trace(wf) donne les étapes (variantes par défaut).
@@ -370,9 +370,9 @@
     let cat = null;
     wfs.forEach((w) => { if (w.category !== cat) { cat = w.category; lignes.push({ cat }); } lignes.push({ w }); });
     const nSom = Math.max(1, Math.ceil(lignes.length / PAR_PAGE));
-    const court = titre.replace(/^CoreNet Lab — /, '');
+    const court = titre.replace(/^CoreNet Lab : /, '');
     const debut = new Map(), titres = [court];   // titre de pied, par page
-    for (let k = 0; k < nSom; k++) { d.page(); titres.push(court + ' — sommaire'); }
+    for (let k = 0; k < nSom; k++) { d.page(); titres.push(court + ', sommaire'); }
     wfs.forEach((w) => {
       d.page();
       debut.set(w, d.num);

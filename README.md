@@ -1,4 +1,4 @@
-# CoreNet Lab — site
+# CoreNet Lab : site
 
 Simulateur pédagogique de signalisation Core Network CS / PS (2G, 3G, 4G, 5G) : call flows 3GPP, TP de dépannage et examens. Auteur : **Hassami COMPAORE**. © Hassami COMPAORE — tous droits réservés.
 

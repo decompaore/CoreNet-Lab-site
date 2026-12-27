@@ -43,7 +43,7 @@
    * TOPOLOGIE
    * ================================================================= */
   SIM.topologies["5G-EDGE"] = {
-    label: "5GC — Edge et réseau privé : UPF et application sur le site de l'usine, cœur central à 20 ms",
+    label: "5GC, Edge et réseau privé : UPF et application sur le site de l'usine, cœur central à 20 ms",
     w: 1300, h: 520,
     nodes: {
       UE:    { label: "Automate (UE)",       sub: "boucle 100 Hz",            x: 50,   y: 320, info: "UE" },
@@ -82,8 +82,8 @@
   Object.assign(SIM.nodeInfo, {
     UPF_E: { title: "UPF du site (edge)", text: "UPF installé dans l'usine. Il peut jouer deux rôles : classificateur montant (ULCL), qui oriente chaque paquet selon sa destination, et ancre locale de la session (PSA), qui fait sortir le trafic de l'usine sur le réseau du site (N6 local). Il garde ses sessions même s'il perd le contact avec le SMF.", specs: "TS 23.501 §5.6.4, §5.13 ; TP réel M17 : 172.22.0.60" },
     APP_E: { title: "Application edge", text: "Application installée sur le site, au plus près des automates : contrôle-commande, vision par caméra, réalité augmentée. Elle est repérée dans le réseau par sa DNAI (Data Network Access Identifier), le nom du point d'accès local au réseau de données.", specs: "TS 23.501 §5.6.7, ETSI MEC 003" },
-    AF: { title: "AF — plateforme MEC du site", text: "Fonction applicative (Application Function) qui gère les applications du site. Elle demande au réseau, par la NEF, de faire sortir localement le trafic vers ses applications (influence de trafic) et s'abonne aux changements de chemin de l'abonné.", specs: "TS 23.501 §5.6.7, TS 29.522" },
-    NEF: { title: "NEF — Network Exposure Function", text: "Porte d'entrée des applications tierces dans le cœur : authentifie l'AF, traduit ses demandes (adresse d'application → DNAI, groupe d'abonnés) et les range dans l'UDR, où le PCF les lit.", specs: "TS 23.501 §6.2.5, TS 29.522" },
+    AF: { title: "AF : plateforme MEC du site", text: "Fonction applicative (Application Function) qui gère les applications du site. Elle demande au réseau, par la NEF, de faire sortir localement le trafic vers ses applications (influence de trafic) et s'abonne aux changements de chemin de l'abonné.", specs: "TS 23.501 §5.6.7, TS 29.522" },
+    NEF: { title: "NEF : Network Exposure Function", text: "Porte d'entrée des applications tierces dans le cœur : authentifie l'AF, traduit ses demandes (adresse d'application → DNAI, groupe d'abonnés) et les range dans l'UDR, où le PCF les lit.", specs: "TS 23.501 §6.2.5, TS 29.522" },
     UPF_C: { title: "UPF central", text: "UPF du cœur central, ancre de la session internet. Avec un ULCL, il reste l'ancre principale (PSA1) : le trafic qui ne va pas vers l'application du site continue de lui parvenir, par N9, à travers le lien du site.", specs: "TS 23.501 §5.6.4 ; TP réel M17 : 172.22.0.8" },
     APP_C: { title: "Application centrale", text: "La même application, installée au cœur central (ou dans le cloud). Dans le TP réel, la boucle de commande y met 23 à 30 ms au lieu de 3,7 ms : elle sort du budget de 10 ms.", specs: "TP réel M17 : 172.22.0.62" },
     WAN: { title: "Lien site ↔ cœur central", text: "Liaison de transport entre l'usine et le centre de données de l'opérateur (fibre, faisceau hertzien, satellite). Sa latence (20 ms dans le TP), sa gigue et sa disponibilité décident de ce qui peut rester au cœur.", specs: "TP réel M17 : tc netem, mesuré par deployer-edge.sh" },
@@ -102,7 +102,7 @@
    * ================================================================= */
   SIM.workflows.push({
     id: "5g-mec-ulcl", gen: "5G", topo: "5G-EDGE", category: "Edge et réseau privé",
-    title: "Edge — l'application demande une sortie locale : influence de trafic (AF, NEF) et insertion d'un ULCL",
+    title: "Edge : l'application demande une sortie locale (influence de trafic par l'AF et la NEF, insertion d'un ULCL)",
     description: "Les automates de l'usine ont une seule session (DNN internet), ancrée à l'UPF central, à 20 ms du site : leur boucle de commande sort du budget de 10 ms. La plateforme MEC du site (AF) demande au réseau, par la NEF, de faire sortir localement le trafic vers l'application edge. Le PCF en fait une règle de routage ; le SMF insère sur l'UPF du site un classificateur montant (ULCL) et une seconde ancre : le trafic vers l'application reste sur le site, le reste continue vers le cœur par N9.",
     nodes: ["UE", "GNB", "UPF_E", "APP_E", "AF", "AMF", "SMF", "PCF", "UDR", "NEF", "UPF_C", "APP_C", "WAN"],
     steps: [
@@ -163,7 +163,7 @@
    * ================================================================= */
   SIM.workflows.push({
     id: "5g-mec-coupure", gen: "5G", topo: "5G-EDGE", category: "Edge et réseau privé",
-    title: "Edge — le lien entre l'usine et le cœur central est coupé : ce qui continue, ce qui s'arrête, et le retour du lien",
+    title: "Edge : le lien entre l'usine et le cœur central est coupé (ce qui continue, ce qui s'arrête, et le retour du lien)",
     description: "Un engin de chantier arrache la fibre entre l'usine et le centre de données de l'opérateur. Le trafic de l'usine, qui sort sur l'UPF du site, continue ; celui qui passe par le cœur s'arrête. Mais l'AMF et le SMF sont au cœur : ils perdent le gNodeB et l'UPF du site, et c'est au retour du lien que tout se joue. Variante : AMF et SMF installés sur le site (cœur local d'un réseau privé). Valeurs mesurées dans le TP réel M17.",
     nodes: ["UE", "GNB", "UPF_E", "APP_E", "AMF", "SMF", "UPF_C", "APP_C", "WAN"],
     steps: [

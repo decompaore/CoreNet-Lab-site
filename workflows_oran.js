@@ -49,7 +49,7 @@
    * TOPOLOGIE
    * ================================================================= */
   SIM.topologies["5G-ORAN"] = {
-    label: "Open RAN — gNodeB désagrégé (O-DU, O-CU-CP, O-CU-UP), near-RT RIC et xApps, cœur 5G",
+    label: "Open RAN : gNodeB désagrégé (O-DU, O-CU-CP, O-CU-UP), near-RT RIC et xApps, cœur 5G",
     w: 1300, h: 500,
     nodes: {
       UE:     { label: "UE",                 sub: "srsUE (abonné C)",           x: 50,   y: 300, info: "UE" },
@@ -89,14 +89,14 @@
   };
 
   Object.assign(SIM.nodeInfo, {
-    ODU: { title: "O-DU — Distributed Unit (Open RAN)", text: "Partie temps réel du gNodeB : RLC, MAC (dont l'ordonnanceur, qui distribue les blocs de ressources PRB à chaque créneau) et couche physique haute. Il connaît la cellule (fréquence, PCI, MIB, SIB1) et la déclare au CU par F1 Setup. Il transporte le RRC sans l'interpréter. Dans le TP réel, c'est aussi le nœud E2 du RIC (srsdu).", specs: "TS 38.401, 38.473 ; O-RAN.WG1" },
-    OCUCP: { title: "O-CU-CP — Central Unit, plan de contrôle", text: "Termine le RRC et le PDCP de signalisation, et l'interface N2 vers l'AMF. Il commande le DU (F1AP) et le CU-UP (E1AP) : création des contextes d'UE et des porteuses. Dans srsRAN (srscu), CU-CP et CU-UP sont dans le même processus : l'E1 y est interne.", specs: "TS 38.401, 38.463, 38.473" },
-    OCUUP: { title: "O-CU-UP — Central Unit, plan usager", text: "Termine SDAP et PDCP des données (chiffrement, réordonnancement) ; relie le tunnel F1-U vers le DU au tunnel N3 vers l'UPF. Piloté par le CU-CP sur E1.", specs: "TS 38.401, 38.463" },
-    E2T: { title: "E2 Termination — near-RT RIC", text: "Termine les associations SCTP E2 des nœuds RAN et convertit les messages E2AP en messages RMR pour les composants du RIC et les xApps. L'E2 Manager tient la liste des nœuds et de leur état (CONNECTED, DISCONNECTED).", specs: "O-RAN.WG3.E2AP, O-RAN SC (ric-plt-e2, e2mgr)" },
-    SUBMGR: { title: "Subscription Manager — near-RT RIC", text: "Reçoit les demandes d'abonnement des xApps (API REST), les traduit en RIC Subscription Request vers le nœud E2 et fusionne les abonnements identiques de plusieurs xApps.", specs: "O-RAN.WG3.RICARCH, O-RAN SC (ric-plt-submgr)" },
-    XKPM: { title: "xApp KPM — supervision", text: "Application du near-RT RIC qui s'abonne aux mesures E2SM-KPM d'un nœud (PRB utilisés, débits…) et les reçoit en RIC Indication périodiques. Dans le TP réel : kpm_mon_xapp.py.", specs: "O-RAN.WG3.E2SM-KPM" },
-    XRC: { title: "xApp de quota de PRB — commande", text: "Application du near-RT RIC qui envoie des RIC Control Request E2SM-RC : ici la part minimale et maximale des PRB que l'ordonnanceur du DU peut donner à un UE (Slice-level PRB quota). Dans le TP réel : quota_prb_xapp.py.", specs: "O-RAN.WG3.E2SM-RC" },
-    A1M: { title: "A1 Mediator — near-RT RIC", text: "Termine l'interface A1 : reçoit les politiques du non-RT RIC (types et instances, en JSON), les transmet aux xApps concernées par RMR et en remonte l'état d'application.", specs: "O-RAN.WG2.A1AP, O-RAN SC (ric-plt-a1)" },
+    ODU: { title: "O-DU : Distributed Unit (Open RAN)", text: "Partie temps réel du gNodeB : RLC, MAC (dont l'ordonnanceur, qui distribue les blocs de ressources PRB à chaque créneau) et couche physique haute. Il connaît la cellule (fréquence, PCI, MIB, SIB1) et la déclare au CU par F1 Setup. Il transporte le RRC sans l'interpréter. Dans le TP réel, c'est aussi le nœud E2 du RIC (srsdu).", specs: "TS 38.401, 38.473 ; O-RAN.WG1" },
+    OCUCP: { title: "O-CU-CP : Central Unit, plan de contrôle", text: "Termine le RRC et le PDCP de signalisation, et l'interface N2 vers l'AMF. Il commande le DU (F1AP) et le CU-UP (E1AP) : création des contextes d'UE et des porteuses. Dans srsRAN (srscu), CU-CP et CU-UP sont dans le même processus : l'E1 y est interne.", specs: "TS 38.401, 38.463, 38.473" },
+    OCUUP: { title: "O-CU-UP : Central Unit, plan usager", text: "Termine SDAP et PDCP des données (chiffrement, réordonnancement) ; relie le tunnel F1-U vers le DU au tunnel N3 vers l'UPF. Piloté par le CU-CP sur E1.", specs: "TS 38.401, 38.463" },
+    E2T: { title: "E2 Termination : near-RT RIC", text: "Termine les associations SCTP E2 des nœuds RAN et convertit les messages E2AP en messages RMR pour les composants du RIC et les xApps. L'E2 Manager tient la liste des nœuds et de leur état (CONNECTED, DISCONNECTED).", specs: "O-RAN.WG3.E2AP, O-RAN SC (ric-plt-e2, e2mgr)" },
+    SUBMGR: { title: "Subscription Manager : near-RT RIC", text: "Reçoit les demandes d'abonnement des xApps (API REST), les traduit en RIC Subscription Request vers le nœud E2 et fusionne les abonnements identiques de plusieurs xApps.", specs: "O-RAN.WG3.RICARCH, O-RAN SC (ric-plt-submgr)" },
+    XKPM: { title: "xApp KPM : supervision", text: "Application du near-RT RIC qui s'abonne aux mesures E2SM-KPM d'un nœud (PRB utilisés, débits…) et les reçoit en RIC Indication périodiques. Dans le TP réel : kpm_mon_xapp.py.", specs: "O-RAN.WG3.E2SM-KPM" },
+    XRC: { title: "xApp de quota de PRB : commande", text: "Application du near-RT RIC qui envoie des RIC Control Request E2SM-RC : ici la part minimale et maximale des PRB que l'ordonnanceur du DU peut donner à un UE (Slice-level PRB quota). Dans le TP réel : quota_prb_xapp.py.", specs: "O-RAN.WG3.E2SM-RC" },
+    A1M: { title: "A1 Mediator : near-RT RIC", text: "Termine l'interface A1 : reçoit les politiques du non-RT RIC (types et instances, en JSON), les transmet aux xApps concernées par RMR et en remonte l'état d'application.", specs: "O-RAN.WG2.A1AP, O-RAN SC (ric-plt-a1)" },
     SMO: { title: "SMO / non-RT RIC", text: "Service Management and Orchestration : gestion et configuration du réseau d'accès (O1) et, avec le non-RT RIC et ses rApps, décisions à plus d'une seconde : politiques A1 données au near-RT RIC (objectifs de débit, quotas, priorités).", specs: "O-RAN.WG1, O-RAN.WG2" },
   });
   Object.assign(SIM.ifaceInfo, {
@@ -114,7 +114,7 @@
    * ================================================================= */
   SIM.workflows.push({
     id: "5g-oran-demarrage", gen: "5G", topo: "5G-ORAN", category: "Open RAN",
-    title: "Démarrage d'un gNodeB désagrégé — NG Setup (CU-CP), E1 Setup (CU-UP), F1 Setup (DU) avec MIB et SIB1",
+    title: "Démarrage d'un gNodeB désagrégé : NG Setup (CU-CP), E1 Setup (CU-UP), F1 Setup (DU) avec MIB et SIB1",
     description: "Le gNodeB est découpé en trois fonctions. Le CU-CP se présente d'abord à l'AMF (NG Setup), puis le CU-UP se déclare au CU-CP (E1 Setup). Le DU arrive ensuite : il déclare sa cellule au CU (F1 Setup), avec le MIB et le SIB1 qu'il a construits ; le CU accepte d'activer la cellule. Ce n'est qu'alors que la cellule émet.",
     nodes: ["ODU", "CUCP", "CUUP", "AMF"],
     steps: [
@@ -135,7 +135,7 @@
    * ================================================================= */
   SIM.workflows.push({
     id: "5g-oran-attach", gen: "5G", topo: "5G-ORAN", category: "Open RAN",
-    title: "Enregistrement et PDU Session à travers le DU et le CU — RRC dans F1AP, NAS dans NGAP, contextes F1 et E1",
+    title: "Enregistrement et PDU Session à travers le DU et le CU : RRC dans F1AP, NAS dans NGAP, contextes F1 et E1",
     description: "Un UE s'attache à la cellule du gNodeB désagrégé. Le DU attribue les ressources radio (C-RNTI, configuration MAC / RLC) mais transporte le RRC sans le lire ; le CU-CP termine le RRC mais transporte le NAS sans le lire. Pour la PDU Session, le CU-CP crée la porteuse dans le CU-UP (E1) puis dans le DU (F1) : deux tunnels, F1-U et N3, se rejoignent dans le CU-UP.",
     nodes: ["UE", "ODU", "CUCP", "CUUP", "AMF", "SMF", "UPF", "DN"],
     steps: [
@@ -171,7 +171,7 @@
    * ================================================================= */
   SIM.workflows.push({
     id: "5g-oran-e2setup", gen: "5G", topo: "5G-ORAN", category: "Open RAN",
-    title: "E2 Setup — le DU déclare ses fonctions RAN (E2SM-KPM, E2SM-RC) au near-RT RIC",
+    title: "E2 Setup : le DU déclare ses fonctions RAN (E2SM-KPM, E2SM-RC) au near-RT RIC",
     description: "Le DU ouvre une association SCTP vers l'E2 Termination du RIC et s'y déclare : identité du nœud et fonctions RAN qu'il offre, chacune décrite par un modèle de service (OID). Le RIC n'a pas d'autre moyen de savoir ce que le nœud sait mesurer ou commander. Variante « Aussitôt après un arrêt brutal » : le RIC connaît encore l'ancienne connexion du même nœud et refuse la nouvelle (E2 Setup Failure).",
     nodes: ["ODU", "E2T", "SUBMGR", "XKPM"],
     steps: [
@@ -192,7 +192,7 @@
    * ================================================================= */
   SIM.workflows.push({
     id: "5g-oran-kpm", gen: "5G", topo: "5G-ORAN", category: "Open RAN",
-    title: "Surveillance E2SM-KPM — RIC Subscription, RIC Indication périodiques, Subscription Delete",
+    title: "Surveillance E2SM-KPM : RIC Subscription, RIC Indication périodiques, Subscription Delete",
     description: "L'xApp de supervision s'abonne, par le Subscription Manager, aux mesures du DU : PRB utilisés et débit descendant, mesurés chaque seconde. Le DU envoie alors des RIC Indication que l'E2 Termination relaie à l'xApp par RMR. À l'arrêt, l'xApp se désabonne.",
     nodes: ["ODU", "E2T", "SUBMGR", "XKPM"],
     steps: [
@@ -216,7 +216,7 @@
     "E2SM-RC Control Message": { "RRM Policy Member": "PLMN 001-01, S-NSSAI SST 1", "Min PRB Policy Ratio": "0 %", "Max PRB Policy Ratio": max + " %", "Dedicated PRB Policy Ratio": "100 %" } });
   SIM.workflows.push({
     id: "5g-oran-rc", gen: "5G", topo: "5G-ORAN", category: "Open RAN",
-    title: "Commande E2SM-RC — quota de PRB d'un UE (RIC Control), effet sur l'ordonnanceur du DU",
+    title: "Commande E2SM-RC : quota de PRB d'un UE (RIC Control), effet sur l'ordonnanceur du DU",
     description: "Pendant un téléchargement, une xApp limite à 20 % la part des 52 PRB que l'ordonnanceur du DU peut donner à l'UE (Control Style 2, action 6). Le DU acquitte ; quelques secondes plus tard, l'xApp KPM voit les PRB utilisés tomber de 44 à 9, et le débit baisser. Une seconde commande rétablit 100 %.",
     nodes: ["UE", "ODU", "CUUP", "UPF", "DN", "E2T", "XKPM", "XRC"],
     steps: [
@@ -236,7 +236,7 @@
    * ================================================================= */
   SIM.workflows.push({
     id: "5g-oran-boucle", gen: "5G", topo: "5G-ORAN", category: "Open RAN",
-    title: "Boucle fermée — politique A1 du non-RT RIC, mesure KPM et commande RC par une xApp",
+    title: "Boucle fermée : politique A1 du non-RT RIC, mesure KPM et commande RC par une xApp",
     description: "Le non-RT RIC (dans le SMO) fixe un objectif sans connaître le détail de la cellule : « un UE ne doit pas prendre plus de 20 % des PRB quand la cellule est chargée ». L'A1 Mediator remet la politique à l'xApp, qui s'abonne aux mesures KPM, détecte le dépassement et envoie elle-même la commande RC. Le non-RT RIC décide en plus d'une seconde, le near-RT RIC entre 10 ms et 1 s, l'ordonnanceur du DU à chaque créneau.",
     nodes: ["UE", "ODU", "E2T", "SUBMGR", "XRC", "A1M", "SMO"],
     steps: [
@@ -277,7 +277,7 @@
   const PAR_VOISIN = { "Prévision de la rApp (O1)": { omit: true } };
 
   SIM.topologies["5G-ORAN-ES"] = {
-    label: "Open RAN — économie d'énergie : cellule de capacité (O-DU, O-CU), cellule de couverture voisine, near-RT RIC, SMO et rApp énergie",
+    label: "Open RAN, économie d'énergie : cellule de capacité (O-DU, O-CU), cellule de couverture voisine, near-RT RIC, SMO et rApp énergie",
     w: 1100, h: 440,
     nodes: {
       UE:    { label: "UE",                sub: "abonné de nuit",                   x: 60,   y: 330, info: "UE" },
@@ -304,8 +304,8 @@
   };
 
   Object.assign(SIM.nodeInfo, {
-    GNBCV: { title: "gNB de couverture — cellule voisine", text: "Cellule basse fréquence, à grande portée, qui reste toujours allumée : elle garantit la couverture quand la cellule de capacité dort. Elle est reliée au CU de la cellule de capacité par Xn : elle apprend qu'elle a été désactivée (Deactivation Indication) et peut demander son réveil (Cell Activation Request) si elle se charge.", specs: "TS 38.300 § 15.4, 38.423" },
-    SMOES: { title: "SMO / non-RT RIC — rApp d'économie d'énergie", text: "Application du non-RT RIC qui suit la charge des cellules (mesures remontées par O1 ou par les xApps), prévoit les heures creuses et décide d'endormir ou de réveiller une cellule de capacité. Elle agit par O1 sur l'attribut energySavingControl de la cellule (gestion centralisée de l'économie d'énergie, TS 28.310). Dans le TP réel, c'est veille.py.", specs: "TS 28.310, 28.541 ; O-RAN.WG1, WG2" },
+    GNBCV: { title: "gNB de couverture : cellule voisine", text: "Cellule basse fréquence, à grande portée, qui reste toujours allumée : elle garantit la couverture quand la cellule de capacité dort. Elle est reliée au CU de la cellule de capacité par Xn : elle apprend qu'elle a été désactivée (Deactivation Indication) et peut demander son réveil (Cell Activation Request) si elle se charge.", specs: "TS 38.300 § 15.4, 38.423" },
+    SMOES: { title: "SMO / non-RT RIC : rApp d'économie d'énergie", text: "Application du non-RT RIC qui suit la charge des cellules (mesures remontées par O1 ou par les xApps), prévoit les heures creuses et décide d'endormir ou de réveiller une cellule de capacité. Elle agit par O1 sur l'attribut energySavingControl de la cellule (gestion centralisée de l'économie d'énergie, TS 28.310). Dans le TP réel, c'est veille.py.", specs: "TS 28.310, 28.541 ; O-RAN.WG1, WG2" },
   });
   Object.assign(SIM.ifaceInfo, {
     "O1 (NETCONF / VES)": "SMO ↔ fonctions du RAN (O-CU, O-DU) : gestion et configuration. NETCONF / YANG pour écrire les attributs (modèle 3GPP TS 28.541, par exemple energySavingControl d'une cellule), notifications VES en JSON pour remonter les changements d'état et les mesures. Interface O-RAN (WG10).",
@@ -313,7 +313,7 @@
 
   SIM.workflows.push({
     id: "5g-oran-es-veille", gen: "5G", topo: "5G-ORAN-ES", category: "Open RAN",
-    title: "Économie d'énergie — mise en veille d'une cellule de capacité : rApp (O1), F1AP gNB-CU Configuration Update, XnAP Deactivation Indication",
+    title: "Économie d'énergie : mise en veille d'une cellule de capacité (rApp par O1, F1AP gNB-CU Configuration Update, XnAP Deactivation Indication)",
     description: "À 01:30, la cellule de capacité ne sert plus personne et la prévision de la rApp annonce une charge nulle jusqu'au matin. La rApp vérifie ses garde-fous (aucun UE en mode connecté, cellule de couverture disponible, veille assez longue) et demande par O1 l'économie d'énergie. Le CU désactive la cellule dans le DU (F1AP), prévient la cellule voisine (XnAP) et confirme au SMO. La cellule n'émet plus ni SSB ni SIB1 : l'amplificateur peut s'éteindre.",
     nodes: ["UE", "ODU", "GNBCV", "CUCP", "E2T", "XKPM", "SMO"],
     steps: [
@@ -333,7 +333,7 @@
 
   SIM.workflows.push({
     id: "5g-oran-es-reveil", gen: "5G", topo: "5G-ORAN-ES", category: "Open RAN",
-    title: "Économie d'énergie — réveil d'une cellule de capacité : par la rApp (O1) ou par la cellule voisine (XnAP Cell Activation)",
+    title: "Économie d'énergie : réveil d'une cellule de capacité, par la rApp (O1) ou par la cellule voisine (XnAP Cell Activation)",
     description: "Le matin, la cellule de capacité doit être en service avant que la demande ne reprenne. Le réveil vient soit de la rApp, qui l'a programmé d'après sa prévision (O1), soit de la cellule de couverture, qui se charge et demande l'activation par Xn. Le CU réactive la cellule dans le DU (F1AP) ; elle émet de nouveau SSB et SIB1, et les UE peuvent y être transférés. Choisissez le déclencheur avec le sélecteur de variante.",
     nodes: ["UE", "ODU", "GNBCV", "CUCP", "E2T", "XKPM", "SMO"],
     steps: [

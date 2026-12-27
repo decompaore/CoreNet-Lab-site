@@ -25,7 +25,7 @@
   "id": "tp-01-cfu",
   "workflowId": "2g-cfu",
   "level": "Intermédiaire",
-  "title": "TP 01 — Échec de renvoi d'appel CFU",
+  "title": "TP 01 : Échec de renvoi d'appel CFU",
   "mission": "Ticket client : « J'ai activé mon renvoi vers mon fixe, le code est accepté, mais les appelants entendent un message d'erreur au lieu d'être renvoyés. » Rejouez la trace, identifiez l'étape en échec, la cause et l'élément responsable.",
   "questions": [
    {
@@ -74,7 +74,7 @@
     "id": "e1",
     "from": "MS",
     "to": "MS",
-    "msg": "Phase 1 — MMI **21*99971445566#",
+    "msg": "Phase 1 : MMI **21*99971445566#",
     "iface": "Traitement interne",
     "proto": "INTERNAL",
     "desc": "L'abonné compose le code MMI d'enregistrement du renvoi inconditionnel (CFU) vers le numéro FTN.",
@@ -559,7 +559,7 @@
   "id": "tp-02-pdp",
   "workflowId": "2g-gprs-pdp",
   "level": "Intermédiaire",
-  "title": "TP 02 — Rejet d'activation de contexte PDP",
+  "title": "TP 02 : Rejet d'activation de contexte PDP",
   "mission": "Plusieurs clients migrés ne peuvent plus naviguer : le GPRS Attach réussit, mais l'activation de la session data échoue. Analysez la trace et proposez un diagnostic.",
   "questions": [
    {
@@ -917,7 +917,7 @@
   "id": "tp-03-csfb",
   "workflowId": "4g-csfb-mt",
   "level": "Avancé",
-  "title": "TP 03 — Échec CSFB sur appel entrant",
+  "title": "TP 03 : Échec CSFB sur appel entrant",
   "mission": "Depuis une intervention de nuit sur la MME, les abonnés LTE d'une zone ne reçoivent plus d'appels (l'appelant entend « abonné injoignable »). Les appels sortants CSFB et les données fonctionnent. Analysez la trace d'un appel entrant.",
   "questions": [
    {
@@ -1169,7 +1169,7 @@
   "id": "tp-04-aka",
   "workflowId": "3g-lu",
   "level": "Intermédiaire",
-  "title": "TP 04 — « Pas de service » après un changement de carte SIM",
+  "title": "TP 04 : « Pas de service » après un changement de carte SIM",
   "mission": "Une cliente a fait remplacer sa carte SIM en agence (même numéro, même IMSI). Depuis, son téléphone affiche « Pas de service » en 3G. Les autres abonnés de la zone n'ont aucun problème. Analysez la trace du Location Update.",
   "questions": [
    {
@@ -1487,7 +1487,7 @@
   "id": "tp-05-volte-qci1",
   "workflowId": "4g-volte-mo",
   "level": "Avancé",
-  "title": "TP 05 — Appels VoLTE en échec après une mise à jour des eNodeB",
+  "title": "TP 05 : Appels VoLTE en échec après une mise à jour des eNodeB",
   "mission": "Depuis la mise à jour logicielle de la nuit sur les eNodeB d'un quartier, les appels VoLTE échouent : l'appelant entend une tonalité d'échec au bout d'une seconde. La navigation Internet et l'enregistrement IMS fonctionnent. Analysez la trace d'un appel sortant.",
   "questions": [
    {
@@ -2068,7 +2068,7 @@
   "id": "tp-06-ims-reg",
   "workflowId": "4g-volte-reg",
   "level": "Avancé",
-  "title": "TP 06 — VoLTE indisponible après un changement de numéro",
+  "title": "TP 06 : VoLTE indisponible après un changement de numéro",
   "mission": "Une cliente a changé de numéro la semaine dernière (nouveau numéro : 999 70 11 22 33 ; ancien : 999 70 33 44 55). Depuis, son téléphone n'affiche plus « VoLTE » : ses appels passent en 3G (CSFB). Internet en 4G fonctionne. Analysez la trace d'enregistrement IMS.",
   "questions": [
    {
@@ -2491,7 +2491,7 @@
   "id": "tp-07-pfcp",
   "workflowId": "5g-pdu",
   "level": "Avancé",
-  "title": "TP 07 — Pas de données 5G après le redémarrage d'un UPF",
+  "title": "TP 07 : Pas de données 5G après le redémarrage d'un UPF",
   "mission": "Cette nuit, l'UPF d'un site a redémarré après une coupure électrique. Depuis, les abonnés qui allument leur téléphone n'ont pas d'accès Internet en 5G (« Pas de connexion de données ») ; les sessions servies par un autre UPF fonctionnent. Analysez la trace d'établissement d'une PDU Session.",
   "questions": [
    {
@@ -2846,7 +2846,7 @@
   "id": "tp-08-sr",
   "workflowId": "5g-sr",
   "level": "Avancé",
-  "title": "TP 08 — Notifications perdues quand le téléphone est en veille",
+  "title": "TP 08 : Notifications perdues quand le téléphone est en veille",
   "mission": "Depuis la mise en service d'un nouvel ensemble d'AMF pour la zone nord, des abonnés qui viennent du centre-ville ne reçoivent plus de messages ni d'appels WhatsApp quand leur téléphone est en veille. Dès qu'ils ouvrent une application, tout refonctionne. Les abonnés qui restent au centre-ville ne sont pas touchés. Analysez la trace d'un paquet descendant vers un de ces abonnés en veille.",
   "questions": [
    {
@@ -3061,7 +3061,7 @@
   "id": "tp-09-xn",
   "workflowId": "5g-ho-xn",
   "level": "Avancé",
-  "title": "TP 09 — Coupure des données en passant sur le nouveau site",
+  "title": "TP 09 : Coupure des données en passant sur le nouveau site",
   "mission": "Un nouveau site 5G (gNodeB de la gare) a été mis en service hier. Depuis, les clients en communication de données qui passent d'un site voisin à ce nouveau site perdent leur connexion pendant plusieurs secondes : le téléchargement s'arrête, puis la session de données est rétablie. Les clients qui démarrent leur session sur le nouveau site n'ont pas de problème. Analysez la trace d'un handover vers ce site.",
   "questions": [
    {
@@ -3437,7 +3437,7 @@
   "id": "tp-10-sms",
   "workflowId": "5g-sms",
   "level": "Intermédiaire",
-  "title": "TP 10 — SMS sortants en échec en 5G",
+  "title": "TP 10 : SMS sortants en échec en 5G",
   "mission": "Depuis la mise en service d'une nouvelle SMSF lundi, les clients 5G voient « Message non envoyé » quand ils envoient un SMS. Ils reçoivent les SMS normalement, et le même client envoie ses SMS sans problème quand il est en 4G. Analysez la trace d'enregistrement puis d'envoi d'un SMS.",
   "questions": [
    {
@@ -3961,7 +3961,7 @@
   "id": "tp-11-itn-lu",
   "workflowId": "2g-itn-lu",
   "level": "Intermédiaire",
-  "title": "TP 11 — Pas de réseau chez le nouveau partenaire d'itinérance",
+  "title": "TP 11 : Pas de réseau chez le nouveau partenaire d'itinérance",
   "mission": "L'opérateur a signé le 1er décembre un accord d'itinérance avec le réseau 002-05 du pays voisin, annoncé aux clients. Pourtant, les clients qui s'y rendent voient « Urgence seulement » sur ce réseau ; leur téléphone finit par se connecter à un autre réseau du pays, plus cher. L'opérateur 002-05 affirme que tout est prêt de son côté. Analysez la trace d'enregistrement d'un client sur le réseau 002-05.",
   "questions": [
    {
@@ -4257,7 +4257,7 @@
   "id": "tp-12-itn-camel",
   "workflowId": "3g-itn-camel",
   "level": "Avancé",
-  "title": "TP 12 — Appels prépayés impossibles à l'étranger",
+  "title": "TP 12 : Appels prépayés impossibles à l'étranger",
   "mission": "Depuis la migration de la plate-forme prépayée vers un nouveau serveur la semaine dernière, les clients prépayés en itinérance ne peuvent plus appeler : l'appel échoue au bout d'une dizaine de secondes, sans sonnerie. Dans le pays d'origine, les clients prépayés appellent normalement, et les clients postpayés en itinérance aussi. Analysez la trace d'un appel prépayé passé depuis l'étranger.",
   "questions": [
    {
@@ -4475,7 +4475,7 @@
   "id": "tp-13-itn-dea",
   "workflowId": "4g-itn-attach",
   "level": "Avancé",
-  "title": "TP 13 — Pas de 4G en itinérance après un changement de fournisseur IPX",
+  "title": "TP 13 : Pas de 4G en itinérance après un changement de fournisseur IPX",
   "mission": "Le partenaire 002-05 a changé de fournisseur IPX et de DEA le week-end dernier. Depuis, nos clients qui voyagent sur son réseau n'ont plus la 4G : leur téléphone reste en 3G, où la voix et les données fonctionnent. Les clients des autres opérateurs étrangers ont toujours la 4G sur ce réseau. Analysez la trace d'attachement d'un de nos clients.",
   "questions": [
    {
@@ -4655,7 +4655,7 @@
   "id": "tp-14-itn-sepp",
   "workflowId": "5g-itn-reg",
   "level": "Avancé",
-  "title": "TP 14 — Pas de 5G en itinérance depuis hier",
+  "title": "TP 14 : Pas de 5G en itinérance depuis hier",
   "mission": "Depuis hier matin, nos clients en itinérance sur le réseau 002-05 ne s'enregistrent plus en 5G ; ils restent en 4G, qui fonctionne. Côté équipes, l'intervention de la veille au soir a porté sur le renouvellement des certificats de nos équipements de bordure. Analysez la trace d'enregistrement 5G d'un client.",
   "questions": [
    {
@@ -4861,7 +4861,7 @@
   "id": "tp-15-slice-nssf",
   "workflowId": "5g-slice-reg",
   "level": "Avancé",
-  "title": "TP 15 — Tranche URLLC refusée dans le nouveau hall",
+  "title": "TP 15 : Tranche URLLC refusée dans le nouveau hall",
   "mission": "L'usine a ouvert un second hall de production la semaine dernière ; une nouvelle cellule 5G le couvre (nouvelle zone de suivi 0x000102), et la configuration des fonctions réseau a été mise à jour hier soir. Depuis, les robots du hall B n'obtiennent plus la tranche URLLC et restent à l'arrêt ; ceux du hall A fonctionnent. Analysez la trace d'enregistrement d'un robot du hall B.",
   "questions": [
    {
@@ -5111,7 +5111,7 @@
   "id": "tp-16-slice-nssaa",
   "workflowId": "5g-slice-nssaa",
   "level": "Avancé",
-  "title": "TP 16 — Tranche de l'entreprise rejetée pour tous ses équipements",
+  "title": "TP 16 : Tranche de l'entreprise rejetée pour tous ses équipements",
   "mission": "Depuis lundi, aucun équipement de l'entreprise Usine-Nord n'obtient sa tranche privée : tous restent sur la tranche eMBB. L'entreprise indique avoir migré son serveur d'authentification vers un nouvel hébergement ce week-end « sans rien changer aux certificats ». Analysez la trace d'un robot qui s'enregistre.",
   "questions": [
    {
@@ -5382,7 +5382,7 @@
   "id": "tp-17-nat-msrn",
   "workflowId": "2g-nat-mtc",
   "level": "Intermédiaire",
-  "title": "TP 17 — Appels entrants perdus en itinérance nationale",
+  "title": "TP 17 : Appels entrants perdus en itinérance nationale",
   "mission": "Depuis lundi, environ la moitié des appels vers nos clients en itinérance nationale sur le réseau B échouent : l'appelant entend « votre correspondant ne peut être joint » sans sonnerie. Leurs appels sortants fonctionnent. L'opérateur B nous a informés la semaine dernière qu'il avait agrandi son stock de numéros de routage. Analysez la trace d'un appel qui échoue.",
   "questions": [
    {
@@ -5590,7 +5590,7 @@
   "id": "tp-28-iwk-mme",
   "workflowId": "5g-iwk-ho-5g4g",
   "level": "Avancé",
-  "title": "TP 28 — Coupures en quittant la 5G près de la nouvelle zone LTE",
+  "title": "TP 28 : Coupures en quittant la 5G près de la nouvelle zone LTE",
   "mission": "Des cellules LTE ont été rattachées hier à une nouvelle zone de suivi. Depuis, les clients qui passent de la 5G à la 4G dans ce secteur subissent une coupure de plusieurs secondes ; ailleurs, le passage se fait sans interruption. Les clients déjà en 4G dans le secteur n'ont aucun problème, et les équipes ont vérifié que l'interface N26 est active. Analysez la trace d'un client en téléchargement.",
   "questions": [
    {
@@ -5764,7 +5764,7 @@
   "id": "tp-29-itn-sor",
   "workflowId": "4g-sor",
   "level": "Avancé",
-  "title": "TP 29 — Clients en itinérance sans service dans une région",
+  "title": "TP 29 : Clients en itinérance sans service dans une région",
   "mission": "Depuis la mise à jour de la plateforme de Steering of Roaming, nos clients en voyage dans le nord du pays 002 n'ont plus aucun réseau, même après plusieurs heures. Dans la capitale du même pays, tout fonctionne après une courte attente. L'opérateur du réseau A (002-05), seul présent dans le nord, affirme que le refus vient de chez nous. L'accord d'itinérance avec lui est toujours en vigueur. Analysez la trace d'un client dans le nord.",
   "questions": [
    {
@@ -6086,7 +6086,7 @@
   "id": "tp-30-itn-vonr",
   "workflowId": "5g-itn-vonr",
   "level": "Avancé",
-  "title": "TP 30 — Appels 5G impossibles chez un seul partenaire",
+  "title": "TP 30 : Appels 5G impossibles chez un seul partenaire",
   "mission": "Depuis lundi, date à laquelle nous avons activé la voix haute définition EVS sur notre IMS, les clients en itinérance chez le partenaire 002-05 ne peuvent plus passer d'appel en 5G : l'échec est immédiat. Ils sont pourtant enregistrés à l'IMS et leurs données fonctionnent. Les appels aboutissent dans notre réseau et chez les autres partenaires. Le filtre « erreurs HTTP » de l'outil de supervision ne montre rien. Analysez la trace.",
   "questions": [
    {
@@ -6447,7 +6447,7 @@
   "id": "tp-31-itn-sms",
   "workflowId": "5g-itn-sms",
   "level": "Avancé",
-  "title": "TP 31 — SMS envoyés mais jamais reçus à l'étranger",
+  "title": "TP 31 : SMS envoyés mais jamais reçus à l'étranger",
   "mission": "Le partenaire 002-05 a mis en service sa SMSF 5G la semaine dernière. Depuis, nos clients présents chez lui en 5G envoient des SMS sans difficulté, mais n'en reçoivent aucun, y compris les codes de validation bancaire. Ceux qui restent en 4G les reçoivent. Le partenaire indique que les SMS entrants n'arrivent jamais jusqu'à sa SMSF. Analysez la trace : enregistrement, SMS envoyé, puis SMS à recevoir.",
   "questions": [
    {
@@ -6876,7 +6876,7 @@
   "id": "tp-32-oran-e2",
   "workflowId": "5g-oran-e2setup",
   "level": "Avancé",
-  "title": "TP 32 — Le RIC ne voit plus la cellule après une intervention",
+  "title": "TP 32 : Le RIC ne voit plus la cellule après une intervention",
   "mission": "Cette nuit, un technicien a remplacé la configuration du journal du DU du site Campus, puis l'a redémarré « très vite, pour ne pas couper les clients ». Ce matin, le tableau de bord de l'xApp de supervision est vide pour ce site et l'xApp de quotas ne reçoit plus d'acquittement. Les clients, eux, n'ont rien remarqué. Rejouez la reconnexion du DU au RIC, identifiez l'étape en échec, la cause et l'action à mener.",
   "questions": [
    {
@@ -7018,7 +7018,7 @@
   "id": "tp-33-oran-kpm",
   "workflowId": "5g-oran-kpm",
   "level": "Avancé",
-  "title": "TP 33 — L'xApp de supervision ne reçoit aucune mesure",
+  "title": "TP 33 : L'xApp de supervision ne reçoit aucune mesure",
   "mission": "Une nouvelle version de l'xApp de supervision a été déployée hier : elle ajoute le suivi de la consommation électrique de la cellule. Depuis, son tableau de bord reste vide. Le DU est bien connecté au RIC et l'ancienne version fonctionnait. Rejouez l'abonnement, identifiez l'étape en échec, la cause et la correction.",
   "questions": [
    {
@@ -7202,7 +7202,7 @@
   "id": "tp-34-oran-rc",
   "workflowId": "5g-oran-rc",
   "level": "Avancé",
-  "title": "TP 34 — Un UE attaché sans aucune donnée",
+  "title": "TP 34 : Un UE attaché sans aucune donnée",
   "mission": "L'équipe RIC a mis en service ce matin une xApp qui « réduit la part des PRB des gros consommateurs ». Depuis, l'UE de test du site Campus affiche toujours le réseau, reste attaché et répond aux appels de signalisation, mais plus aucune donnée ne passe. Rejouez la séquence, identifiez l'étape en défaut, la cause et la correction.",
   "questions": [
    {
@@ -7401,7 +7401,7 @@
   "id": "tp-35-oran-reveil",
   "workflowId": "5g-oran-es-reveil",
   "level": "Avancé",
-  "title": "TP 35 — Chaque matin, la cellule de capacité se réveille trop tard",
+  "title": "TP 35 : Chaque matin, la cellule de capacité se réveille trop tard",
   "mission": "Depuis lundi, les abonnés du site Campus se plaignent chaque matin entre 6 h et 6 h 30 : le débit s'effondre. La nuit, la cellule de capacité est mise en veille par la rApp d'économie d'énergie, comme depuis des mois. Vendredi, l'équipe énergie a branché l'automate du site sur l'alimentation des radios « pour gagner encore quelques watts la nuit ». À 6 h 30, le technicien de permanence relance la cellule à la main et tout rentre dans l'ordre. Rejouez le réveil de ce matin, identifiez l'étape en défaut, la cause et la correction.",
   "questions": [
    {
@@ -7593,7 +7593,7 @@
   "id": "tp-36-sba-jeton",
   "workflowId": "5g-sec-oauth",
   "level": "Avancé",
-  "title": "TP 36 — Plus aucun abonné ne s'enregistre depuis le changement de disque de la NRF",
+  "title": "TP 36 : Plus aucun abonné ne s'enregistre depuis le changement de disque de la NRF",
   "mission": "Mardi, l'équipe sécurité a posé la micro-segmentation du cœur : la matrice des flux a été apprise pendant deux minutes, relue, puis appliquée ; tout fonctionnait. Hier à 22 h, le serveur dédié de la NRF a été arrêté pour changer un disque, puis redémarré. Depuis ce matin, aucun abonné ne parvient à s'enregistrer (Registration Reject, cause #111) ; ceux qui étaient déjà enregistrés gardent leur service. Les journaux de la NRF ne montrent aucune erreur et l'audit de sécurité est entièrement « PROTÉGÉ ». Rejouez l'authentification d'un abonné, identifiez l'étape en défaut, la cause et la correction.",
   "questions": [
    {
@@ -7939,7 +7939,7 @@
   "id": "tp-37-edge-filtre",
   "workflowId": "5g-mec-ulcl",
   "level": "Avancé",
-  "title": "TP 37 — Depuis la maintenance de samedi, les robots de la ligne 3 s'arrêtent en défaut de communication",
+  "title": "TP 37 : Depuis la maintenance de samedi, les robots de la ligne 3 s'arrêtent en défaut de communication",
   "mission": "L'usine pilote ses robots depuis une application de contrôle installée sur le site : une consigne toutes les 10 ms, et un robot s'arrête en sécurité s'il attend une réponse plus de 10 ms (chien de garde). Grâce à l'ULCL posé l'an dernier, la boucle tenait en 4 ms. Samedi, l'équipe informatique de l'usine a redéployé l'application sur un nouveau serveur du site ; le réseau 5G n'a pas été touché. Depuis lundi, les robots de la ligne 3 s'arrêtent sans cesse. Rejouez la mise en place de la sortie locale telle qu'elle est configurée aujourd'hui, trouvez où le trafic part et pourquoi.",
   "questions": [
    {
@@ -8424,7 +8424,7 @@
   "id": "tp-38-itn-certificat",
   "workflowId": "5g-itn-n32",
   "level": "Avancé",
-  "title": "TP 38 — Depuis lundi matin, nos abonnés qui arrivent chez notre partenaire 999-70 n'ont plus de service",
+  "title": "TP 38 : Depuis lundi matin, nos abonnés qui arrivent chez notre partenaire 999-70 n'ont plus de service",
   "mission": "Vous êtes à la supervision de l'itinérance de l'opérateur 001-01. Depuis lundi 07 h, le service client reçoit des appels d'abonnés qui atterrissent dans le pays de notre partenaire 999-70 : leur téléphone affiche « pas de service » ou « réseau non disponible ». Curieusement, les abonnés arrivés là-bas la semaine dernière continuent de naviguer. Le partenaire affirme n'avoir rien changé ; chez nous, seule une opération de sécurité a eu lieu vendredi. Rejouez l'ouverture de N32 et l'enregistrement d'un abonné tels qu'ils se passent aujourd'hui, et trouvez ce qui bloque.",
   "questions": [
    {
@@ -8626,7 +8626,7 @@
   "id": "tp-39-sms-garde",
   "workflowId": "5g-srv-sms-ims",
   "level": "Avancé",
-  "title": "TP 39 — Depuis la mise à jour de samedi, les SMS d'alerte n'arrivent plus aux abonnés des zones rurales",
+  "title": "TP 39 : Depuis la mise à jour de samedi, les SMS d'alerte n'arrivent plus aux abonnés des zones rurales",
   "mission": "Vous êtes à l'exploitation du banc de services d'un opérateur. Une coopérative agricole envoie par SMS des alertes météo à ses membres, depuis le numéro 22670000001. Depuis samedi, les membres des villages signalent qu'ils ne reçoivent plus rien ; en ville, tout arrive. La coopérative précise que sa plateforme d'envoi « reçoit beaucoup de SMS du réseau » depuis samedi, que personne ne lit. Côté réseau, la seule opération du week-end est une mise à jour du SMSC adapté. Rejouez l'envoi d'une alerte à un membre (22670000002) dont le téléphone perd la couverture quelques dizaines de secondes, comme souvent au village, et trouvez ce qui se passe.",
   "questions": [
    {
@@ -9219,8 +9219,8 @@
     }).join('');
     const tete = res ? '<th>#</th><th>Question</th><th>Réponse</th><th>Points</th><th>Réponse attendue</th>' : '<th>#</th><th>Question</th><th>Réponse</th>';
     const note = res ? `<div class="note">Note : <b>${String(res.note20).replace('.', ',')} / 20</b> <span>(${res.total} / ${res.max} points${res.penalite ? `, indices : −${res.penalite}` : ''})</span></div>` : '';
-    const rca = res && res.rca ? `<h2>Corrigé — cause racine</h2><p>${esc(res.rca)}</p>` : '';
-    return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Rapport — ${esc(rap.tp.title)} — ${esc(rap.eleve)}</title>
+    const rca = res && res.rca ? `<h2>Corrigé : cause racine</h2><p>${esc(res.rca)}</p>` : '';
+    return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Rapport : ${esc(rap.tp.title)} (${esc(rap.eleve)})</title>
 <style>
 body{font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:#111;max-width:900px;margin:24px auto;padding:0 20px}
 h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:22px 0 8px;border-bottom:1px solid #ccc;padding-bottom:4px}
@@ -9230,7 +9230,7 @@ td,th{border:1px solid #bbb;padding:6px 8px;text-align:left;vertical-align:top}t
 .note span{font-size:13px;color:#555}.analyse{white-space:pre-wrap;border:1px solid #ccc;border-radius:6px;padding:10px;min-height:60px}
 footer{margin-top:28px;font-size:12px;color:#666;border-top:1px solid #ccc;padding-top:6px}@media print{body{margin:0}}
 </style></head><body>
-<h1>Rapport de TP de dépannage — CoreNet Lab</h1>
+<h1>CoreNet Lab : Rapport de TP de dépannage</h1>
 <div class="meta"><b>${esc(rap.tp.title)}</b><br>Élève : <b>${esc(rap.eleve || '—')}</b>${rap.classe ? ` · Classe : <b>${esc(rap.classe)}</b>` : ''}<br>
 Début : ${esc(dateFr(rap.debut))} · Fin : ${esc(dateFr(rap.fin))} · Durée : ${rap.dureeMin} min<br>
 Étapes consultées : ${rap.etapesConsultees} / ${rap.etapesTotal} · Indices consultés : ${rap.indices}</div>

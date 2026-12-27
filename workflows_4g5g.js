@@ -75,7 +75,7 @@
   };
 
   SIM.topologies["5G"] = {
-    label: "5GC — Service-Based Architecture + IMS + interfonctionnement EPS (N26)",
+    label: "5GC : Service-Based Architecture + IMS + interfonctionnement EPS (N26)",
     w: 1180, h: 520,
     nodes: {
       UE:    { label: "UE",          sub: "5G NR / LTE",            x: 50,   y: 270, info: "UE" },
@@ -147,29 +147,29 @@
   };
 
   Object.assign(SIM.nodeInfo, {
-    ENB: { title: "eNodeB — E-UTRAN", text: "Station de base LTE : RRC, ordonnancement, chiffrement/intégrité AS (clés dérivées de KeNB), interface S1-MME vers la MME et S1-U vers le S-GW. Pas de contrôleur séparé (fin du RNC).", specs: "TS 36.300, 36.331, 36.413" },
-    MME: { title: "MME — Mobility Management Entity", text: "Plan de contrôle EPC : NAS EMM/ESM, authentification EPS-AKA (S6a), sélection S-GW/P-GW, gestion des TAI list, paging, interface SGs vers le MSC pour CSFB/SMS.", specs: "TS 23.401, 24.301, 29.118" },
-    SGW: { title: "S-GW — Serving Gateway", text: "Ancre de mobilité intra-LTE du plan usager. Termine S1-U et S5/S8, bufferise les paquets en mode Idle (Downlink Data Notification).", specs: "TS 23.401, 29.274" },
-    PGW: { title: "P-GW — PDN Gateway", text: "Passerelle vers les PDN (APN) : allocation IP, PCEF (application des règles PCC reçues via Gx), taxation, terminaison S5/S8 et SGi.", specs: "TS 29.274, 29.212" },
-    HSS: { title: "HSS — Home Subscriber Server", text: "Évolution du HLR pour l'EPS et l'IMS : profils (APN, AMBR, QCI), vecteurs EPS-AKA (KASME), interfaces S6a (Diameter) et Cx (IMS).", specs: "TS 29.272, 29.228" },
-    PCRF: { title: "PCRF — Policy & Charging Rules Function", text: "Décide les règles PCC (QoS, gating, taxation) et les pousse au P-GW via Gx. Reçoit les informations de session IMS via Rx (P-CSCF) pour créer le bearer dédié QCI 1 en VoLTE.", specs: "TS 23.203, 29.212, 29.214" },
-    PCSCF: { title: "P-CSCF — Proxy CSCF", text: "Premier point de contact IMS du UE (SIP), IPsec, compression, interaction Rx avec le PCRF.", specs: "TS 24.229" },
-    SCSCF: { title: "I/S-CSCF — Serving CSCF", text: "Registrar SIP et contrôle de session IMS ; déclenche les Application Servers selon les iFC téléchargés via Cx.", specs: "TS 24.229, 29.228" },
+    ENB: { title: "eNodeB : E-UTRAN", text: "Station de base LTE : RRC, ordonnancement, chiffrement/intégrité AS (clés dérivées de KeNB), interface S1-MME vers la MME et S1-U vers le S-GW. Pas de contrôleur séparé (fin du RNC).", specs: "TS 36.300, 36.331, 36.413" },
+    MME: { title: "MME : Mobility Management Entity", text: "Plan de contrôle EPC : NAS EMM/ESM, authentification EPS-AKA (S6a), sélection S-GW/P-GW, gestion des TAI list, paging, interface SGs vers le MSC pour CSFB/SMS.", specs: "TS 23.401, 24.301, 29.118" },
+    SGW: { title: "S-GW : Serving Gateway", text: "Ancre de mobilité intra-LTE du plan usager. Termine S1-U et S5/S8, bufferise les paquets en mode Idle (Downlink Data Notification).", specs: "TS 23.401, 29.274" },
+    PGW: { title: "P-GW : PDN Gateway", text: "Passerelle vers les PDN (APN) : allocation IP, PCEF (application des règles PCC reçues via Gx), taxation, terminaison S5/S8 et SGi.", specs: "TS 29.274, 29.212" },
+    HSS: { title: "HSS : Home Subscriber Server", text: "Évolution du HLR pour l'EPS et l'IMS : profils (APN, AMBR, QCI), vecteurs EPS-AKA (KASME), interfaces S6a (Diameter) et Cx (IMS).", specs: "TS 29.272, 29.228" },
+    PCRF: { title: "PCRF : Policy & Charging Rules Function", text: "Décide les règles PCC (QoS, gating, taxation) et les pousse au P-GW via Gx. Reçoit les informations de session IMS via Rx (P-CSCF) pour créer le bearer dédié QCI 1 en VoLTE.", specs: "TS 23.203, 29.212, 29.214" },
+    PCSCF: { title: "P-CSCF : Proxy CSCF", text: "Premier point de contact IMS du UE (SIP), IPsec, compression, interaction Rx avec le PCRF.", specs: "TS 24.229" },
+    SCSCF: { title: "I/S-CSCF : Serving CSCF", text: "Registrar SIP et contrôle de session IMS ; déclenche les Application Servers selon les iFC téléchargés via Cx.", specs: "TS 24.229, 29.228" },
     MME_OLD: { title: "Ancienne MME", text: "MME qui servait le UE avant le changement de zone de suivi. Elle transfère le contexte MM (sécurité EPS) et les connexions PDN à la nouvelle MME sur S10 (Context Request / Response / Acknowledge), puis le HSS l'efface par un Cancel-Location-Request.", specs: "TS 23.401 §5.3.3, 29.274" },
-    MGCF: { title: "MGCF / IM-MGW — passerelle IMS ↔ CS", text: "Le MGCF convertit la signalisation SIP (IMS) en ISUP (réseau commuté) et inversement (TS 29.163) ; il pilote l'IM-MGW (H.248 sur Mn) qui transcode les médias RTP (AMR-WB) en circuits G.711. Le BGCF, ici intégré au S-CSCF, choisit le MGCF de sortie.", specs: "TS 29.163, 29.332" },
-    TAS: { title: "TAS / SCC AS — Application Servers IMS", text: "Application Server MMTel : services supplémentaires IMS (CDIV, CW, OIP/OIR…). La fonction SCC AS (Service Centralization and Continuity), souvent co-localisée, ancre les sessions VoLTE et réalise le transfert de session lors du SRVCC (INVITE vers le STN-SR).", specs: "TS 24.604 (CDIV), 22.173" },
-    GNB: { title: "gNodeB — NG-RAN", text: "Station de base 5G NR ; N2 (NGAP) vers l'AMF et N3 (GTP-U) vers l'UPF.", specs: "TS 38.300, 38.413" },
-    AMF: { title: "AMF — Access & Mobility Management Function", text: "Terminaison NAS 5GMM, enregistrement, mobilité, sécurité (SEAF), relais NAS-SM vers le SMF.", specs: "TS 23.501, 24.501" },
-    SMF: { title: "SMF + PGW-C — Session Management Function", text: "Gère les PDU Sessions : sélection et contrôle de l'UPF via N4/PFCP, allocation IP, QoS Flows (5QI). Combiné au PGW-C, il ancre aussi les connexions PDN quand le UE passe en EPS (S5-C).", specs: "TS 23.502, 29.244" },
-    UPF: { title: "UPF + PGW-U — User Plane Function", text: "Plan usager 5G : règles PDR (détection), FAR (acheminement), QER (QoS), URR (usage), ancre de PDU Session (N3/N6/N9). Combiné au PGW-U, il termine aussi le S5-U en EPS : l'adresse IP du UE est conservée lors d'un EPS Fallback.", specs: "TS 29.244" },
-    AUSF: { title: "AUSF — Authentication Server Function", text: "Réalise 5G-AKA / EAP-AKA' pour le compte du réseau mère (Nausf).", specs: "TS 33.501" },
-    UDM: { title: "UDM / HSS — Unified Data Management", text: "Profil abonné, génération des vecteurs (ARPF), déchiffrement du SUCI (SIDF), enregistrement de l'AMF et du SMF servants. Co-localisé avec le HSS pour l'interfonctionnement EPS (S6a) et l'IMS (Cx).", specs: "TS 29.503" },
-    UDR: { title: "UDR — Unified Data Repository", text: "Base de données unifiée (souscription, politiques, données applicatives).", specs: "TS 29.504" },
-    PCF: { title: "PCF — Policy Control Function", text: "Politiques d'accès/mobilité et de session (QoS, taxation).", specs: "TS 29.512, 29.507" },
+    MGCF: { title: "MGCF / IM-MGW : passerelle IMS ↔ CS", text: "Le MGCF convertit la signalisation SIP (IMS) en ISUP (réseau commuté) et inversement (TS 29.163) ; il pilote l'IM-MGW (H.248 sur Mn) qui transcode les médias RTP (AMR-WB) en circuits G.711. Le BGCF, ici intégré au S-CSCF, choisit le MGCF de sortie.", specs: "TS 29.163, 29.332" },
+    TAS: { title: "TAS / SCC AS : Application Servers IMS", text: "Application Server MMTel : services supplémentaires IMS (CDIV, CW, OIP/OIR…). La fonction SCC AS (Service Centralization and Continuity), souvent co-localisée, ancre les sessions VoLTE et réalise le transfert de session lors du SRVCC (INVITE vers le STN-SR).", specs: "TS 24.604 (CDIV), 22.173" },
+    GNB: { title: "gNodeB : NG-RAN", text: "Station de base 5G NR ; N2 (NGAP) vers l'AMF et N3 (GTP-U) vers l'UPF.", specs: "TS 38.300, 38.413" },
+    AMF: { title: "AMF : Access & Mobility Management Function", text: "Terminaison NAS 5GMM, enregistrement, mobilité, sécurité (SEAF), relais NAS-SM vers le SMF.", specs: "TS 23.501, 24.501" },
+    SMF: { title: "SMF + PGW-C : Session Management Function", text: "Gère les PDU Sessions : sélection et contrôle de l'UPF via N4/PFCP, allocation IP, QoS Flows (5QI). Combiné au PGW-C, il ancre aussi les connexions PDN quand le UE passe en EPS (S5-C).", specs: "TS 23.502, 29.244" },
+    UPF: { title: "UPF + PGW-U : User Plane Function", text: "Plan usager 5G : règles PDR (détection), FAR (acheminement), QER (QoS), URR (usage), ancre de PDU Session (N3/N6/N9). Combiné au PGW-U, il termine aussi le S5-U en EPS : l'adresse IP du UE est conservée lors d'un EPS Fallback.", specs: "TS 29.244" },
+    AUSF: { title: "AUSF : Authentication Server Function", text: "Réalise 5G-AKA / EAP-AKA' pour le compte du réseau mère (Nausf).", specs: "TS 33.501" },
+    UDM: { title: "UDM / HSS : Unified Data Management", text: "Profil abonné, génération des vecteurs (ARPF), déchiffrement du SUCI (SIDF), enregistrement de l'AMF et du SMF servants. Co-localisé avec le HSS pour l'interfonctionnement EPS (S6a) et l'IMS (Cx).", specs: "TS 29.503" },
+    UDR: { title: "UDR : Unified Data Repository", text: "Base de données unifiée (souscription, politiques, données applicatives).", specs: "TS 29.504" },
+    PCF: { title: "PCF : Policy Control Function", text: "Politiques d'accès/mobilité et de session (QoS, taxation).", specs: "TS 29.512, 29.507" },
     AMF_OLD: { title: "Ancienne AMF", text: "AMF qui servait le UE avant son arrivée dans une zone desservie par un autre ensemble d'AMF (AMF Set). Retrouvée par le GUAMI contenu dans le 5G-GUTI, elle transfère le contexte du UE (SUPI, sécurité NAS, sessions et SMF associés) à la nouvelle AMF sur N14, puis l'UDM l'informe qu'elle ne sert plus le UE.", specs: "TS 23.502 §4.2.2.2.2, TS 29.518" },
-    SMSF: { title: "SMSF — SMS Function", text: "Fonction SMS du cœur 5G : SMS over NAS sans IMS. Activée par l'AMF à l'enregistrement (Nsmsf_SMService_Activate), elle s'enregistre à l'UDM, lit les données SMS de l'abonné et relaie les SMS (CP/RP, TPDU) entre l'AMF et le centre de messages (MAP sur E, ou Diameter SGd).", specs: "TS 23.502 §4.13.3, TS 29.540, TS 24.011" },
+    SMSF: { title: "SMSF : SMS Function", text: "Fonction SMS du cœur 5G : SMS over NAS sans IMS. Activée par l'AMF à l'enregistrement (Nsmsf_SMService_Activate), elle s'enregistre à l'UDM, lit les données SMS de l'abonné et relaie les SMS (CP/RP, TPDU) entre l'AMF et le centre de messages (MAP sur E, ou Diameter SGd).", specs: "TS 23.502 §4.13.3, TS 29.540, TS 24.011" },
     SMSC: { title: "SMS-IWMSC / SMS-GMSC / SC", text: "Passerelle SMS (IWMSC pour les SMS sortants, GMSC pour les entrants) et centre de messages (SC) qui stocke et remet les SMS. Dialogue avec la SMSF par MAP (MO-/MT-ForwardSM) ou Diameter (SGd).", specs: "TS 23.040, TS 29.002" },
-    NRF: { title: "NRF — NF Repository Function", text: "Annuaire SBA : enregistrement et découverte des NF (Nnrf_NFDiscovery).", specs: "TS 29.510" },
+    NRF: { title: "NRF : NF Repository Function", text: "Annuaire SBA : enregistrement et découverte des NF (Nnrf_NFDiscovery).", specs: "TS 29.510" },
   });
 
   Object.assign(SIM.ifaceInfo, {
@@ -298,8 +298,8 @@
    * 4G — CSFB appel terminant (SGs paging, redirection RRC vers UTRAN)
    * ================================================================= */
   SIM.workflows.push({
-    id: "4g-csfb-mt", gen: "4G", topo: "4G", category: "Service Voix — CSFB",
-    title: "CSFB — Appel entrant avec repli LTE → UMTS (SGs)",
+    id: "4g-csfb-mt", gen: "4G", topo: "4G", category: "Service Voix : CSFB",
+    title: "CSFB : Appel entrant avec repli LTE → UMTS (SGs)",
     description: "Circuit Switched Fallback terminant : le MSC pagine le UE via SGs, la MME le pagine en LTE ; le UE répond par Extended Service Request, l'eNodeB le redirige (RRC Release with redirection) vers l'UTRAN où il répond au paging CS et l'appel s'établit dans le domaine CS.",
     nodes: ["UE", "ENB", "MME", "SGW", "RNC", "MSC", "HLR", "GMSC", "PSTN"],
     steps: [
@@ -419,7 +419,7 @@
    * ================================================================= */
   SIM.workflows.push({
     id: "4g-tau", gen: "4G", topo: "4G", category: "Mobilité & Data",
-    title: "Tracking Area Update inter-MME combiné (TA/LA) — S10, CLR, SGs",
+    title: "Tracking Area Update inter-MME combiné (TA/LA) : S10, CLR, SGs",
     description: "En veille, le UE entre dans une TA absente de sa TAI list et servie par une autre MME. La nouvelle MME récupère le contexte (sécurité EPS, connexions PDN) auprès de l'ancienne sur S10, met à jour le S-GW (Modify Bearer), s'enregistre au HSS qui efface l'ancienne MME (CLR), puis met à jour la localisation CS via SGs (nouvelle LAI). Le UE reçoit un nouveau GUTI et un nouveau TMSI.",
     nodes: ["UE", "ENB", "MME", "MME_OLD", "SGW", "PGW", "HSS", "MSC"],
     steps: [
@@ -464,8 +464,8 @@
    * 4G — CSFB appel sortant
    * ================================================================= */
   SIM.workflows.push({
-    id: "4g-csfb-mo", gen: "4G", topo: "4G", category: "Service Voix — CSFB",
-    title: "CSFB — Appel sortant avec repli LTE → UMTS",
+    id: "4g-csfb-mo", gen: "4G", topo: "4G", category: "Service Voix : CSFB",
+    title: "CSFB : Appel sortant avec repli LTE → UMTS",
     description: "Le UE en veille LTE compose un numéro : il envoie un Extended Service Request (MO CS fallback). L'eNodeB le redirige vers l'UTRAN, où le UE envoie un CM SERVICE REQUEST au MSC puis établit l'appel. Le RAB voix est alloué après l'ACM, avant l'ALERTING.",
     nodes: ["UE", "ENB", "MME", "SGW", "RNC", "MSC", "GMSC", "PSTN"],
     steps: [
@@ -511,8 +511,8 @@
    * 4G — VoLTE : connexion PDN ims + enregistrement IMS (IMS-AKA)
    * ================================================================= */
   SIM.workflows.push({
-    id: "4g-volte-reg", gen: "4G", topo: "4G", category: "Service Voix — VoLTE",
-    title: "VoLTE — Connexion PDN ims et enregistrement IMS (REGISTER, IMS-AKA, IPsec)",
+    id: "4g-volte-reg", gen: "4G", topo: "4G", category: "Service Voix : VoLTE",
+    title: "VoLTE : Connexion PDN ims et enregistrement IMS (REGISTER, IMS-AKA, IPsec)",
     description: "Le UE ouvre une connexion PDN vers l'APN ims (bearer par défaut QCI 5, adresse du P-CSCF fournie dans les PCO), puis s'enregistre : premier REGISTER, I-CSCF (UAR/UAA), S-CSCF (MAR/MAA), 401 Unauthorized avec le challenge AKA, établissement des SA IPsec, second REGISTER protégé, SAR/SAA (profil et iFC), 200 OK, enregistrement tiers vers le TAS et abonnement à l'événement reg.",
     nodes: ["UE", "ENB", "MME", "SGW", "PGW", "PCRF", "PCSCF", "SCSCF", "HSS", "TAS"],
     steps: [
@@ -580,8 +580,8 @@
    * 4G — VoLTE : appel sortant vers le réseau fixe (préconditions, QCI 1)
    * ================================================================= */
   SIM.workflows.push({
-    id: "4g-volte-mo", gen: "4G", topo: "4G", category: "Service Voix — VoLTE",
-    title: "VoLTE — Appel sortant (INVITE, 183, bearer dédié QCI 1, préconditions)",
+    id: "4g-volte-mo", gen: "4G", topo: "4G", category: "Service Voix : VoLTE",
+    title: "VoLTE : Appel sortant (INVITE, 183, bearer dédié QCI 1, préconditions)",
     description: "Appel VoLTE vers un abonné fixe : INVITE avec SDP et préconditions, services originating au TAS, sortie CS par le MGCF (IAM avec test de continuité). À la réception de la réponse SDP (183), le P-CSCF déclenche par Rx/Gx le bearer dédié QCI 1. Une fois les ressources réservées (UPDATE), le MGCF envoie le COT : l'appelé n'est alerté (180 Ringing) qu'après l'allocation des ressources.",
     nodes: ["UE", "ENB", "MME", "SGW", "PGW", "PCRF", "PCSCF", "SCSCF", "TAS", "MGCF", "PSTN"],
     steps: [].concat(
@@ -667,7 +667,7 @@
 
   SIM.workflows.push({
     id: "4g-cdiv-cfu", gen: "4G", topo: "4G", category: "Services Supplémentaires IMS",
-    title: "CDIV — Renvoi inconditionnel (CFU) exécuté par le TAS",
+    title: "CDIV : Renvoi inconditionnel (CFU) exécuté par le TAS",
     description: "Appel d'un abonné fixe vers un abonné VoLTE dont le renvoi inconditionnel est actif : l'I-CSCF localise le S-CSCF (LIR/LIA), l'iFC terminating envoie l'INVITE au TAS, qui renvoie immédiatement l'appel vers le FTN (History-Info cause 302) sans solliciter le UE.",
     nodes: ["UE", "SCSCF", "HSS", "TAS", "MGCF", "PSTN", "EXT"],
     steps: [].concat(
@@ -679,7 +679,7 @@
 
   SIM.workflows.push({
     id: "4g-cdiv-cfnr", gen: "4G", topo: "4G", category: "Services Supplémentaires IMS",
-    title: "CDIV — Renvoi sur non-réponse (CFNR) : préconditions, QCI 1, CANCEL puis renvoi",
+    title: "CDIV : Renvoi sur non-réponse (CFNR), préconditions, QCI 1, CANCEL puis renvoi",
     description: "L'appel est présenté au UE VoLTE : réponse SDP (183), bearer dédié QCI 1, préconditions, 180 Ringing. Le TAS arme le timer de non-réponse ; à son expiration, il annule la branche vers le UE (CANCEL, 487), le bearer QCI 1 est libéré, puis l'appel est renvoyé vers le FTN (History-Info cause 408) et l'appelant est notifié par CPG.",
     nodes: ["UE", "ENB", "MME", "SGW", "PGW", "PCRF", "PCSCF", "SCSCF", "HSS", "TAS", "MGCF", "PSTN", "EXT"],
     steps: [].concat(
@@ -711,8 +711,8 @@
    * 4G — VoLTE : appel entrant, UE en veille (Network Triggered Service Request)
    * ================================================================= */
   SIM.workflows.push({
-    id: "4g-volte-mt", gen: "4G", topo: "4G", category: "Service Voix — VoLTE",
-    title: "VoLTE — Appel entrant (UE en veille : DDN, paging, Service Request, QCI 1)",
+    id: "4g-volte-mt", gen: "4G", topo: "4G", category: "Service Voix : VoLTE",
+    title: "VoLTE : Appel entrant (UE en veille, DDN, paging, Service Request, QCI 1)",
     description: "Un abonné fixe appelle l'abonné VoLTE. L'INVITE descend jusqu'au S-GW, qui le met en mémoire tampon (UE en ECM-IDLE) et envoie un Downlink Data Notification à la MME : paging, Service Request, rétablissement des bearers, puis livraison de l'INVITE. Le UE répond 183, le P-CSCF déclenche le bearer QCI 1, les préconditions sont confirmées et le UE ne sonne (180) qu'après l'allocation des ressources.",
     nodes: ["UE", "ENB", "MME", "SGW", "PGW", "PCRF", "PCSCF", "SCSCF", "HSS", "TAS", "MGCF", "PSTN"],
     steps: [].concat(
@@ -757,8 +757,8 @@
    * 4G — SRVCC (E-UTRAN → UTRAN, sans PS Handover) — TS 23.216
    * ================================================================= */
   SIM.workflows.push({
-    id: "4g-srvcc", gen: "4G", topo: "4G", category: "Service Voix — VoLTE",
-    title: "SRVCC — Continuité d'un appel VoLTE vers l'UTRAN (Sv, STN-SR)",
+    id: "4g-srvcc", gen: "4G", topo: "4G", category: "Service Voix : VoLTE",
+    title: "SRVCC : Continuité d'un appel VoLTE vers l'UTRAN (Sv, STN-SR)",
     description: "Pendant un appel VoLTE, le UE quitte la couverture LTE. L'eNodeB déclenche un handover SRVCC : la MME isole le bearer voix (QCI 1) et demande au MSC Server enrichi (Sv) de préparer un handover CS vers l'UTRAN. En parallèle, le MSC Server transfère la session IMS (INVITE vers le STN-SR) : le SCC AS met à jour la branche distante. Le UE bascule en UMTS sans coupure perceptible.",
     nodes: ["UE", "ENB", "RNC", "MME", "SGW", "PGW", "PCRF", "MSC", "PCSCF", "SCSCF", "TAS", "MGCF", "PSTN"],
     steps: [
@@ -802,7 +802,7 @@
    * ================================================================= */
   SIM.workflows.push({
     id: "4g-cdiv-cfb", gen: "4G", topo: "4G", category: "Services Supplémentaires IMS",
-    title: "CDIV — Renvoi sur occupation (CFB) : 486 Busy Here (UDUB)",
+    title: "CDIV : Renvoi sur occupation (CFB), 486 Busy Here (UDUB)",
     description: "L'appel est présenté au UE VoLTE, qui le refuse (486 Busy Here) : occupation déterminée par l'usager. Le TAS applique la règle cfb et renvoie l'appel vers le FTN (History-Info cause 486) ; l'appelant est notifié (181 → ACM).",
     nodes: ["UE", "ENB", "SGW", "PGW", "PCSCF", "SCSCF", "HSS", "TAS", "MGCF", "PSTN", "EXT"],
     steps: [].concat(
@@ -821,7 +821,7 @@
 
   SIM.workflows.push({
     id: "4g-cdiv-cfnrc", gen: "4G", topo: "4G", category: "Services Supplémentaires IMS",
-    title: "CDIV — Renvoi sur non-joignable (CFNRc) : échec du paging",
+    title: "CDIV : Renvoi sur non-joignable (CFNRc), échec du paging",
     description: "Le UE est enregistré en IMS mais hors couverture. L'INVITE est mis en tampon au S-GW, la MME pagine sans réponse et signale l'échec ; le P-CSCF répond 408. Le TAS applique la règle cfnrc (History-Info cause 503) et renvoie l'appel vers le FTN.",
     nodes: ["UE", "ENB", "MME", "SGW", "PGW", "PCSCF", "SCSCF", "HSS", "TAS", "MGCF", "PSTN", "EXT"],
     steps: [].concat(
@@ -897,7 +897,7 @@
    * ================================================================= */
   SIM.workflows.push({
     id: "5g-reg", gen: "5G", topo: "5G", category: "Mobilité & Sécurité",
-    title: "5G Initial Registration — SUCI, 5G-AKA (AUSF/UDM), UECM, SDM, AM Policy",
+    title: "5G Initial Registration : SUCI, 5G-AKA (AUSF/UDM), UECM, SDM, AM Policy",
     description: "Enregistrement initial sur le cœur 5G : le UE envoie son identité chiffrée (SUCI), l'AMF découvre l'AUSF par le NRF, l'UDM déchiffre le SUCI (SIDF) et produit le vecteur 5G-AKA. Le réseau de rattachement vérifie lui-même RES* (confirmation AUSF). Puis sécurité NAS, enregistrement de l'AMF à l'UDM (UECM), lecture du profil (SDM), politique d'accès (PCF) et Registration Accept avec un 5G-GUTI.",
     nodes: ["UE", "GNB", "AMF", "NRF", "AUSF", "UDM", "UDR", "PCF"],
     steps: [
@@ -952,7 +952,7 @@
    * ================================================================= */
   SIM.workflows.push({
     id: "5g-pdu", gen: "5G", topo: "5G", category: "Service Data",
-    title: "PDU Session Establishment — Nsmf, N4/PFCP, QoS Flow 5QI 9",
+    title: "PDU Session Establishment : Nsmf, N4/PFCP, QoS Flow 5QI 9",
     description: "Le UE demande une PDU Session vers le DNN internet. L'AMF sélectionne un SMF (NRF) ; le SMF lit les données de session (UDM), obtient la politique (PCF), installe les règles PDR/FAR/QER dans l'UPF (PFCP), puis fait établir les ressources par le gNodeB (N1N2MessageTransfer). La réponse du gNodeB fournit le tunnel descendant, que le SMF transmet à l'UPF.",
     nodes: ["UE", "GNB", "AMF", "NRF", "SMF", "UDM", "PCF", "UPF", "DN"],
     steps: [
@@ -995,7 +995,7 @@
    * ================================================================= */
   SIM.workflows.push({
     id: "5g-vonr", gen: "5G", topo: "5G", category: "Service Voix (IMS)",
-    title: "VoNR — Appel sortant sur 5G NR (N5, N7, PFCP, QoS Flow 5QI 1)",
+    title: "VoNR : Appel sortant sur 5G NR (N5, N7, PFCP, QoS Flow 5QI 1)",
     description: "Le UE, enregistré à l'IMS par sa PDU Session ims (5QI 5), appelle un abonné fixe. À la réception de la réponse SDP, le P-CSCF sollicite le PCF (N5) qui pousse une règle PCC au SMF (N7). Le SMF installe le flux voix dans l'UPF (PFCP) et fait ajouter par le gNodeB un QoS Flow garanti 5QI 1 (PDU Session Modification). L'appelé ne sonne qu'après la réservation des ressources (préconditions, COT).",
     nodes: ["UE", "GNB", "AMF", "SMF", "PCF", "UPF", "PCSCF", "SCSCF", "MGCF", "PSTN"],
     steps: [].concat(
@@ -1028,7 +1028,7 @@
    * ================================================================= */
   SIM.workflows.push({
     id: "5g-epsfb", gen: "5G", topo: "5G", category: "Service Voix (IMS)",
-    title: "EPS Fallback — l'appel IMS démarre en 5G et s'établit en LTE (N26)",
+    title: "EPS Fallback : l'appel IMS démarre en 5G et s'établit en LTE (N26)",
     description: "Le réseau NR ne porte pas la voix (pas de VoNR). Quand le SMF demande le QoS Flow 5QI 1, le gNodeB le refuse avec l'indication « EPS fallback » et déclenche un handover vers le LTE. L'AMF transfère les contextes à la MME par N26 (les PDU Sessions deviennent des connexions PDN : même SMF+PGW-C, même UPF+PGW-U, même adresse IP). Une fois le UE en LTE, le SMF+PGW-C crée le bearer dédié QCI 1 et l'appel se poursuit en VoLTE.",
     nodes: ["UE", "GNB", "ENB", "AMF", "MME", "SGW", "SMF", "PCF", "UPF", "PCSCF", "SCSCF", "MGCF", "PSTN"],
     steps: [].concat(
@@ -1104,7 +1104,7 @@
    * ----------------------------------------------------------------- */
   SIM.workflows.push({
     id: "5g-sr", gen: "5G", topo: "5G", category: "Service Data",
-    title: "Service Request déclenché par le réseau — paging, réactivation N3 (UE en veille)",
+    title: "Service Request déclenché par le réseau : paging, réactivation N3 (UE en veille)",
     description: "Le UE est en veille (CM-IDLE) avec une PDU Session dont le tunnel N3 est désactivé. Un paquet arrive de l'Internet : l'UPF le met en mémoire et prévient le SMF (PFCP Session Report). Le SMF demande à l'AMF de joindre le UE, qui est paginé, répond par un Service Request ; le contexte radio et le tunnel N3 sont rétablis et les paquets mémorisés sont remis.",
     nodes: ["UE", "GNB", "AMF", "SMF", "UPF", "DN"],
     steps: [
@@ -1141,7 +1141,7 @@
    * ----------------------------------------------------------------- */
   SIM.workflows.push({
     id: "5g-mru", gen: "5G", topo: "5G", category: "Mobilité & Sécurité",
-    title: "Mobility Registration Update avec changement d'AMF — UEContextTransfer (N14), UECM",
+    title: "Mobility Registration Update avec changement d'AMF : UEContextTransfer (N14), UECM",
     description: "Le UE en veille entre dans une zone de suivi hors de sa liste : il fait une mise à jour d'enregistrement. La zone est desservie par un autre ensemble d'AMF. La nouvelle AMF retrouve l'ancienne grâce au 5G-GUTI, récupère le contexte du UE (N14), s'enregistre à l'UDM (qui libère l'ancienne AMF), informe le SMF de la session en cours et attribue un nouveau 5G-GUTI.",
     nodes: ["UE", "GNB", "AMF", "AMF_OLD", "NRF", "UDM", "SMF", "PCF"],
     steps: [
@@ -1179,7 +1179,7 @@
    * ----------------------------------------------------------------- */
   SIM.workflows.push({
     id: "5g-ho-xn", gen: "5G", topo: "5G", category: "Mobilité en connexion",
-    title: "Handover Xn entre gNodeB — préparation Xn, Path Switch, bascule N3 (même AMF, même UPF)",
+    title: "Handover Xn entre gNodeB : préparation Xn, Path Switch, bascule N3 (même AMF, même UPF)",
     description: "Le UE en communication passe d'un gNodeB à un gNodeB voisin reliés par Xn. Les deux gNodeB préparent et exécutent le handover entre eux, sans le cœur de réseau ; les données en transit sont transférées sur Xn-U. Ensuite seulement, le gNodeB cible demande à l'AMF de basculer le chemin (Path Switch) : le SMF fait pointer le tunnel descendant de l'UPF vers lui.",
     nodes: ["UE", "GNB", "GNB_T", "AMF", "SMF", "UPF", "DN"],
     steps: [
@@ -1210,7 +1210,7 @@
    * ----------------------------------------------------------------- */
   SIM.workflows.push({
     id: "5g-ho-n2", gen: "5G", topo: "5G", category: "Mobilité en connexion",
-    title: "Handover N2 via l'AMF — Handover Required / Request / Command / Notify",
+    title: "Handover N2 via l'AMF : Handover Required / Request / Command / Notify",
     description: "Même changement de cellule qu'en Xn, mais préparé à travers le cœur de réseau (pas de lien Xn utilisable, ou politique de l'opérateur). L'AMF relaie la préparation entre les deux gNodeB et le SMF fournit au gNodeB cible les informations de session ; après l'arrivée du UE, le chemin descendant est basculé et le contexte source libéré.",
     nodes: ["UE", "GNB", "GNB_T", "AMF", "SMF", "UPF", "DN"],
     steps: [
@@ -1245,7 +1245,7 @@
    * ----------------------------------------------------------------- */
   SIM.workflows.push({
     id: "5g-dereg-ue", gen: "5G", topo: "5G", category: "Mobilité & Sécurité",
-    title: "Désenregistrement à l'initiative du UE — libération des sessions, purge (TS 23.502 §4.2.2.3.2)",
+    title: "Désenregistrement à l'initiative du UE : libération des sessions, purge (TS 23.502 §4.2.2.3.2)",
     description: "L'usager active le mode avion : le UE se désenregistre. L'AMF fait libérer la PDU Session par le SMF (règles de l'UPF supprimées, politique et enregistrement du SMF effacés), termine son association de politique, accepte le désenregistrement et libère la connexion radio. Les données d'abonné gardées par l'AMF sont ensuite purgées.",
     nodes: ["UE", "GNB", "AMF", "SMF", "UPF", "PCF", "UDM"],
     steps: [
@@ -1274,7 +1274,7 @@
    * ----------------------------------------------------------------- */
   SIM.workflows.push({
     id: "5g-dereg-nw", gen: "5G", topo: "5G", category: "Mobilité & Sécurité",
-    title: "Désenregistrement à l'initiative du réseau — abonnement retiré (UDM → AMF)",
+    title: "Désenregistrement à l'initiative du réseau : abonnement retiré (UDM → AMF)",
     description: "L'opérateur résilie l'abonnement : l'UDM notifie l'AMF (abonnement retiré). L'AMF désenregistre le UE, qui est d'abord paginé s'il est en veille, puis fait libérer ses sessions. Le UE ne doit pas se réenregistrer.",
     nodes: ["UE", "GNB", "AMF", "UDM", "SMF", "UPF", "PCF"],
     steps: [
@@ -1301,7 +1301,7 @@
   const SMS_TPDU = { "TP-MTI": "SMS-SUBMIT", "TP-MR": "0x0C", "TP-DA": "+99925300000", "TP-PID": "0x00", "TP-DCS": "GSM 7 bits", "TP-VP": "relatif, 24 h", "TP-UD": "« RDV 14h au labo »" };
   SIM.workflows.push({
     id: "5g-sms", gen: "5G", topo: "5G", category: "Messagerie (SMS)",
-    title: "SMS over NAS — activation de la SMSF à l'enregistrement, puis SMS sortant (MO)",
+    title: "SMS over NAS : activation de la SMSF à l'enregistrement, puis SMS sortant (MO)",
     description: "En 5G sans IMS, le SMS passe par la signalisation NAS. À l'enregistrement, le UE demande le service SMS : l'AMF choisit une SMSF et l'active ; la SMSF s'enregistre à l'UDM et lit les droits SMS de l'abonné. Puis le UE envoie un SMS : il est encapsulé dans un UL NAS Transport, relayé par l'AMF à la SMSF, qui le remet au centre de messages par MAP (MO-ForwardSM). Les accusés CP et RP reviennent par le même chemin.",
     nodes: ["UE", "GNB", "AMF", "UDM", "NRF", "SMSF", "SMSC"],
     steps: [

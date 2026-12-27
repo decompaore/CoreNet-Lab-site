@@ -43,7 +43,7 @@
    * TOPOLOGIE
    * ================================================================= */
   SIM.topologies["5G-SLICE"] = {
-    label: "5GC — Network slicing : NSSF, NSSAAF, NSACF, SMF / UPF par tranche",
+    label: "5GC, Network slicing : NSSF, NSSAAF, NSACF, SMF / UPF par tranche",
     w: 1300, h: 500,
     nodes: {
       UE:     { label: "UE",               sub: "URSP : appli → tranche", x: 50,   y: 250, info: "UE" },
@@ -96,10 +96,10 @@
   };
 
   Object.assign(SIM.nodeInfo, {
-    NSSF: { title: "NSSF — Network Slice Selection Function", text: "Choisit les tranches de réseau autorisées pour un UE (Allowed NSSAI) à partir des tranches demandées, souscrites et disponibles dans la zone de suivi. Si l'AMF qui a reçu l'UE ne sert pas toutes ces tranches, elle désigne le jeu d'AMF qui convient (réallocation).", specs: "TS 23.501 §6.2.14, TS 29.531" },
-    NSSAAF: { title: "NSSAAF — Network Slice-Specific Authentication and Authorization Function", text: "Relais entre l'AMF et le serveur AAA d'un tiers (entreprise, fournisseur de service) pour authentifier l'utilisateur sur une tranche, en EAP, en plus de l'authentification de l'abonné par l'opérateur.", specs: "TS 23.502 §4.2.9, TS 29.526" },
-    AAA: { title: "AAA-S — serveur d'authentification du tiers", text: "Serveur RADIUS ou Diameter de l'entreprise qui utilise la tranche : il authentifie ses propres équipements (EAP-TLS, certificats) et peut révoquer leur accès à tout moment.", specs: "TS 23.502 §4.2.9, RFC 3748 (EAP), RFC 5216 (EAP-TLS)" },
-    NSACF: { title: "NSACF — Network Slice Admission Control Function", text: "Compte, pour chaque tranche soumise à quota, le nombre d'UE enregistrés (pour l'AMF) et de PDU Sessions (pour le SMF) et refuse l'admission quand le maximum est atteint.", specs: "TS 23.501 §5.15.11, TS 29.536" },
+    NSSF: { title: "NSSF : Network Slice Selection Function", text: "Choisit les tranches de réseau autorisées pour un UE (Allowed NSSAI) à partir des tranches demandées, souscrites et disponibles dans la zone de suivi. Si l'AMF qui a reçu l'UE ne sert pas toutes ces tranches, elle désigne le jeu d'AMF qui convient (réallocation).", specs: "TS 23.501 §6.2.14, TS 29.531" },
+    NSSAAF: { title: "NSSAAF : Network Slice-Specific Authentication and Authorization Function", text: "Relais entre l'AMF et le serveur AAA d'un tiers (entreprise, fournisseur de service) pour authentifier l'utilisateur sur une tranche, en EAP, en plus de l'authentification de l'abonné par l'opérateur.", specs: "TS 23.502 §4.2.9, TS 29.526" },
+    AAA: { title: "AAA-S : serveur d'authentification du tiers", text: "Serveur RADIUS ou Diameter de l'entreprise qui utilise la tranche : il authentifie ses propres équipements (EAP-TLS, certificats) et peut révoquer leur accès à tout moment.", specs: "TS 23.502 §4.2.9, RFC 3748 (EAP), RFC 5216 (EAP-TLS)" },
+    NSACF: { title: "NSACF : Network Slice Admission Control Function", text: "Compte, pour chaque tranche soumise à quota, le nombre d'UE enregistrés (pour l'AMF) et de PDU Sessions (pour le SMF) et refuse l'admission quand le maximum est atteint.", specs: "TS 23.501 §5.15.11, TS 29.536" },
     MEC: { title: "Application locale (edge / MEC)", text: "Serveur d'application installé près des antennes, derrière un UPF local : le trafic ne remonte pas jusqu'au cœur central, d'où une latence de quelques millisecondes.", specs: "TS 23.548, ETSI MEC" },
   });
   Object.assign(SIM.ifaceInfo, {
@@ -115,7 +115,7 @@
   const AMF_V = (o) => REALLOC(Object.assign({ from: "AMF2" }, o));
   SIM.workflows.push({
     id: "5g-slice-reg", gen: "5G", topo: "5G-SLICE", category: "Network slicing",
-    title: "Enregistrement avec sélection des tranches — Requested / Allowed / Rejected NSSAI, NSSF, réallocation d'AMF",
+    title: "Enregistrement avec sélection des tranches : Requested / Allowed / Rejected NSSAI, NSSF, réallocation d'AMF",
     description: "Le UE demande trois tranches (eMBB, URLLC, MIoT). L'AMF lit les tranches souscrites à l'UDM et interroge la NSSF, qui décide des tranches autorisées : MIoT n'est pas souscrite et sera rejetée. Variante « Réallocation d'AMF » : l'AMF choisie par le gNodeB ne sert pas la tranche URLLC ; la NSSF désigne un autre jeu d'AMF et la demande y est réacheminée par le gNodeB.",
     nodes: ["UE", "GNB", "AMF", "AUSF", "UDM", "NSSF"],
     steps: [
@@ -148,7 +148,7 @@
    * ================================================================= */
   SIM.workflows.push({
     id: "5g-slice-pdu", gen: "5G", topo: "5G-SLICE", category: "Network slicing",
-    title: "PDU Session sur une tranche URLLC — SMF et UPF de la tranche (NRF), UPF edge, 5QI 82",
+    title: "PDU Session sur une tranche URLLC : SMF et UPF de la tranche (NRF), UPF edge, 5QI 82",
     description: "L'application de pilotage des robots ouvre une session sur la tranche URLLC. L'AMF demande au NRF un SMF qui sert cette tranche et ce DNN ; ce SMF choisit un UPF installé sur le site (edge) : le trafic ne remonte pas au cœur central. Le PCF ajoute un flux garanti 5QI 82 (délai critique).",
     nodes: ["UE", "GNB", "AMF", "NRF", "SMF_U", "UDM", "PCF", "UPF_U", "MEC"],
     steps: [
@@ -178,7 +178,7 @@
   const EAP_CHEMIN = ["AAA", "NSSAAF", "AMF", "GNB", "UE"];
   SIM.workflows.push({
     id: "5g-slice-nssaa", gen: "5G", topo: "5G-SLICE", category: "Network slicing",
-    title: "Authentification propre à la tranche (NSSAA) — Pending NSSAI, EAP via NSSAAF et AAA de l'entreprise",
+    title: "Authentification propre à la tranche (NSSAA) : Pending NSSAI, EAP via NSSAAF et AAA de l'entreprise",
     description: "La tranche privée d'une entreprise (SST 1, SD 00E001) exige que l'entreprise authentifie elle-même chaque équipement. Le UE s'enregistre : la tranche reste « en attente » (Pending NSSAI) pendant que l'AMF relaie un échange EAP-TLS entre le UE et le serveur AAA de l'entreprise, par la NSSAAF. Variante « NSSAA en échec » : le certificat de l'équipement a été révoqué, la tranche est rejetée (cause #2).",
     nodes: ["UE", "GNB", "AMF", "UDM", "NSSAAF", "AAA"],
     steps: [
@@ -210,7 +210,7 @@
    * ================================================================= */
   SIM.workflows.push({
     id: "5g-slice-nsacf", gen: "5G", topo: "5G-SLICE", category: "Network slicing",
-    title: "Quota de tranche (NSACF) — nombre maximal d'UE et de PDU Sessions, cause #3",
+    title: "Quota de tranche (NSACF) : nombre maximal d'UE et de PDU Sessions, cause #3",
     description: "Une tranche événementielle (SST 1, SD 000501, diffusion au stade) est limitée à 5 000 UE et 2 000 sessions. À l'enregistrement, l'AMF demande à la NSACF d'ajouter le UE au compteur de la tranche ; à l'ouverture de la session, le SMF fait de même pour les sessions. Variante « Quota atteint » : la tranche est rejetée avec la cause #3 et un délai avant un nouvel essai.",
     nodes: ["UE", "GNB", "AMF", "UDM", "NSACF"],   // SMF, UPF et DN s'ajoutent quand la session est ouverte
     steps: [

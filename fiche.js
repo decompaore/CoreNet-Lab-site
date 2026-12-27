@@ -18,7 +18,7 @@
   const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
   const fmt = (n, d) => Number(n).toFixed(d).replace('.', ',');
   const DUREE_PROTO = { RR: 12, RRC: 12, VOICE: 0, GTPU: 0, INTERNAL: 2 };
-  const GENS = { '2G': '2G — GSM / GPRS', '3G': '3G — UMTS R4', '4G': '4G — EPC / IMS', '5G': '5G — 5GC SBA', ICX: 'Interconnexion (Master / Ingénieur)' };
+  const GENS = { '2G': '2G : GSM / GPRS', '3G': '3G : UMTS R4', '4G': '4G : EPC / IMS', '5G': '5G : 5GC SBA', ICX: 'Interconnexion (Master / Ingénieur)' };
 
   // Même règle que l'application : la variante choisie remplace les champs, { omit: true } retire l'étape
   function trace(wf, SIM, choix) {
@@ -220,10 +220,10 @@
     const sec = `<section class="fiche schema" id="${esc(wf.id)}">` +
       `<div class="entete"><span class="gen">${esc(GENS[wf.gen] || wf.gen)}</span><span class="cat">${esc(wf.category || '')}</span><span class="pied">CoreNet Lab${opts.edition ? ' ' + esc(opts.edition) : ''} — © Hassami COMPAORE</span></div>` +
       `<h1>${esc(wf.title)}</h1>${variantes}${topologie(wf, steps, SIM)}${sequence(wf, steps, SIM, couleur, 15, 7)}</section>`;
-    return documentHTML('CoreNet Lab — schéma — ' + wf.title, [sec], Object.assign({}, opts, { paysage: true }));
+    return documentHTML('CoreNet Lab : schéma, ' + wf.title, [sec], Object.assign({}, opts, { paysage: true }));
   }
   function html(wf, steps, opts) {
-    return documentHTML('CoreNet Lab — ' + wf.title, [section(wf, steps, opts)], opts);
+    return documentHTML('CoreNet Lab : ' + wf.title, [section(wf, steps, opts)], opts);
   }
   // Recueil : couverture, sommaire et fiches de plusieurs workflows (variantes par défaut)
   function recueil(titre, wfs, opts) {

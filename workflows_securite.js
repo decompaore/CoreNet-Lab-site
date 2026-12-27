@@ -45,7 +45,7 @@
    * TOPOLOGIE
    * ================================================================= */
   SIM.topologies["5G-SEC"] = {
-    label: "5GC — Sécurité du SBA : PKI de l'opérateur, TLS mutuel, jetons OAuth2 de la NRF, segmentation",
+    label: "5GC, Sécurité du SBA : PKI de l'opérateur, TLS mutuel, jetons OAuth2 de la NRF, segmentation",
     w: 1300, h: 500,
     nodes: {
       UE:     { label: "UE",               sub: "SUCI profil A",            x: 50,   y: 300, info: "UE" },
@@ -78,7 +78,7 @@
   };
 
   Object.assign(SIM.nodeInfo, {
-    SCP: { title: "SCP — Service Communication Proxy", text: "Relais des appels SBI (communication indirecte, modèles C et D) : découverte déléguée auprès de la NRF, routage, répartition de charge. Dans le TP réel, toutes les fonctions d'Open5GS passent par lui : la matrice des flux se résume à « chaque fonction ↔ SCP ».", specs: "TS 23.501 §6.2.19, TS 29.500 §6.10" },
+    SCP: { title: "SCP : Service Communication Proxy", text: "Relais des appels SBI (communication indirecte, modèles C et D) : découverte déléguée auprès de la NRF, routage, répartition de charge. Dans le TP réel, toutes les fonctions d'Open5GS passent par lui : la matrice des flux se résume à « chaque fonction ↔ SCP ».", specs: "TS 23.501 §6.2.19, TS 29.500 §6.10" },
     PKI: { title: "Autorité de certification de l'opérateur", text: "Signe un certificat par fonction réseau (nom FQDN 3GPP et adresse dans le subjectAltName). Le TLS mutuel n'accepte que les pairs présentant un certificat de cette autorité ; la NRF vérifie en plus que l'identité du certificat correspond à l'instance qui demande un jeton.", specs: "TS 33.310, TS 33.210, TS 33.501 §13.1" },
     INTRUS: { title: "Conteneur intrus", text: "Un conteneur branché sur le réseau du cœur, sans certificat ni droit : fonction compromise, outil d'exploitation oublié, poste mal isolé. Sur un réseau plat et un SBA en clair, il lit l'annuaire, les clés des abonnés et peut s'enregistrer comme une fausse fonction.", specs: "GSMA FS.40, ENISA « Security in 5G Specifications »" },
     SUPERV: { title: "Supervision de la sécurité", text: "Table nftables posée sur le pont du réseau du cœur : seuls les flux de la matrice passent, les autres sont jetés et comptés par source ; un exportateur les remonte à Prometheus, qui déclenche l'alerte IntrusionSBA.", specs: "NIST SP 800-207 (Zero Trust), TP réel M15" },
@@ -95,7 +95,7 @@
    * ================================================================= */
   SIM.workflows.push({
     id: "5g-sec-oauth", gen: "5G", topo: "5G-SEC", category: "Sécurité 5G",
-    title: "Sécurité du SBA — TLS mutuel et jeton OAuth2 délivré par la NRF (authentification d'un abonné)",
+    title: "Sécurité du SBA : TLS mutuel et jeton OAuth2 délivré par la NRF (authentification d'un abonné)",
     description: "Pendant l'enregistrement d'un abonné, l'AUSF doit appeler l'UDM. Elle ouvre une session TLS mutuelle avec la NRF, lui demande un jeton d'accès (OAuth 2.0, client credentials) pour le service nudm-ueau, puis présente ce jeton à l'UDM dans l'en-tête Authorization. L'UDM vérifie la signature, l'audience, la portée et l'échéance avant de déchiffrer le SUCI. Variantes : jeton de portée erronée (403) ou expiré (401).",
     nodes: ["AMF", "AUSF", "NRF", "UDM", "PKI"],
     steps: [
@@ -152,7 +152,7 @@
    * ================================================================= */
   SIM.workflows.push({
     id: "5g-sec-intrus", gen: "5G", topo: "5G-SEC", category: "Sécurité 5G",
-    title: "Fonction intruse sur le réseau du cœur — annuaire, clés des abonnés, fausse fonction ; puis TLS mutuel et segmentation",
+    title: "Fonction intruse sur le réseau du cœur : annuaire, clés des abonnés, fausse fonction ; puis TLS mutuel et segmentation",
     description: "Un conteneur sans droit est branché sur le réseau du cœur. Sur un réseau plat avec un SBA en clair (configuration par défaut du laboratoire), il découvre les fonctions, lit la clé K d'un abonné dans l'UDR et fait enregistrer un faux UDM que la NRF propose ensuite à l'AUSF. Variante « TLS mutuel et segmentation » : les mêmes tentatives sont jetées sur le pont, comptées et remontées en alerte. Résultats mesurés dans le TP réel M15.",
     nodes: ["INTRUS", "NRF", "UDR", "AUSF", "SUPERV"],
     steps: [

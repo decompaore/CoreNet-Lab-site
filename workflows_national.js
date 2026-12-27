@@ -185,8 +185,8 @@
     STPN: { title: "STP national (interconnexion SS7)", text: "Points de transfert sémaphore qui relient les réseaux SS7 des opérateurs d'un même pays ; ils acheminent le MAP par Global Title et appliquent un premier filtrage.", specs: "ITU-T Q.704, Q.714" },
     SMSFW: { title: "Routeur SMS / pare-feu SMS et SS7", text: "Point d'entrée des SMS et du MAP venant des autres opérateurs (SMS Home Routing). Il répond lui-même aux SRI-for-SM sans révéler l'IMSI ni le MSC réel, contrôle chaque MT-ForwardSM (centre émetteur autorisé, cohérence des adresses, spam, fraude) et compte les SMS pour la facturation d'interconnexion.", specs: "TS 23.840, GSMA IR.70, FS.11" },
     ENUM: { title: "ENUM / DNS (portabilité)", text: "Annuaire DNS qui transforme un numéro E.164 en adresse SIP (enregistrement NAPTR). Interrogé par le S-CSCF / BGCF, il indique l'opérateur qui sert le numéro, en tenant compte de la portabilité (paramètres npdi et rn).", specs: "RFC 6116, RFC 4694, GSMA IR.67" },
-    IBCF: { title: "IBCF / TrGW — bordure IMS", text: "Interconnection Border Control Function : point d'entrée et de sortie de la signalisation SIP entre opérateurs. Il masque la topologie interne (Via, Record-Route), filtre les en-têtes, contrôle les codecs et pilote la TrGW (Transition Gateway), par laquelle passe le média RTP.", specs: "TS 23.228, 29.165" },
-    ICSCF: { title: "I-CSCF — Interrogating CSCF", text: "Point d'entrée des requêtes SIP destinées aux abonnés de l'opérateur : il demande au HSS (Diameter Cx, LIR) quel S-CSCF sert l'abonné appelé, puis lui transmet la requête.", specs: "TS 24.229, 29.228" },
+    IBCF: { title: "IBCF / TrGW : bordure IMS", text: "Interconnection Border Control Function : point d'entrée et de sortie de la signalisation SIP entre opérateurs. Il masque la topologie interne (Via, Record-Route), filtre les en-têtes, contrôle les codecs et pilote la TrGW (Transition Gateway), par laquelle passe le média RTP.", specs: "TS 23.228, 29.165" },
+    ICSCF: { title: "I-CSCF : Interrogating CSCF", text: "Point d'entrée des requêtes SIP destinées aux abonnés de l'opérateur : il demande au HSS (Diameter Cx, LIR) quel S-CSCF sert l'abonné appelé, puis lui transmet la requête.", specs: "TS 24.229, 29.228" },
     ICX: { title: "Interconnexion IP nationale (II-NNI)", text: "Liaison IP entre les bordures IMS des deux opérateurs, directe ou par un opérateur de transit : SIP pour la signalisation, RTP pour le média, avec la qualité de service convenue.", specs: "TS 29.165, GSMA IR.95" },
   });
   Object.assign(SIM.ifaceInfo, {
@@ -206,7 +206,7 @@
   const ICX_A_B = ["MSC_A", "POI", "GMSC_B"];
   SIM.workflows.push({
     id: "2g-icx-mnp", gen: "2G", topo: "2G-ICX", category: "Interconnexion nationale",
-    title: "Appel d'un abonné A vers un abonné B — portabilité (All Call Query), point d'interconnexion",
+    title: "Appel d'un abonné A vers un abonné B : portabilité (All Call Query), point d'interconnexion",
     description: "L'abonné de A appelle un numéro de la plage de A… qui a été porté chez l'opérateur B. Le MSC de A interroge la base de portabilité avant d'acheminer : elle donne le numéro de routage de B. L'appel part par le point d'interconnexion vers le GMSC de B, qui interroge son HLR et obtient un MSRN, comme pour un appel venant du réseau fixe. A paiera à B la terminaison d'appel.",
     nodes: ["MS_A", "BTS_A", "BSC_A", "MSC_A", "NPDB", "POI", "GMSC_B", "HLR_B", "MSC_B", "BSC_B", "BTS_B", "MS_B"],
     steps: [
@@ -239,7 +239,7 @@
   const SS7_A_B = ["SMSC_A", "STPN", "SMSFW"];
   SIM.workflows.push({
     id: "2g-icx-sms", gen: "2G", topo: "2G-ICX", category: "Interconnexion nationale",
-    title: "SMS d'un abonné A vers un abonné B — SRI-for-SM, routeur et pare-feu SMS (SMS Home Routing)",
+    title: "SMS d'un abonné A vers un abonné B : SRI-for-SM, routeur et pare-feu SMS (SMS Home Routing)",
     description: "L'abonné de A envoie un SMS à un client de B. Le centre de messages de A interroge le réseau de B : la requête arrive au routeur SMS de B, qui répond à la place du HLR sans révéler l'IMSI ni le MSC réel. Le SMS est ensuite livré au routeur, qui le contrôle (pare-feu) avant de le remettre au MSC de B.",
     nodes: ["MS_A", "BTS_A", "BSC_A", "MSC_A", "SMSC_A", "STPN", "SMSFW", "HLR_B", "MSC_B", "BSC_B", "BTS_B", "MS_B"],
     steps: [
@@ -292,7 +292,7 @@
 
   SIM.workflows.push({
     id: "4g-icx-volte", gen: "4G", topo: "4G-ICX", category: "Interconnexion nationale",
-    title: "Appel VoLTE d'un abonné A vers un abonné B — ENUM, IBCF / TrGW, II-NNI, LIR",
+    title: "Appel VoLTE d'un abonné A vers un abonné B : ENUM, IBCF / TrGW, II-NNI, LIR",
     description: "Appel VoLTE entre deux opérateurs du même pays. Le S-CSCF de A interroge ENUM pour savoir qui sert le numéro (portabilité comprise), puis passe par sa bordure IMS (IBCF) vers celle de B. L'I-CSCF de B trouve le S-CSCF de l'appelé auprès du HSS. Chaque opérateur établit le bearer voix QCI 1 de son abonné ; le média reste en IP de bout en bout.",
     nodes: ["UE_A", "ENB_A", "PGW_A", "PCRF_A", "PCSCF_A", "SCSCF_A", "ENUM", "IBCF_A", "ICX", "IBCF_B", "ICSCF_B", "HSS_B", "SCSCF_B", "PCSCF_B", "PCRF_B", "PGW_B", "ENB_B", "UE_B"],
     steps: appelIMS({
@@ -306,7 +306,7 @@
 
   SIM.workflows.push({
     id: "5g-icx-vonr", gen: "5G", topo: "5G-ICX", category: "Interconnexion nationale",
-    title: "Appel VoNR d'un abonné A vers un abonné B — ENUM, IBCF / TrGW, II-NNI, QoS Flow 5QI 1",
+    title: "Appel VoNR d'un abonné A vers un abonné B : ENUM, IBCF / TrGW, II-NNI, QoS Flow 5QI 1",
     description: "Même appel entre deux opérateurs, en 5G. L'interconnexion IMS est identique (ENUM, IBCF, II-NNI, I-CSCF) ; ce qui change est l'accès : chaque P-CSCF demande la QoS au PCF par N5 (Npcf_PolicyAuthorization), et le SMF crée un QoS Flow 5QI 1 (PFCP vers l'UPF, N1N2 vers l'AMF et le gNodeB).",
     nodes: ["UE_A", "GNB_A", "UPF_A", "PCF_A", "PCSCF_A", "SCSCF_A", "ENUM", "IBCF_A", "ICX", "IBCF_B", "ICSCF_B", "UDM_B", "SCSCF_B", "PCSCF_B", "PCF_B", "SMF_B", "UPF_B", "GNB_B", "UE_B"],
     steps: appelIMS({
@@ -437,7 +437,7 @@
    * ================================================================= */
   SIM.workflows.push({
     id: "2g-nat-lu", gen: "2G", topo: "2G-NAT", category: "Itinérance nationale",
-    title: "Enregistrement en itinérance nationale — sélection du réseau, codes de zone (Regional Subscription), cause #13",
+    title: "Enregistrement en itinérance nationale : sélection du réseau, codes de zone (Regional Subscription), cause #13",
     description: "Dans une zone où son opérateur A n'a pas de couverture, le mobile s'enregistre sur le réseau B. Le VLR de B joint le HLR de A par l'interconnexion SS7. Le HLR envoie avec le profil la liste des codes de zone où l'abonné a le droit d'utiliser B. Variante « Zone couverte par A » : la zone n'est pas autorisée, l'enregistrement est rejeté avec la cause #13 et le mobile revient sur A.",
     nodes: ["MS", "BTS", "BSC", "MSC_B", "STPN", "HLR_A"],
     steps: [
@@ -469,7 +469,7 @@
    * ================================================================= */
   SIM.workflows.push({
     id: "2g-nat-moc", gen: "2G", topo: "2G-NAT", category: "Itinérance nationale",
-    title: "Appel sortant en itinérance nationale — Home Routing par CAMEL (InitialDP, Connect vers le réseau de A)",
+    title: "Appel sortant en itinérance nationale : Home Routing par CAMEL (InitialDP, Connect vers le réseau de A)",
     description: "L'abonné de A, enregistré sur B, appelle un numéro fixe. Le MSC de B n'achemine pas l'appel lui-même : l'O-CSI le fait interroger le gsmSCF de A, qui lui renvoie un numéro préfixé vers le réseau de A (CAP Connect). L'appel est ainsi ramené chez A, qui garde la taxation de son client, ses services (numéros courts, VPN) et l'interception légale, puis l'achemine vers le correspondant.",
     nodes: ["MS", "BTS", "BSC", "MSC_B", "STPN", "SCF_A", "POI", "MSC_A", "PSTN"],
     steps: [
@@ -498,7 +498,7 @@
    * ================================================================= */
   SIM.workflows.push({
     id: "2g-nat-mtc", gen: "2G", topo: "2G-NAT", category: "Itinérance nationale",
-    title: "Appel entrant vers un abonné en itinérance nationale — SRI, PRN au VLR de B, MSRN national",
+    title: "Appel entrant vers un abonné en itinérance nationale : SRI, PRN au VLR de B, MSRN national",
     description: "Un correspondant du réseau fixe appelle l'abonné de A, enregistré sur B. Le GMSC de A interroge son HLR, qui obtient du VLR de B un numéro de routage (MSRN) national. L'appel part par le point d'interconnexion vers B. Contrairement à l'itinérance internationale, il n'y a pas de « trombone » à l'étranger : le détour se limite à l'interconnexion nationale.",
     nodes: ["PSTN", "MSC_A", "HLR_A", "STPN", "POI", "MSC_B", "BSC", "BTS", "MS"],
     steps: [
@@ -524,7 +524,7 @@
   const ACCES_R = ACCES.slice().reverse();
   SIM.workflows.push({
     id: "4g-nat-volte", gen: "4G", topo: "4G-NAT", category: "Itinérance nationale",
-    title: "VoLTE en itinérance nationale — APN ims ancré chez A (S8HR), IMS du réseau nominal, bearer QCI 1 par S8",
+    title: "VoLTE en itinérance nationale : APN ims ancré chez A (S8HR), IMS du réseau nominal, bearer QCI 1 par S8",
     description: "L'abonné de A, attaché sur le LTE de B (S6a vers le HSS de A), ouvre la connexion APN ims. Elle est ancrée dans le P-GW de A (S8 Home Routing) : tout l'IMS de A traite la voix (enregistrement, services, taxation, interception légale). B ne fournit que la radio, le S-GW et le bearer voix QCI 1 qu'il crée à la demande de A.",
     nodes: ["UE", "ENB", "MME_B", "SGW_B", "ICX", "HSS_A", "PGW_A", "PCRF_A", "PCSCF_A", "SCSCF_A", "MGCF_A", "PSTN"],
     steps: [

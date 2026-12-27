@@ -217,7 +217,7 @@
       id: 'causes', groupe: G_METHODE, titre: 'Codes de cause usuels',
       intro: '<p>Principales valeurs rencontrées dans les traces, avec leur signification normative. Une cause dit <i>ce que</i> l\'équipement a constaté, pas <i>pourquoi</i> : la cause racine reste à établir.</p>',
       sections: [
-        { id: 'q850', titre: 'ISUP / BICC / SIP-I — causes Q.850', html: tableau(['Cause', 'Signification'], [
+        { id: 'q850', titre: 'ISUP / BICC / SIP-I : causes Q.850', html: tableau(['Cause', 'Signification'], [
           ['#1', 'Unallocated (unassigned) number — numéro non attribué'], ['#3', 'No route to destination'], ['#16', 'Normal call clearing — fin normale'],
           ['#17', 'User busy — abonné occupé'], ['#18', 'No user responding'], ['#19', 'No answer from user (user alerted) — pas de réponse'],
           ['#20', 'Subscriber absent — abonné absent (injoignable)'], ['#21', 'Call rejected'], ['#22', 'Number changed'], ['#27', 'Destination out of order'],
@@ -225,52 +225,52 @@
           ['#38', 'Network out of order'], ['#41', 'Temporary failure'], ['#42', 'Switching equipment congestion'], ['#47', 'Resource unavailable, unspecified'],
           ['#57', 'Bearer capability not authorized'], ['#63', 'Service or option not available'], ['#102', 'Recovery on timer expiry'], ['#111', 'Protocol error, unspecified'], ['#127', 'Interworking, unspecified'],
         ]) },
-        { id: 'map', titre: 'MAP — erreurs (TS 29.002)', html: tableau(['Erreur', 'Signification'], [
+        { id: 'map', titre: 'MAP : erreurs (TS 29.002)', html: tableau(['Erreur', 'Signification'], [
           ['unknownSubscriber (1)', 'IMSI ou MSISDN inconnu du HLR'], ['unidentifiedSubscriber (5)', 'Abonné non identifié (VLR)'],
           ['roamingNotAllowed (8)', 'Itinérance interdite'], ['illegalSubscriber (9)', 'Échec d\'authentification de l\'abonné'],
           ['teleserviceNotProvisioned (11)', 'Service non souscrit'], ['illegalEquipment (12)', 'Terminal interdit (EIR)'], ['callBarred (13)', 'Appel interdit (restriction)'],
           ['facilityNotSupported (21)', 'Fonction non prise en charge'], ['absentSubscriber (27)', 'Abonné absent (détaché, injoignable)'],
           ['systemFailure (34)', 'Défaillance de l\'équipement distant'], ['dataMissing (35)', 'Donnée obligatoire absente'], ['unexpectedDataValue (36)', 'Valeur de donnée inattendue'],
         ]) },
-        { id: 'nas', titre: 'NAS — MM / GMM / SM (TS 24.008)', html: tableau(['Cause', 'Signification'], [
+        { id: 'nas', titre: 'NAS : MM / GMM / SM (TS 24.008)', html: tableau(['Cause', 'Signification'], [
           ['#2', 'IMSI unknown in HLR'], ['#3', 'Illegal MS'], ['#6', 'Illegal ME'], ['#7', 'GPRS services not allowed'], ['#11', 'PLMN not allowed'],
           ['#12', 'Location Area not allowed'], ['#13', 'Roaming not allowed in this location area'], ['#15', 'No suitable cells in location area'],
           ['#17', 'Network failure'], ['#20 (Authentication Failure)', 'MAC failure — l\'USIM n\'authentifie pas le réseau'], ['#21 (Authentication Failure)', 'Synch failure — désynchronisation du SQN (resynchronisation par AUTS)'],
           ['#22', 'Congestion'], ['SM #26', 'Insufficient resources'], ['SM #27', 'Missing or unknown APN'], ['SM #29', 'User authentication failed'],
           ['SM #30', 'Activation rejected by GGSN'], ['SM #31', 'Activation rejected, unspecified'], ['SM #32 / #33', 'Service option not supported / not subscribed'],
         ]) },
-        { id: 'eps', titre: 'NAS — EMM / ESM (TS 24.301)', html: tableau(['Cause', 'Signification'], [
+        { id: 'eps', titre: 'NAS : EMM / ESM (TS 24.301)', html: tableau(['Cause', 'Signification'], [
           ['EMM #3', 'Illegal UE'], ['EMM #7', 'EPS services not allowed'], ['EMM #8', 'EPS services and non-EPS services not allowed'], ['EMM #9', 'UE identity cannot be derived by the network'],
           ['EMM #10', 'Implicitly detached'], ['EMM #11 / #12 / #13', 'PLMN not allowed / Tracking Area not allowed / Roaming not allowed in this TA'],
           ['EMM #16', 'MSC temporarily not reachable (attachement combiné)'], ['EMM #17', 'Network failure'], ['EMM #18', 'CS domain not available (attachement combiné : EPS only)'],
           ['EMM #22', 'Congestion'], ['ESM #26', 'Insufficient resources'], ['ESM #27', 'Missing or unknown APN'], ['ESM #29', 'User authentication failed'],
           ['ESM #30', 'Request rejected by Serving GW or PDN GW'], ['ESM #31', 'Request rejected, unspecified'], ['ESM #33', 'Requested service option not subscribed'], ['ESM #38', 'Network failure'],
         ]) },
-        { id: '5gs', titre: 'NAS — 5GMM / 5GSM (TS 24.501)', html: tableau(['Cause', 'Signification'], [
+        { id: '5gs', titre: 'NAS : 5GMM / 5GSM (TS 24.501)', html: tableau(['Cause', 'Signification'], [
           ['5GMM #3', 'Illegal UE'], ['5GMM #7', '5GS services not allowed'], ['5GMM #11 / #12 / #13', 'PLMN / Tracking Area / roaming in TA not allowed'],
           ['5GMM #22', 'Congestion'], ['5GMM #27', 'N1 mode not allowed'], ['5GMM #62', 'No network slices available'],
           ['5GSM #26', 'Insufficient resources (avec back-off timer T3396)'], ['5GSM #27', 'Missing or unknown DNN'], ['5GSM #29', 'User authentication or authorization failed'],
           ['5GSM #31', 'Request rejected, unspecified'], ['5GSM #33', 'Requested service option not subscribed'], ['5GSM #54', 'PDU session does not exist'],
         ]) },
-        { id: 'gtp', titre: 'GTP-C — causes (TS 29.060, 29.274)', html: tableau(['Cause', 'Signification'], [
+        { id: 'gtp', titre: 'GTP-C : causes (TS 29.060, 29.274)', html: tableau(['Cause', 'Signification'], [
           ['GTPv1 128', 'Request accepted'], ['GTPv1 192', 'Non-existent'], ['GTPv1 199', 'No resources available'], ['GTPv1 204', 'System failure'],
           ['GTPv1 209', 'User authentication failed'], ['GTPv1 210', 'Context not found'], ['GTPv1 211', 'All dynamic PDP addresses are occupied'],
           ['GTPv1 219', 'Missing or unknown APN'], ['GTPv1 220', 'Unknown PDP address or PDP type'],
           ['GTPv2 16', 'Request accepted'], ['GTPv2 64', 'Context Not Found'], ['GTPv2 72', 'System failure'], ['GTPv2 73', 'No resources available'],
           ['GTPv2 78', 'Missing or unknown APN'], ['GTPv2 83', 'Preferred PDN type not supported'], ['GTPv2 92', 'User authentication failed'], ['GTPv2 94', 'Request rejected (reason not specified)'],
         ]) },
-        { id: 'pfcp', titre: 'PFCP — causes (TS 29.244)', html: tableau(['Cause', 'Signification'], [
+        { id: 'pfcp', titre: 'PFCP : causes (TS 29.244)', html: tableau(['Cause', 'Signification'], [
           ['1', 'Request accepted'], ['64', 'Request rejected (reason not specified)'], ['65', 'Session context not found'], ['66', 'Mandatory IE missing'],
           ['69', 'Mandatory IE incorrect'], ['72', 'No established PFCP Association'], ['73', 'Rule creation / modification failure'],
           ['74', 'PFCP entity in congestion'], ['75', 'No resources available'],
         ]) },
-        { id: 'diameter', titre: 'Diameter — Result-Code et Experimental-Result', html: tableau(['Code', 'Signification'], [
+        { id: 'diameter', titre: 'Diameter : Result-Code et Experimental-Result', html: tableau(['Code', 'Signification'], [
           ['2001', 'DIAMETER_SUCCESS (Cx : first registration)'], ['2002', 'Cx : DIAMETER_SUBSEQUENT_REGISTRATION'], ['3002', 'DIAMETER_UNABLE_TO_DELIVER'], ['3004', 'DIAMETER_TOO_BUSY'],
           ['4001', 'DIAMETER_AUTHENTICATION_REJECTED'], ['5001', 'DIAMETER_ERROR_USER_UNKNOWN (S6a, Cx)'], ['5002', 'Cx : DIAMETER_ERROR_IDENTITIES_DONT_MATCH (IMPU non associée à l\'IMPI)'],
           ['5003', 'Cx : DIAMETER_ERROR_IDENTITY_NOT_REGISTERED'], ['5004', 'DIAMETER_ERROR_ROAMING_NOT_ALLOWED'], ['5012', 'DIAMETER_UNABLE_TO_COMPLY (échec générique ; aussi utilisé par le Steering of Roaming, car la MME le traduit par la cause EMM #17, qui n\'interdit pas le réseau)'],
           ['5420', 'S6a : DIAMETER_ERROR_UNKNOWN_EPS_SUBSCRIPTION'], ['5421', 'S6a : DIAMETER_ERROR_RAT_NOT_ALLOWED'],
         ]) + note('Sur Gx et Rx, l\'échec d\'une règle PCC est remonté par Charging-Rule-Report (RESOURCE_ALLOCATION_FAILURE…) et Specific-Action (INDICATION_OF_FAILED_RESOURCES_ALLOCATION…).') },
-        { id: 'sip', titre: 'SIP — réponses', html: tableau(['Code', 'Signification'], [
+        { id: 'sip', titre: 'SIP : réponses', html: tableau(['Code', 'Signification'], [
           ['100 / 180 / 183', 'Trying / Ringing / Session Progress (préconditions, SDP)'], ['200', 'OK'],
           ['401', 'Unauthorized — défi d\'authentification IMS-AKA (normal au premier REGISTER)'], ['403', 'Forbidden'], ['404', 'Not Found'],
           ['408', 'Request Timeout'], ['480', 'Temporarily Unavailable'], ['486', 'Busy Here'], ['487', 'Request Terminated (après CANCEL)'],
@@ -373,7 +373,7 @@
     { id: 'equipements', groupe: G_MEMO, titre: 'Équipements', sections: [{ id: 'liste', titre: 'Rôle des équipements', html: equipements() }] },
     { id: 'interfaces', groupe: G_MEMO, titre: 'Interfaces',
       intro: '<p>Interfaces des topologies de référence, avec les équipements qu\'elles relient.</p>',
-      sections: GENS.map((g) => ({ id: g.toLowerCase(), titre: `Interfaces ${nomGen(g)} — ${esc(((SIM.topologies || {})[g] || {}).label || '')}`, html: interfaces(g) })) },
+      sections: GENS.map((g) => ({ id: g.toLowerCase(), titre: `Interfaces ${nomGen(g)} : ${esc(((SIM.topologies || {})[g] || {}).label || '')}`, html: interfaces(g) })) },
     { id: 'protocoles', groupe: G_MEMO, titre: 'Protocoles et normes', sections: [{ id: 'liste', titre: 'Protocoles de signalisation', html: tableau(['Protocole', 'Usage', 'Référence'], PROTOCOLES) }] },
     { id: 'catalogue', groupe: G_MEMO, titre: 'Catalogue des call flows',
       intro: `<p>${(SIM.workflows || []).filter((w) => !w.perso).length} procédures intégrées.</p>`,

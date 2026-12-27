@@ -139,7 +139,7 @@
 
   SIM.workflows.push({
     id: "5g-itn-vonr", gen: "5G", topo: "5G-ITN-VOIX", category: "Itinérance internationale",
-    title: "VoNR en itinérance (Home Routed) — IMS nominal, QoS Flow 5QI 1 demandé au réseau visité par N16",
+    title: "VoNR en itinérance (Home Routed) : IMS nominal, QoS Flow 5QI 1 demandé au réseau visité par N16",
     description: "Comme le S8HR de la 4G, la voix 5G en itinérance est traitée par l'IMS du pays d'origine : la PDU Session ims est ancrée dans l'UPF nominal (N9 sur l'IPX). Le PCF et le SMF nominaux décident du QoS Flow 5QI 1, mais c'est le réseau visité qui le réalise : la demande passe par N16 entre les deux SMF, à travers les SEPP. Si l'accord d'itinérance ne couvre pas la voix, le SMF visité refuse le flux et l'appel échoue, alors que l'enregistrement IMS fonctionne.",
     nodes: ["UE", "GNB", "VAMF", "VSMF", "VUPF", "VSEPP", "IPX", "HSEPP", "HSMF", "HPCF", "HUPF", "PCSCF", "SCSCF", "MGCF", "PSTN"],
     steps: [
@@ -197,7 +197,7 @@
 
   SIM.workflows.push({
     id: "5g-itn-sms", gen: "5G", topo: "5G-ITN-SMS", category: "Itinérance internationale",
-    title: "SMS en itinérance 5G — SMSF visitée enregistrée à l'UDM nominal, SMS sortant puis entrant",
+    title: "SMS en itinérance 5G : SMSF visitée enregistrée à l'UDM nominal, SMS sortant puis entrant",
     description: "Le SMS over NAS utilise la SMSF du réseau visité. Celle-ci s'enregistre auprès de l'UDM nominal et y lit les droits SMS de l'abonné. Un SMS sortant part toujours vers le centre de messages du pays d'origine, dont le numéro est dans la SIM. Pour un SMS entrant, ce centre demande à l'UDM nominal quelle SMSF sert l'abonné, puis lui remet le message. Entre opérateurs, les SMS voyagent par MAP sur le transit SS7 ou, depuis la Rel-17, par SBI à travers les SEPP.",
     nodes: ["UE", "GNB", "VAMF", "VNRF", "VSMSF", "VSEPP", "IPX", "SIGI", "HSEPP", "HUDM", "SMSC"],
     steps: [

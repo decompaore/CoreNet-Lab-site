@@ -54,7 +54,7 @@
     '2G': [
       { cat: 'Mobilité & Sécurité', items: ['2g-lu', '2g-lu-intervlr'] },
       { cat: 'Service Voix (CS)', items: ['2g-moc', '2g-moc-oacsu', '2g-mtc'] },
-      { cat: 'Services Supplémentaires — renvois d\'appel', items: ['2g-cfu', '2g-cfb', '2g-cfnry', '2g-cfnrc', '2g-cfnrc-hlr', '2g-ss-ops'] },
+      { cat: 'Services Supplémentaires : renvois d\'appel', items: ['2g-cfu', '2g-cfb', '2g-cfnry', '2g-cfnrc', '2g-cfnrc-hlr', '2g-ss-ops'] },
       { cat: 'Service Data (PS)', items: ['2g-gprs-pdp'] },
       { cat: 'Itinérance internationale', items: ['2g-itn-lu', '2g-itn-mtc', '2g-itn-sms', '2g-itn-gprs'] },
       { cat: 'Interconnexion nationale', items: ['2g-icx-mnp', '2g-icx-sms'] },
@@ -62,15 +62,15 @@
     ],
     '3G': [
       { cat: 'Mobilité & Sécurité', items: ['3g-lu', '3g-rau'] },
-      { cat: 'Service Voix (CS) — R4', items: ['3g-moc', '3g-mtc'] },
+      { cat: 'Service Voix (CS) : R4', items: ['3g-moc', '3g-mtc'] },
       { cat: 'Services Supplémentaires', items: ['3g-cfu', '3g-cfb', '3g-cfnry', '3g-cfnrc', '3g-cfnrc-hlr', '3g-cw-hold'] },
       { cat: 'Service Data (PS)', items: ['3g-pdp', '3g-pdp-dt', '3g-pdp-secondary'] },
       { cat: 'Itinérance internationale', items: ['3g-itn-camel', '3g-itn-data'] },
     ],
     '4G': [
       { cat: 'Mobilité & Data', items: ['4g-attach', '4g-tau'] },
-      { cat: 'Service Voix — CSFB', items: ['4g-csfb-mo', '4g-csfb-mt'] },
-      { cat: 'Service Voix — VoLTE (IMS)', items: ['4g-volte-reg', '4g-volte-mo', '4g-volte-mt', '4g-srvcc'] },
+      { cat: 'Service Voix : CSFB', items: ['4g-csfb-mo', '4g-csfb-mt'] },
+      { cat: 'Service Voix : VoLTE (IMS)', items: ['4g-volte-reg', '4g-volte-mo', '4g-volte-mt', '4g-srvcc'] },
       { cat: 'Services Supplémentaires IMS (CDIV)', items: ['4g-cdiv-cfu', '4g-cdiv-cfb', '4g-cdiv-cfnr', '4g-cdiv-cfnrc'] },
       { cat: 'Itinérance internationale', items: ['4g-itn-attach', '4g-itn-volte', '4g-sor'] },
       { cat: 'Interconnexion nationale', items: ['4g-icx-volte'] },
@@ -93,12 +93,12 @@
     ],
     // Interconnexion entre opérateurs (Master / Ingénieur)
     'ICX': [
-      { cat: 'TDM / SS7 — interconnexion nationale', items: ['icx-ss7-alignement', 'icx-ss7-appel', 'icx-ss7-circuits'] },
-      { cat: 'TDM / SS7 — interconnexion internationale', items: ['icx-ss7-int-appel'] },
-      { cat: 'SIGTRAN — interconnexion nationale', items: ['icx-sigtran-assoc', 'icx-sigtran-appel', 'icx-sigtran-panne'] },
-      { cat: 'SIGTRAN — interconnexion internationale', items: ['icx-sigtran-int'] },
-      { cat: 'SIP / SBC — interconnexion nationale', items: ['icx-sip-options', 'icx-sip-appel', 'icx-sip-codecs'] },
-      { cat: 'SIP / SBC — interconnexion internationale', items: ['icx-sip-int'] },
+      { cat: 'TDM / SS7 : interconnexion nationale', items: ['icx-ss7-alignement', 'icx-ss7-appel', 'icx-ss7-circuits'] },
+      { cat: 'TDM / SS7 : interconnexion internationale', items: ['icx-ss7-int-appel'] },
+      { cat: 'SIGTRAN : interconnexion nationale', items: ['icx-sigtran-assoc', 'icx-sigtran-appel', 'icx-sigtran-panne'] },
+      { cat: 'SIGTRAN : interconnexion internationale', items: ['icx-sigtran-int'] },
+      { cat: 'SIP / SBC : interconnexion nationale', items: ['icx-sip-options', 'icx-sip-appel', 'icx-sip-codecs'] },
+      { cat: 'SIP / SBC : interconnexion internationale', items: ['icx-sip-int'] },
     ],
   };
 
@@ -667,7 +667,7 @@
       `<p class="tp-aide">${esc(X.eleve.prenom)} ${esc(X.eleve.nom)}${X.eleve.classe ? ' · ' + esc(X.eleve.classe) : ''}</p><div class="ex-parties" id="ex-parties">${partiesHTML()}</div>`;
     if (S.tp) {
       const tp = TP.get(S.tp.id);
-      h += `<h3>Partie ${X.partie + 1} — Mission</h3><p class="tp-mission">${esc(tp.mission)}</p>` +
+      h += `<h3>Partie ${X.partie + 1} : Mission</h3><p class="tp-mission">${esc(tp.mission)}</p>` +
         `<p class="tp-aide">Étapes consultées : <b id="tp-vus">${S.tp.vus.length}</b> / ${S.steps.length}</p>` +
         blocQuestions(tp, S.tp, { indices: e.indices ? undefined : false, verrou });
     } else h += '<p class="tp-aide">Consultation des workflows de référence : choisissez une partie pour reprendre l\'épreuve.</p>';
@@ -713,7 +713,7 @@
 
   function panneauFiches() {
     const t = topo();
-    let h = `<div class="side-section"><h3>Équipements — ${esc(t.label)}</h3>`;
+    let h = `<div class="side-section"><h3>Équipements : ${esc(t.label)}</h3>`;
     const vus = new Set();
     Object.values(t.nodes).forEach((n) => {
       if (vus.has(n.info)) return; vus.add(n.info);
@@ -775,7 +775,7 @@
     h += '</g><g>';
     Object.entries(t.nodes).forEach(([id, n]) => {
       h += `<g class="node${dim(id) ? ' dim' : ''}" data-id="${esc(id)}" transform="translate(${n.x},${n.y})">` +
-        `<title>${esc(n.label)} — cliquez pour la fiche technique</title>` +
+        `<title>${esc(n.label)} : cliquez pour la fiche technique</title>` +
         `<rect x="-52" y="-22" width="104" height="44" rx="8"/>` +
         `<text class="n-label" y="-3">${esc(n.label)}</text><text class="n-sub" y="12">${esc(n.sub)}</text></g>`;
     });

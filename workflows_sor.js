@@ -103,7 +103,7 @@
 
   Object.assign(SIM.nodeInfo, {
     SOR: { title: "Plateforme SoR (Steering of Roaming)", text: "Équipement du réseau nominal placé derrière le DEA (ou le STP en 2G / 3G). Il reçoit les Update Location des abonnés en itinérance et refuse temporairement ceux qui arrivent d'un réseau non préféré, pour pousser le terminal vers le partenaire préféré. Après un nombre de refus configuré, il laisse passer la demande pour ne pas priver le client de service.", specs: "GSMA IR.73" },
-    SORAF: { title: "SoR-AF — Steering of Roaming Application Function", text: "Fonction du réseau nominal qui fournit à l'UDM, pour un abonné et un réseau visité donnés, la liste des réseaux et technologies d'accès préférés (politique commerciale de l'opérateur, accords, qualité).", specs: "TS 23.122 annexe C, TS 29.550" },
+    SORAF: { title: "SoR-AF : Steering of Roaming Application Function", text: "Fonction du réseau nominal qui fournit à l'UDM, pour un abonné et un réseau visité donnés, la liste des réseaux et technologies d'accès préférés (politique commerciale de l'opérateur, accords, qualité).", specs: "TS 23.122 annexe C, TS 29.550" },
   });
   Object.assign(SIM.ifaceInfo, {
     "Diameter (plateforme SoR)": "DEA nominal ↔ plateforme SoR : les ULR d'itinérance sont orientés vers la plateforme, qui les refuse ou les transmet au HSS.",
@@ -125,7 +125,7 @@
    * ================================================================= */
   SIM.workflows.push({
     id: "4g-sor", gen: "4G", topo: "4G-SOR", category: "Itinérance internationale",
-    title: "Steering of Roaming 4G — refus de l'ULR par la plateforme SoR, bascule vers le partenaire préféré",
+    title: "Steering of Roaming 4G : refus de l'ULR par la plateforme SoR, bascule vers le partenaire préféré",
     description: "L'abonné arrive dans un pays où son opérateur a un partenaire préféré (réseau B), mais son terminal s'attache au réseau A. La plateforme SoR du réseau nominal refuse l'Update Location venu de A (DIAMETER_UNABLE_TO_COMPLY) : la MME rejette l'Attach avec la cause #17, le terminal réessaie, puis choisit un autre réseau après cinq échecs. Si B couvre la zone, le terminal s'y attache et la plateforme laisse passer. Si B est absent, la plateforme cesse de refuser après le seuil configuré, pour ne pas laisser le client sans service.",
     nodes: ["UE", "ENB_A", "VMME_A", "DEA_A", "ENB_B", "VMME_B", "DEA_B", "IPX", "DEA_H", "SOR", "HSS"],
     steps: [
@@ -179,7 +179,7 @@
   const LISTE_A = "1 : 002-05 (NR, E-UTRA) ; 2 : 002-07 (NR, E-UTRA)";
   SIM.workflows.push({
     id: "5g-sor", gen: "5G", topo: "5G-SOR", category: "Itinérance internationale",
-    title: "Steering of Roaming 5G — liste de réseaux préférés de l'UDM, protégée par l'AUSF, dans le Registration Accept",
+    title: "Steering of Roaming 5G : liste de réseaux préférés de l'UDM, protégée par l'AUSF, dans le Registration Accept",
     description: "L'abonné s'enregistre sur le réseau A. Pendant l'enregistrement, l'UDM nominal obtient de la SoR-AF la liste des réseaux préférés, la fait protéger par l'AUSF (SoR-MAC-IAUSF, calculé avec KAUSF), et l'AMF visitée la remet au terminal dans le Registration Accept. Le réseau visité peut la lire, mais pas la modifier sans être détecté. Le terminal vérifie la protection, met à jour sa liste et accuse réception. Si le réseau courant n'est pas le préféré, il passe sur le réseau B : aucun refus, aucune tentative perdue.",
     nodes: ["UE", "GNB_A", "VAMF_A", "VSEPP_A", "GNB_B", "VAMF_B", "VSEPP_B", "IPX", "HSEPP", "HAUSF", "HUDM", "SORAF"],
     steps: [

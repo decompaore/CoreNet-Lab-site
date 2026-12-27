@@ -56,7 +56,7 @@
    * TOPOLOGIE
    * ================================================================= */
   SIM.topologies["5G-SRV"] = {
-    label: "Banc de services (M19) — cœur 5G Open5GS, IMS Kamailio, SMSC adapté, API du SBA",
+    label: "Banc de services (M19) : cœur 5G Open5GS, IMS Kamailio, SMSC adapté, API du SBA",
     w: 1300, h: 520,
     nodes: {
       UE_A:  { label: "UE A",            sub: A + " — .101.3",   x: 50,   y: 200, info: "UE" },
@@ -122,7 +122,7 @@
   const NOTIFY_ACTIF = { "Subscription-State": "active;expires=3600", "Content-Type": "application/reginfo+xml (840 octets)", "reginfo": "version 2, state full", ["registration sip:" + B + "@" + DOM]: "active", "contact": "sip:" + IMSI_B + "@192.168.101.2:5060 — registered, expires 599, +g.3gpp.smsip" };
   SIM.workflows.push({
     id: "5g-srv-sms-ims", gen: "5G", topo: "5G-SRV", category: "Banc de services",
-    title: "SMS sur IMS — envoi, stockage et remise par un SMSC adapté (abonné en ligne, absent puis de retour, délai de garde dépassé)",
+    title: "SMS sur IMS : envoi, stockage et remise par un SMSC adapté (abonné en ligne, absent puis de retour, délai de garde dépassé)",
     description: "UE A envoie un SMS à UE B dans l'IMS : une requête SIP MESSAGE porte un message de la couche relais (RP-DATA) qui contient la TPDU SMS-SUBMIT. L'iFC du S-CSCF la confie au SMSC, qui la stocke, accuse réception (RP-ACK), s'abonne à l'état d'enregistrement de B, puis lui remet le SMS (SMS-DELIVER) dès qu'il connaît son contact. Variantes : B absent puis de retour (nouvel abonnement à chaque essai, remise dès son retour), B absent au-delà de la garde (avis de non-remise à A). Délais et contenus repris de la capture de référence du TP M19.",
     nodes: ["UE_A", "UE_B", "PCSCF", "SCSCF", "SMSC", "ICSCF", "HSS"],
     steps: [
@@ -229,7 +229,7 @@
   const AVEC_REGLES = (o) => ({ "DNN internet avec règles PCC": o });
   SIM.workflows.push({
     id: "5g-srv-qos-n5", gen: "5G", topo: "5G-SRV", category: "Banc de services",
-    title: "QoS à la demande — une application obtient un débit garanti pour un flux vidéo (N5, PCF → SMF → UPF et gNodeB)",
+    title: "QoS à la demande : une application obtient un débit garanti pour un flux vidéo (N5, PCF → SMF → UPF et gNodeB)",
     description: "Une application (ici sba.sh qos) demande au PCF, par le SCP, un flux vidéo garanti pour un abonné identifié par son adresse IP. Le PCF retrouve sa session, vérifie qu'une règle PCC du 5QI demandé existe pour ce DNN, prévient le SMF, qui installe le flux dans l'UPF et le fait réserver par le gNodeB : 7 à 9 ms dans le TP, de la demande de l'application à l'ordre au gNodeB. Variantes : DNN internet sans règle PCC (403), puis avec les règles ajoutées par qos-internet.sh. Valeurs de la capture de référence du TP M19.",
     nodes: ["AFAPP", "SCP", "NRF", "PCF", "SMF", "UPF", "AMF", "GNB", "UE_A"],
     steps: [
@@ -284,7 +284,7 @@
    * ================================================================= */
   SIM.workflows.push({
     id: "5g-srv-sba-ouvert", gen: "5G", topo: "5G-SRV", category: "Banc de services",
-    title: "API du SBA — découverte, clé K d'un abonné et vecteur 5G-AKA obtenus sans authentification (puis avec TLS mutuel et OAuth2)",
+    title: "API du SBA : découverte, clé K d'un abonné et vecteur 5G-AKA obtenus sans authentification (puis avec TLS mutuel et OAuth2)",
     description: "Un programme branché sur le réseau du cœur (sba.sh) interroge les fonctions en HTTP/2 : la NRF filtre la découverte d'après le type de fonction déclaré, mais rien ne vérifie ce type ; l'UDR rend la clé K et l'OPc d'un abonné ; l'AUSF fabrique un vecteur d'authentification pour qui le demande, en 4 ms. Variante : TLS mutuel et OAuth2, mis en place au module M15, refusent ces requêtes. Valeurs de la capture de référence du TP M19.",
     nodes: ["OUTIL", "NRF", "UDR", "AUSF", "SCP", "UDM"],
     steps: [

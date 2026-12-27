@@ -123,25 +123,25 @@
    * FICHES TECHNIQUES — nœuds & interfaces
    * ================================================================= */
   Object.assign(SIM.nodeInfo, {
-    MS: { title: "MS — Mobile Station", text: "Terminal GSM = ME (équipement) + SIM. La SIM contient l'IMSI, la clé secrète Ki et les algorithmes A3/A8. Calcule SRES = A3(Ki, RAND) et Kc = A8(Ki, RAND).", specs: "TS 24.008, 44.018, 51.011" },
-    UE: { title: "UE — User Equipment", text: "Terminal 3G/4G/5G (ME + USIM). La USIM réalise l'authentification mutuelle AKA : vérifie AUTN (MAC, SQN) puis calcule RES, CK, IK (et KASME / KAUSF en 4G/5G).", specs: "TS 33.102, 33.401, 33.501" },
-    BTS: { title: "BTS — Base Transceiver Station", text: "Émetteur-récepteur radio GSM. Gère la couche physique (TDMA, 8 TS/porteuse), le chiffrement A5 sur Um et le LAPDm. Pilotée par le BSC via Abis.", specs: "TS 48.058 (RSL)" },
-    BSC: { title: "BSC / PCU — Base Station Controller", text: "Gère les ressources radio (allocation SDCCH/TCH, handover, contrôle de puissance). Le PCU (Packet Control Unit) traite le trafic GPRS vers le SGSN (Gb).", specs: "TS 48.008 (BSSMAP), 48.018 (BSSGP)" },
-    MSC: { title: "MSC/VLR — Mobile Switching Center", text: "Commutateur CS : établissement des appels, mobilité (MM), SS. Le VLR stocke temporairement le profil des abonnés visiteurs (copie du HLR via Insert Subscriber Data) et les vecteurs d'authentification.", specs: "TS 23.002, 24.008, 29.002" },
+    MS: { title: "MS : Mobile Station", text: "Terminal GSM = ME (équipement) + SIM. La SIM contient l'IMSI, la clé secrète Ki et les algorithmes A3/A8. Calcule SRES = A3(Ki, RAND) et Kc = A8(Ki, RAND).", specs: "TS 24.008, 44.018, 51.011" },
+    UE: { title: "UE : User Equipment", text: "Terminal 3G/4G/5G (ME + USIM). La USIM réalise l'authentification mutuelle AKA : vérifie AUTN (MAC, SQN) puis calcule RES, CK, IK (et KASME / KAUSF en 4G/5G).", specs: "TS 33.102, 33.401, 33.501" },
+    BTS: { title: "BTS : Base Transceiver Station", text: "Émetteur-récepteur radio GSM. Gère la couche physique (TDMA, 8 TS/porteuse), le chiffrement A5 sur Um et le LAPDm. Pilotée par le BSC via Abis.", specs: "TS 48.058 (RSL)" },
+    BSC: { title: "BSC / PCU : Base Station Controller", text: "Gère les ressources radio (allocation SDCCH/TCH, handover, contrôle de puissance). Le PCU (Packet Control Unit) traite le trafic GPRS vers le SGSN (Gb).", specs: "TS 48.008 (BSSMAP), 48.018 (BSSGP)" },
+    MSC: { title: "MSC/VLR : Mobile Switching Center", text: "Commutateur CS : établissement des appels, mobilité (MM), SS. Le VLR stocke temporairement le profil des abonnés visiteurs (copie du HLR via Insert Subscriber Data) et les vecteurs d'authentification.", specs: "TS 23.002, 24.008, 29.002" },
     MSCS: { title: "MSC Server / VLR (R4)", text: "Architecture R4 : séparation plan de contrôle / plan usager. Le MSC Server traite la signalisation (RANAP, SIP-I / BICC / ISUP, MAP) et pilote les MGW via H.248 (interface Mc).", specs: "TS 23.205, 29.232" },
-    MGW: { title: "MGW — Media Gateway", text: "Plan usager : commute et transcode les flux voix (AMR/Iu-UP ↔ G.711 TDM), gère les terminaisons et contextes H.248 sous contrôle du MSC Server.", specs: "TS 29.232, 25.415 (Iu-UP)" },
-    HLR: { title: "HLR / AuC — Home Location Register", text: "Base de données maîtresse : profil abonné (MSISDN, services, SS, ODB, profil GPRS), localisation (adresse VLR/SGSN). L'AuC génère les triplets (2G) ou quintuplets (3G) à partir de Ki.", specs: "TS 29.002, 33.102" },
-    EIR: { title: "EIR — Equipment Identity Register", text: "Base des identités d'équipements (IMEI) : liste blanche (autorisés), grise (surveillés), noire (volés / non conformes, refusés). Interrogée par le MSC/VLR via MAP CHECK IMEI sur l'interface F.", specs: "TS 22.016, 29.002" },
+    MGW: { title: "MGW : Media Gateway", text: "Plan usager : commute et transcode les flux voix (AMR/Iu-UP ↔ G.711 TDM), gère les terminaisons et contextes H.248 sous contrôle du MSC Server.", specs: "TS 29.232, 25.415 (Iu-UP)" },
+    HLR: { title: "HLR / AuC : Home Location Register", text: "Base de données maîtresse : profil abonné (MSISDN, services, SS, ODB, profil GPRS), localisation (adresse VLR/SGSN). L'AuC génère les triplets (2G) ou quintuplets (3G) à partir de Ki.", specs: "TS 29.002, 33.102" },
+    EIR: { title: "EIR : Equipment Identity Register", text: "Base des identités d'équipements (IMEI) : liste blanche (autorisés), grise (surveillés), noire (volés / non conformes, refusés). Interrogée par le MSC/VLR via MAP CHECK IMEI sur l'interface F.", specs: "TS 22.016, 29.002" },
     VLR_OLD: { title: "Ancien MSC/VLR", text: "VLR où l'abonné était enregistré avant son changement de zone. Interrogé par le nouveau VLR (MAP SEND IDENTIFICATION, interface G) pour retrouver l'IMSI à partir du TMSI et récupérer les vecteurs restants ; son enregistrement est supprimé par le HLR (MAP CANCEL LOCATION).", specs: "TS 23.012, 29.002" },
-    GMSC: { title: "GMSC — Gateway MSC", text: "Point d'entrée des appels terminants : interroge le HLR (MAP SendRoutingInfo) pour obtenir le MSRN ou les données de renvoi, puis route l'appel.", specs: "TS 23.018" },
-    PSTN: { title: "PSTN — Réseau téléphonique commuté", text: "Réseau fixe externe interconnecté en signalisation ISUP (SS7).", specs: "ITU-T Q.761-Q.764" },
+    GMSC: { title: "GMSC : Gateway MSC", text: "Point d'entrée des appels terminants : interroge le HLR (MAP SendRoutingInfo) pour obtenir le MSRN ou les données de renvoi, puis route l'appel.", specs: "TS 23.018" },
+    PSTN: { title: "PSTN : Réseau téléphonique commuté", text: "Réseau fixe externe interconnecté en signalisation ISUP (SS7).", specs: "ITU-T Q.761-Q.764" },
     EXT: { title: "Réseau du numéro de renvoi (FTN)", text: "Réseau tiers (fixe ou mobile) vers lequel l'appel est renvoyé (Forwarded-To Number).", specs: "TS 24.082" },
-    SGSN: { title: "SGSN — Serving GPRS Support Node", text: "Gère la mobilité PS (GMM : attach, RAU), la session (SM : PDP context), le chiffrement GPRS (GEA) en 2G, et le relais du plan usager vers le GGSN.", specs: "TS 23.060, 24.008" },
-    GGSN: { title: "GGSN — Gateway GPRS Support Node", text: "Passerelle vers les PDN (APN). Alloue l'adresse IP, applique la QoS / taxation (Charging ID) et termine les tunnels GTP.", specs: "TS 29.060, 29.061" },
-    PDN: { title: "PDN — Packet Data Network", text: "Réseau de données externe (Internet, intranet) atteint via l'APN / DNN.", specs: "TS 29.061" },
+    SGSN: { title: "SGSN : Serving GPRS Support Node", text: "Gère la mobilité PS (GMM : attach, RAU), la session (SM : PDP context), le chiffrement GPRS (GEA) en 2G, et le relais du plan usager vers le GGSN.", specs: "TS 23.060, 24.008" },
+    GGSN: { title: "GGSN : Gateway GPRS Support Node", text: "Passerelle vers les PDN (APN). Alloue l'adresse IP, applique la QoS / taxation (Charging ID) et termine les tunnels GTP.", specs: "TS 29.060, 29.061" },
+    PDN: { title: "PDN : Packet Data Network", text: "Réseau de données externe (Internet, intranet) atteint via l'APN / DNN.", specs: "TS 29.061" },
     SGSN_OLD: { title: "Ancien SGSN", text: "SGSN qui servait l'abonné avant le changement de zone de routage. Il transfère les contextes MM et PDP au nouveau SGSN (SGSN Context Response) et son enregistrement est supprimé par le HLR (MAP CANCEL LOCATION).", specs: "TS 23.060, 29.060" },
     NODEB: { title: "NodeB", text: "Station de base WCDMA : couche physique, codes d'étalement, contrôle de puissance rapide. Pilotée par le RNC (NBAP sur Iub).", specs: "TS 25.433" },
-    RNC: { title: "RNC — Radio Network Controller", text: "Contrôle les ressources radio UMTS (RRC, admission, handover soft), terminaison du chiffrement/intégrité 3G, interface Iu vers les cœurs CS et PS (RANAP).", specs: "TS 25.331, 25.413" },
+    RNC: { title: "RNC : Radio Network Controller", text: "Contrôle les ressources radio UMTS (RRC, admission, handover soft), terminaison du chiffrement/intégrité 3G, interface Iu vers les cœurs CS et PS (RANAP).", specs: "TS 25.331, 25.413" },
   });
 
   Object.assign(SIM.ifaceInfo, {
@@ -278,7 +278,7 @@
    * ================================================================= */
   SIM.workflows.push({
     id: "2g-lu", gen: "2G", topo: "2G", category: "Mobilité & Sécurité",
-    title: "Location Update — IMSI Attach + Authentification (Triplets)",
+    title: "Location Update : IMSI Attach + Authentification (Triplets)",
     description: "Mise à jour de localisation (type IMSI Attach) : accès radio, authentification GSM par triplets RAND/SRES/Kc via MAP-D, chiffrement A5, contrôle de l'IMEI auprès de l'EIR (MAP-F), Update Location / Insert Subscriber Data et allocation d'un TMSI.",
     nodes: ["MS", "BTS", "BSC", "MSC", "EIR", "HLR"],
     steps: [].concat(
@@ -317,7 +317,7 @@
 
   SIM.workflows.push({
     id: "2g-lu-intervlr", gen: "2G", topo: "2G", category: "Mobilité & Sécurité",
-    title: "Location Update normal inter-VLR — Send Identification + Cancel Location",
+    title: "Location Update normal inter-VLR : Send Identification + Cancel Location",
     description: "Le mobile change de zone de localisation et arrive sous un nouveau MSC/VLR avec un TMSI alloué par l'ancien VLR. Le nouveau VLR retrouve l'IMSI et les triplets restants auprès de l'ancien VLR (MAP SEND IDENTIFICATION, interface G), authentifie, chiffre, contrôle l'IMEI (EIR), puis met à jour le HLR, qui supprime l'enregistrement de l'ancien VLR (MAP CANCEL LOCATION).",
     nodes: ["MS", "BTS", "BSC", "MSC", "VLR_OLD", "EIR", "HLR"],
     steps: [].concat(
@@ -439,7 +439,7 @@
 
   SIM.workflows.push({
     id: "2g-moc-oacsu", gen: "2G", topo: "2G", category: "Service Voix (CS)",
-    title: "Appel sortant (MOC) en OACSU — TCH alloué au décroché",
+    title: "Appel sortant (MOC) en OACSU : TCH alloué au décroché",
     description: "Off-Air Call Set-Up : l'appel est signalé sans canal de trafic ; le mobile génère localement la tonalité de retour d'appel et le TCH n'est alloué qu'à réception de l'ANM, juste avant le CONNECT.",
     nodes: ["MS", "BTS", "BSC", "MSC", "GMSC", "PSTN"],
     steps: gsmMoc(true),
@@ -507,11 +507,11 @@
   /* ---------- 2G : Renvoi d'appel CFU ---------- */
   SIM.workflows.push({
     id: "2g-cfu", gen: "2G", topo: "2G", category: "Services Supplémentaires",
-    title: "Renvoi d'appel inconditionnel (CFU) — Enregistrement + appel renvoyé",
+    title: "Renvoi d'appel inconditionnel (CFU) : Enregistrement + appel renvoyé",
     description: "Phase 1 : l'abonné enregistre son renvoi (MMI **21*FTN#) via MAP RegisterSS. Phase 2 : un appel entrant est renvoyé ; le HLR répond au SendRoutingInfo avec les données de renvoi (FTN) et le GMSC route l'appel vers le FTN avec les informations de redirection ISUP.",
     nodes: ["MS", "BTS", "BSC", "MSC", "HLR", "GMSC", "PSTN", "EXT"],
     steps: [].concat(
-      [self("MS", "Phase 1 — MMI **21*" + ID.FTN.replace(/ /g, "") + "#", "L'abonné compose le code MMI d'enregistrement du renvoi inconditionnel (CFU) vers le numéro FTN.",
+      [self("MS", "Phase 1 : MMI **21*" + ID.FTN.replace(/ /g, "") + "#", "L'abonné compose le code MMI d'enregistrement du renvoi inconditionnel (CFU) vers le numéro FTN.",
         { params: { MMI: { "Code": "**21*+" + ID.FTN.replace(/ /g, "") + "#", "Service": "CFU (ss-Code 0x21)", "Opération": "Registration" } } })],
       gsmAccess("Other services (SS)", "CM SERVICE REQUEST", { "CM Service Type": "Supplementary service activation (1000)", "Ciphering Key Sequence Number": "0", "Mobile Identity": "TMSI " + ID.TMSI }),
       gsmCipher(),
@@ -646,7 +646,7 @@
 
   SIM.workflows.push({
     id: "2g-cfb", gen: "2G", topo: "2G", category: "Services Supplémentaires",
-    title: "Renvoi sur occupation (CFB) — NDUB au MSC visité",
+    title: "Renvoi sur occupation (CFB) : NDUB au MSC visité",
     description: "L'abonné est déjà en communication et l'appel en attente n'est pas actif : le VLR détecte l'occupation sans paginer le mobile (NDUB, Network Determined User Busy). Le MSC visité exécute le renvoi CFB vers le FTN reçu dans l'ISD, avec Redirecting Reason « user busy ».",
     nodes: NOEUDS_CF,
     steps: [].concat(
@@ -662,7 +662,7 @@
 
   SIM.workflows.push({
     id: "2g-cfnry", gen: "2G", topo: "2G", category: "Services Supplémentaires",
-    title: "Renvoi sur non-réponse (CFNRy) — timer au MSC visité",
+    title: "Renvoi sur non-réponse (CFNRy) : timer au MSC visité",
     description: "L'appel est présenté au mobile qui sonne sans répondre. À l'expiration du timer de non-réponse (noReplyConditionTime reçu dans l'ISD), le MSC visité libère la branche radio et renvoie l'appel vers le FTN ; un CPG informe l'appelant.",
     nodes: NOEUDS_CF,
     steps: [].concat(
@@ -688,7 +688,7 @@
 
   SIM.workflows.push({
     id: "2g-cfnrc", gen: "2G", topo: "2G", category: "Services Supplémentaires",
-    title: "Renvoi sur non-joignable (CFNRc) — échec du paging au MSC visité",
+    title: "Renvoi sur non-joignable (CFNRc) : échec du paging au MSC visité",
     description: "Le mobile est attaché pour le VLR mais ne répond pas au paging (zone blanche, batterie retirée sans IMSI detach). À l'expiration du timer de paging, le MSC visité applique le CFNRc vers le FTN.",
     nodes: NOEUDS_CF,
     steps: [].concat(
@@ -710,7 +710,7 @@
 
   SIM.workflows.push({
     id: "2g-cfnrc-hlr", gen: "2G", topo: "2G", category: "Services Supplémentaires",
-    title: "Renvoi sur non-joignable (CFNRc) — mobile détaché, traité au HLR",
+    title: "Renvoi sur non-joignable (CFNRc) : mobile détaché, traité au HLR",
     description: "Le mobile a fait un IMSI detach (mise hors tension) : le VLR répond au PRN par l'erreur Absent Subscriber. Le HLR applique alors lui-même le CFNRc et renvoie les données de renvoi dans la réponse au SendRoutingInfo ; le GMSC route directement vers le FTN.",
     nodes: ["MS", "MSC", "HLR", "GMSC", "PSTN", "EXT"],
     steps: [].concat(
@@ -758,23 +758,23 @@
 
   SIM.workflows.push({
     id: "2g-ss-ops", gen: "2G", topo: "2G", category: "Services Supplémentaires",
-    title: "Gestion du renvoi par l'abonné — interrogation, désactivation, effacement",
+    title: "Gestion du renvoi par l'abonné : interrogation, désactivation, effacement",
     description: "Trois opérations successives sur le CFU depuis le mobile : interrogation (*#21#, interrogateSS), désactivation (#21#, deactivateSS : le FTN est conservé) et effacement (##21#, eraseSS : le FTN est supprimé). Chaque opération est une transaction SS REGISTER / RELEASE COMPLETE relayée au HLR par MAP.",
     nodes: ["MS", "BTS", "BSC", "MSC", "HLR"],
     steps: [].concat(
-      gsmSsOperation({ id: "interrogate", titre: "1 — Interrogation : *#21#", mmi: "*#21#", op: "interrogateSS", code: 14, mapNom: "INTERROGATE SS",
+      gsmSsOperation({ id: "interrogate", titre: "1. Interrogation : *#21#", mmi: "*#21#", op: "interrogateSS", code: 14, mapNom: "INTERROGATE SS",
         mmiTxt: "L'abonné vérifie l'état de son renvoi inconditionnel.",
         hlrTitre: "lecture de l'état CFU", hlrTxt: "Le HLR lit l'état du CFU pour le téléservice demandé, sans rien modifier.",
         hlrEtat: { "CFU": "A+R+P (actif)", "FTN": ID.FTN },
         resultat: { "forwardingFeatureList": "TS11 — ss-Status 0x07 (A+R+P), forwardedToNumber " + ID.FTN },
         affichage: "Le mobile affiche « Renvoi activé vers +" + ID.FTN.replace(/ /g, "") + " »." }),
-      gsmSsOperation({ id: "deactivate", titre: "2 — Désactivation : #21#", mmi: "#21#", op: "deactivateSS", code: 13, mapNom: "DEACTIVATE SS",
+      gsmSsOperation({ id: "deactivate", titre: "2. Désactivation : #21#", mmi: "#21#", op: "deactivateSS", code: 13, mapNom: "DEACTIVATE SS",
         mmiTxt: "L'abonné désactive le renvoi sans effacer le numéro (il pourra le réactiver par *21#).",
         hlrTitre: "CFU désactivé, FTN conservé", hlrTxt: "Le HLR retire l'état « actif » mais garde le FTN enregistré.",
         hlrEtat: { "ss-Status avant": "A+R+P (0x07)", "ss-Status après": "R+P (0x06) — enregistré, non actif", "FTN": ID.FTN + " (conservé)" },
         resultat: { "ss-Status": "0x06 (R+P)" },
         affichage: "Le mobile affiche « Renvoi désactivé »." }),
-      gsmSsOperation({ id: "erase", titre: "3 — Effacement : ##21#", mmi: "##21#", op: "eraseSS", code: 11, mapNom: "ERASE SS",
+      gsmSsOperation({ id: "erase", titre: "3. Effacement : ##21#", mmi: "##21#", op: "eraseSS", code: 11, mapNom: "ERASE SS",
         mmiTxt: "L'abonné efface complètement le renvoi.",
         hlrTitre: "CFU effacé", hlrTxt: "Le HLR supprime le FTN : le service redevient seulement provisionné.",
         hlrEtat: { "ss-Status avant": "R+P (0x06)", "ss-Status après": "P (0x04) — provisionné seulement", "FTN": "Supprimé" },
@@ -976,7 +976,7 @@
    * ================================================================= */
   SIM.workflows.push({
     id: "3g-lu", gen: "3G", topo: "3G", category: "Mobilité & Sécurité",
-    title: "Location Update UMTS — Authentification AKA (Quintuplets)",
+    title: "Location Update UMTS : Authentification AKA (Quintuplets)",
     description: "Location Update sur Iu-CS : connexion RRC, RANAP Initial UE Message, authentification mutuelle AKA (RAND/AUTN/RES), Security Mode (UIA/UEA au RNC), Update Location / ISD sur MAP-D, TMSI et libération Iu. (Le domaine PS suit la même logique avec GMM Routing Area Update vers le SGSN.)",
     nodes: ["UE", "NODEB", "RNC", "MSCS", "HLR"],
     steps: [].concat(
@@ -997,7 +997,7 @@
 
   SIM.workflows.push({
     id: "3g-moc", gen: "3G", topo: "3G", category: "Service Voix (CS)",
-    title: "Appel sortant (MOC) — Architecture R4 (MSC Server / MGW)",
+    title: "Appel sortant (MOC) : Architecture R4 (MSC Server / MGW)",
     description: "Appel MOC avec séparation plan de contrôle / plan usager : le MSC Server traite la signalisation (RANAP, ISUP) et pilote le MGW en H.248 (interface Mc). À réception de l'ACM, le RAB voix est établi entre le RNC et le MGW (Iu-UP) avant l'ALERTING ; le MGW transcode AMR ↔ G.711 vers le PSTN.",
     nodes: ["UE", "NODEB", "RNC", "MSCS", "MGW", "PSTN"],
     steps: [].concat(
@@ -1029,7 +1029,7 @@
 
   SIM.workflows.push({
     id: "3g-mtc", gen: "3G", topo: "3G", category: "Service Voix (CS)",
-    title: "Appel entrant (MTC) — R4 (GMSC Server, Nc en SIP-I ou BICC)",
+    title: "Appel entrant (MTC) : R4 (GMSC Server, Nc en SIP-I ou BICC)",
     description: "Appel terminant en architecture R4 : SRI/PRN, établissement sur Nc entre GMSC Server et MSC Server (SIP INVITE avec ISUP encapsulé et SDP, ou IAM BICC avec APM selon la variante choisie), paging RANAP, Paging Response, établissement du RAB vers le MGW et connexion.",
     nodes: ["UE", "NODEB", "RNC", "MSCS", "MGW", "HLR", "GMSC", "PSTN"],
     steps: [].concat(
@@ -1134,7 +1134,7 @@
 
   SIM.workflows.push({
     id: "3g-cfu", gen: "3G", topo: "3G", category: "Services Supplémentaires",
-    title: "Renvoi inconditionnel (CFU) — exécuté au GMSC Server",
+    title: "Renvoi inconditionnel (CFU) : exécuté au GMSC Server",
     description: "CFU actif : le HLR ne demande pas de MSRN et répond au SendRoutingInfo avec le FTN ; le GMSC Server route directement l'appel vers le FTN (le MSC Server visité et le UE ne sont pas sollicités). L'enregistrement du renvoi par l'abonné est détaillé dans le workflow 2G.",
     nodes: ["UE", "MSCS", "HLR", "GMSC", "PSTN", "EXT"],
     steps: [].concat(
@@ -1148,7 +1148,7 @@
 
   SIM.workflows.push({
     id: "3g-cfb", gen: "3G", topo: "3G", category: "Services Supplémentaires",
-    title: "Renvoi sur occupation (CFB) — UDUB : l'abonné refuse l'appel en attente",
+    title: "Renvoi sur occupation (CFB) : UDUB, l'abonné refuse l'appel en attente",
     description: "B est en communication et l'appel en attente est actif : l'appel de l'appelant est présenté en attente. B le refuse (DISCONNECT cause #17 User busy) : c'est l'occupation déterminée par l'usager (UDUB). Le MSC Server applique alors le CFB vers le FTN ; l'ACM étant déjà parti, l'appelant est notifié par CPG. (La variante NDUB, sans appel en attente, est détaillée dans le workflow 2G.)",
     nodes: NOEUDS_CF3,
     steps: [].concat(
@@ -1173,7 +1173,7 @@
 
   SIM.workflows.push({
     id: "3g-cfnry", gen: "3G", topo: "3G", category: "Services Supplémentaires",
-    title: "Renvoi sur non-réponse (CFNRy) — timer au MSC Server visité",
+    title: "Renvoi sur non-réponse (CFNRy) : timer au MSC Server visité",
     description: "L'appel est présenté au UE (paging, RAB, ALERTING) qui ne répond pas. À l'expiration du timer de non-réponse (noReplyConditionTime de l'ISD), le MSC Server libère la branche radio (DISCONNECT #19, Iu Release, H.248 SUBTRACT) et renvoie l'appel vers le FTN ; l'appelant est notifié par CPG.",
     nodes: NOEUDS_CF3,
     steps: [].concat(
@@ -1197,7 +1197,7 @@
 
   SIM.workflows.push({
     id: "3g-cfnrc", gen: "3G", topo: "3G", category: "Services Supplémentaires",
-    title: "Renvoi sur non-joignable (CFNRc) — échec du paging au MSC Server",
+    title: "Renvoi sur non-joignable (CFNRc) : échec du paging au MSC Server",
     description: "Le VLR considère le UE attaché, mais celui-ci ne répond pas au paging RANAP. À l'expiration du timer de paging, le MSC Server applique le CFNRc vers le FTN.",
     nodes: NOEUDS_CF3,
     steps: [].concat(
@@ -1215,7 +1215,7 @@
 
   SIM.workflows.push({
     id: "3g-cfnrc-hlr", gen: "3G", topo: "3G", category: "Services Supplémentaires",
-    title: "Renvoi sur non-joignable (CFNRc) — UE détaché, traité au HLR",
+    title: "Renvoi sur non-joignable (CFNRc) : UE détaché, traité au HLR",
     description: "Le UE a fait un IMSI detach : le VLR répond au PRN par Absent Subscriber. Le HLR applique le CFNRc et renvoie le FTN dans la réponse au SendRoutingInfo ; le GMSC Server route directement vers le FTN.",
     nodes: ["UE", "MSCS", "HLR", "GMSC", "PSTN", "EXT"],
     steps: [].concat(
@@ -1314,7 +1314,7 @@
   /* ---------- 3G : Routing Area Update inter-SGSN (domaine PS) ---------- */
   SIM.workflows.push({
     id: "3g-rau", gen: "3G", topo: "3G", category: "Mobilité & Sécurité",
-    title: "Routing Area Update inter-SGSN (PS) — SGSN Context + Update PDP Context",
+    title: "Routing Area Update inter-SGSN (PS) : SGSN Context + Update PDP Context",
     description: "Le UE, attaché PS avec un contexte PDP actif, entre dans une zone de routage servie par un nouveau SGSN. Le nouveau SGSN récupère les contextes MM et PDP auprès de l'ancien (SGSN Context Request/Response/Ack sur Gn), met à jour le GGSN (Update PDP Context), s'enregistre au HLR (Update GPRS Location), qui supprime l'ancien SGSN (Cancel Location), puis alloue un nouveau P-TMSI.",
     nodes: ["UE", "NODEB", "RNC", "SGSN", "SGSN_OLD", "HLR", "GGSN"],
     steps: [].concat(
@@ -1379,7 +1379,7 @@
   /* ---------- 3G : Contexte PDP secondaire (TFT, QoS streaming) ---------- */
   SIM.workflows.push({
     id: "3g-pdp-secondary", gen: "3G", topo: "3G", category: "Service Data (PS)",
-    title: "Contexte PDP secondaire — QoS streaming et TFT",
+    title: "Contexte PDP secondaire : QoS streaming et TFT",
     description: "Le UE dispose déjà d'un contexte PDP primaire (NSAPI 5, interactive). Une application de streaming demande une QoS garantie : le UE active un contexte secondaire (même adresse IP, même APN) avec une QoS streaming et un TFT qui permet au GGSN d'aiguiller les paquets descendants vers le bon tunnel.",
     nodes: ["UE", "RNC", "SGSN", "GGSN", "PDN"],
     steps: [
